@@ -1,7 +1,8 @@
 extends SceneTree
 ## Writes what the Godot levels hold to JSON, for the Unity importer. Run from Godot:
 ##   godot --headless --path ../raft_together --script <this file> -- <output folder>
-## It only reads the Godot project.
+## It only reads the Godot project. Run it with a window (no --headless): a headless engine does
+## not keep the places of the scenery's repeated models.
 
 const LEVELS := ["level_greybox_01", "level_greybox_02", "level_greybox_03", "level_demo_wheel", "level_demo_swing"]
 
@@ -11,9 +12,15 @@ var _textures := {}
 var _actors := {}
 var _types := {}
 var _out := ""
+## Set while inside the scenery, whose meshes are big: their numbers are written short.
+var _compact := false
 
 
 func _init() -> void:
+	if DisplayServer.get_name() == "headless":
+		push_error("run without --headless, or the scenery is lost")
+		quit(1)
+		return
 	_out = OS.get_cmdline_user_args()[0]
 	DirAccess.make_dir_recursive_absolute(_out)
 	for name: String in LEVELS:
@@ -62,14 +69,17 @@ func _node(node: Node, top: Node) -> Dictionary:
 		entry["shape"] = _shape((node as CollisionShape3D).shape)
 	if node is MeshInstance3D and (node as MeshInstance3D).mesh != null:
 		entry["mesh"] = _mesh((node as MeshInstance3D).mesh, node as MeshInstance3D)
+	if node is MultiMeshInstance3D and (node as MultiMeshInstance3D).multimesh != null:
+		entry["multi"] = _many((node as MultiMeshInstance3D).multimesh)
+	if node is GeometryInstance3D and (node as GeometryInstance3D).visibility_range_end > 0.0:
+		entry["range"] = (node as GeometryInstance3D).visibility_range_end
 	if node is Marker3D:
 		entry["marker"] = true
-	# the scenery is art, brought over with the rest of the art
-	if node != top and node.scene_file_path.begins_with("res://scenes/scenery/"):
-		entry["skipped"] = node.scene_file_path
-		return entry
+	var was := _compact
+	_compact = was or node.scene_file_path.begins_with("res://scenes/scenery/")
 	for child in node.get_children():
 		entry["children"].append(_node(child, top))
+	_compact = was
 	if kind == "roller_row":
 		_rollers(node, entry)
 	return entry
@@ -165,7 +175,7 @@ func _mesh(mesh: Mesh, instance: MeshInstance3D) -> String:
 				colours.append(one.g)
 				colours.append(one.b)
 				colours.append(one.a)
-			surface["c"] = Array(colours)
+			surface["c"] = _numbers(colours)
 		var indices: Variant = arrays[Mesh.ARRAY_INDEX]
 		surface["i"] = Array(indices) if indices != null else range((arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
 		surfaces.append(surface)
@@ -174,13 +184,30 @@ func _mesh(mesh: Mesh, instance: MeshInstance3D) -> String:
 	return key
 
 
+## One model drawn many times: the mesh, and twelve numbers for each place it stands.
+func _many(many: MultiMesh) -> Dictionary:
+	var places := PackedFloat32Array()
+	for index in many.instance_count:
+		var t := many.get_instance_transform(index)
+		for part: Vector3 in [t.basis.x, t.basis.y, t.basis.z, t.origin]:
+			places.append(part.x)
+			places.append(part.y)
+			places.append(part.z)
+	return {"mesh": _mesh(many.mesh, null), "t": Array(places)}
+
+
 func _flat3(points: PackedVector3Array) -> Array:
 	var flat := PackedFloat32Array()
 	for one in points:
 		flat.append(one.x)
 		flat.append(one.y)
 		flat.append(one.z)
-	return Array(flat)
+	return _numbers(flat)
+
+
+func _numbers(flat: PackedFloat32Array) -> Array:
+	var all := Array(flat)
+	return all.map(func(one: float) -> float: return snappedf(one, 0.001)) if _compact else all
 
 
 func _material(material: Material) -> String:
@@ -199,6 +226,13 @@ func _material(material: Material) -> String:
 		var shader := material as ShaderMaterial
 		found.shader = shader.shader.resource_path.get_file().get_basename()
 		found.alongUv = shader.get_shader_parameter("along_uv") == true
+		# the scenery is painted by its corners, or all one tint
+		if found.shader == "scenery":
+			var tint: Variant = shader.get_shader_parameter("tint")
+			if tint != null:
+				found.colour = [tint.r, tint.g, tint.b, 1.0]
+			found.vertex = true
+			found.vertexSrgb = true
 		for name: String in ["albedo_texture", "albedo", "picture", "paint"]:
 			if shader.get_shader_parameter(name) is Texture2D:
 				found.texture = _texture(shader.get_shader_parameter(name))

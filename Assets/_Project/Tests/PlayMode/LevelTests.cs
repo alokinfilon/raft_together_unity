@@ -116,6 +116,23 @@ namespace Game.Tests.PlayMode
         [TestCase("greybox_03")]
         [TestCase("demo_wheel")]
         [TestCase("demo_swing")]
+        public void TheRiverHasItsSurroundings(string id)
+        {
+            var prefab = Resources.Load<LevelRoot>(Level(id).prefabPath);
+            var pieces = prefab.GetComponentsInChildren<SceneryPiece>(true);
+            Assert.That(pieces.Count(piece => piece.solid != null), Is.GreaterThan(5), "land and buildings");
+            Assert.That(pieces.Sum(piece => piece.places.Length), Is.GreaterThan(100), "trees and plants");
+            Assert.That(pieces.Where(piece => piece.places.Length > 0)
+                .All(piece => piece.mesh != null && piece.material != null && piece.material.enableInstancing));
+            Assert.That(prefab.GetComponentsInChildren<Collider>(true)
+                .Where(collider => collider.GetComponentInParent<SceneryPiece>() != null), Is.Empty, "looks only");
+        }
+
+        [TestCase("greybox_01")]
+        [TestCase("greybox_02")]
+        [TestCase("greybox_03")]
+        [TestCase("demo_wheel")]
+        [TestCase("demo_swing")]
         public void TheBotFinishesTheLevel(string id)
         {
             var bot = new BotIntentSource();

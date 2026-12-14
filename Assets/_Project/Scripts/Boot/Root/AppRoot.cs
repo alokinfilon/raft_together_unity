@@ -10,6 +10,7 @@ using Game.Core.Profile;
 using Game.Core.Run;
 using Game.Gameplay.Cameras;
 using Game.Gameplay.Content;
+using Game.Systems.Audio;
 using Game.Systems.Input;
 using Game.Systems.Persistence;
 using Game.Systems.Platform;
@@ -43,6 +44,8 @@ namespace Game.Boot.Root
         public ProfileRepository Profile { get; private set; }
         public ISettingsStore Settings { get; private set; }
         public RunHost Host { get; private set; }
+        public AudioService Audio { get; private set; }
+        AudioDirector _sounds;
         public GameCatalogue Catalogue { get; private set; }
         /// <summary>Closes the game. Replaceable, so a test can watch it.</summary>
         public Action Quit = CloseGame;
@@ -94,6 +97,14 @@ namespace Game.Boot.Root
             BuildInterface();
             Host.OnProgress = _cover.Progress;
 
+            Audio = new AudioService(transform, _log);
+            _sounds = new AudioDirector(Audio, Pause);
+            // the first screen of all comes while the app is still starting, without a click
+            Router.Changed = top =>
+            {
+                if (top != null && Flow.State != AppState.Booting) _sounds.OnScreenShown();
+            };
+
             _suspend = new SuspendHandler(Pause, () => Flow.State == AppState.InRun, OpenPause, ReleaseInput,
                 () => SaveNow(CommitReason.Suspend));
             _lifecycle = gameObject.AddComponent<LifecycleRelay>();
@@ -132,6 +143,7 @@ namespace Game.Boot.Root
 
         void Update()
         {
+            _sounds?.Tick();
             var keys = Keyboard.current;
             // the Android back gesture arrives as Escape
             if (_started && keys != null && keys.escapeKey.wasPressedThisFrame) Back();
@@ -149,6 +161,9 @@ namespace Game.Boot.Root
         void OnDestroy()
         {
             if (_started) SaveNow(CommitReason.Quit);
+            if (Router != null) Router.Changed = null;
+            _sounds?.Dispose();
+            Audio?.Dispose();
             Router?.Dispose();
             _policy?.Dispose();
             Pause?.Dispose();
@@ -284,6 +299,7 @@ namespace Game.Boot.Root
 
         void OnAppState(AppState state)
         {
+            _sounds.OnAppState(state);
             PresentHud();
             if (state == AppState.InRun) ShowHud();
             else
@@ -339,6 +355,8 @@ namespace Game.Boot.Root
             _hud.ApplyLayout(Settings.Get(SettingKeys.ControlsSwapped), (float)Settings.Get(SettingKeys.ControlsScale));
             _hud.Bind(run, Profile.Current);
             run.Own(_hud.Unbind);
+            _sounds.Bind(run);
+            run.Own(_sounds.Unbind);
             PresentHud();
         }
 

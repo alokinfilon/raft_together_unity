@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Game.Boot.Root;
@@ -8,6 +9,7 @@ using Game.Core.Common;
 using Game.Core.Ports;
 using Game.Core.Run;
 using Game.Gameplay.Level;
+using Game.Systems.Audio;
 using NUnit.Framework;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -171,6 +173,46 @@ namespace Game.Tests.PlayMode
             Assert.That(_app.Prompts.Showing, Is.EqualTo("confirm.quit"));
             Press("common.yes");
             Assert.That(closed, Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator EveryEventOfARunIsHeard()
+        {
+            yield return Open();
+            var heard = new List<string>();
+            _app.Audio.Sounded = heard.Add;
+            Assert.That(_app.Audio.Music, Is.EqualTo(AudioCues.MenuMusic));
+            Press("common.ok");
+            Press("menu.play");
+            Assert.That(heard, Does.Contain(AudioCues.UiClick));
+            Press(First);
+            yield return Playing();
+            Assert.That(_app.Audio.Music, Is.EqualTo(AudioCues.RunMusic));
+            Assert.That(heard, Does.Contain(AudioCues.Go));
+
+            var run = _app.Host.Current;
+            heard.Clear();
+            run.Events.PickupCollected.Publish(new PickupCollected(run.Level.pickups[0].EntityId, 0, 1));
+            run.Events.HazardHit.Publish(new HazardHit(run.Level.hazards[0].EntityId, 1, 0));
+            run.Events.ActionUsed.Publish(1);
+            Assert.That(heard, Is.EqualTo(new[]
+                { run.Level.pickups[0].definition.cue, run.Level.hazards[0].definition.cue, AudioCues.Go }));
+
+            heard.Clear();
+            yield return Win();
+            Assert.That(heard, Does.Contain(AudioCues.Win));
+            Press("result.home");
+            yield return Until(() => _app.Flow.State == AppState.Menu, "the menu");
+            Assert.That(_app.Audio.Music, Is.EqualTo(AudioCues.MenuMusic));
+            Assert.That(_app.Audio.Thrusting, Is.False);
+        }
+
+        [Test]
+        public void EverySoundIsMade()
+        {
+            using (var bank = new SoundBank())
+                foreach (var cue in AudioCues.All)
+                    Assert.That(bank.Clip(cue), Is.Not.Null, cue);
         }
 
         [UnityTest]

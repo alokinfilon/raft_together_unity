@@ -18,10 +18,11 @@ offline first; multiplayer and ads come later.
 Five levels (Practice River 1 to 3, Wheel Demo, Swing Demo). Their prefabs and definitions are made
 from the Godot project, not by hand, so changes made to them here are lost on the next import.
 
-1. Export from Godot (only reads that project):
-   `godot --headless --path ..\raft_together --script <this folder>\Tools\export_levels.gd -- <this folder>\Tools\godot-export`
+1. Export from Godot (only reads that project; run it with a window, or the scenery is lost):
+   `godot --path ..\raft_together --script <this folder>\Tools\export_levels.gd -- <this folder>\Tools\godot-export`
 2. In Unity: `Raft > Import levels from the Godot export`.
 
 `Raft > Build raft, levels and play scene` does the import and also remakes the raft and the scene.
 
-Sound and the river scenery are not ported yet.
+The river scenery comes across with the levels. All sounds are made in code
+(`Scripts/Systems/Audio/SoundBank.cs`), so there are no sound files.

@@ -175,6 +175,15 @@ namespace Game.Editor.Build
                 water.SetFloat("_AlongUv", (bool)data["alongUv"] ? 1f : 0f);
                 return water;
             }
+            if ((string)data["shader"] == "scenery")
+            {
+                var scenery = NewMaterial(path, "Raft/Scenery");
+                var of = data["colour"];
+                var paint = new Color((float)of[0], (float)of[1], (float)of[2]).linear;
+                scenery.SetVector("_Tint", new Vector4(paint.r, paint.g, paint.b, 1f));
+                scenery.enableInstancing = true;
+                return scenery;
+            }
             var material = NewMaterial(path, "Raft/Flat");
             var c = data["colour"];
             var tint = new Color((float)c[0], (float)c[1], (float)c[2], (float)c[3]).linear;
@@ -229,8 +238,15 @@ namespace Game.Editor.Build
             mesh.indexFormat = points.Count > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16;
             mesh.SetVertices(points);
             mesh.SetNormals(normals);
-            mesh.SetUVs(0, uvs);
-            mesh.SetColors(colours);
+            // the scenery is most of the triangles: no UVs, and a byte for each part of a colour,
+            // left as seen on screen for its shader to bring to light
+            if (looks.All(look => (string)look["shader"] == "scenery"))
+                mesh.SetColors(colours.Select(one => (Color32)one.gamma).ToList());
+            else
+            {
+                mesh.SetUVs(0, uvs);
+                mesh.SetColors(colours);
+            }
             mesh.subMeshCount = parts.Count;
             for (var part = 0; part < parts.Count; part++) mesh.SetTriangles(parts[part], part);
             mesh.RecalculateBounds();
@@ -305,9 +321,38 @@ namespace Game.Editor.Build
                 renderer.lightProbeUsage = LightProbeUsage.Off;
                 renderer.reflectionProbeUsage = ReflectionProbeUsage.Off;
             }
+            Scenery(made, data);
             foreach (JObject child in (JArray)data["children"]) Build(child, made.transform, inArea, nodes);
             if (data["visible"] != null && !(bool)data["visible"]) made.SetActive(false);
             return made;
+        }
+
+        static void Scenery(GameObject on, JObject data)
+        {
+            var many = data["multi"] as JObject;
+            if (many == null && data["range"] == null) return;
+            var piece = on.AddComponent<SceneryPiece>();
+            piece.range = data["range"] != null ? (float)data["range"] : 0f;
+            if (many == null)
+            {
+                piece.solid = on.GetComponent<Renderer>();
+                return;
+            }
+            var id = (string)many["mesh"];
+            piece.mesh = MeshById[id];
+            piece.material = MaterialsByMesh[id][0];
+            var t = many["t"].Select(x => (float)x).ToArray();
+            piece.places = new Matrix4x4[t.Length / 12];
+            for (var i = 0; i < piece.places.Length; i++)
+            {
+                var k = i * 12;
+                // mirrored in Z on both sides, as Place does
+                piece.places[i] = new Matrix4x4(
+                    new Vector4(t[k], t[k + 1], -t[k + 2], 0f),
+                    new Vector4(t[k + 3], t[k + 4], -t[k + 5], 0f),
+                    new Vector4(-t[k + 6], -t[k + 7], t[k + 8], 0f),
+                    new Vector4(t[k + 9], t[k + 10], -t[k + 11], 1f));
+            }
         }
 
         static void Place(Transform to, float[] t)

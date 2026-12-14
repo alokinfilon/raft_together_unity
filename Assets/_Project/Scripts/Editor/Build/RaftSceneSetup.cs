@@ -98,7 +98,8 @@ namespace Game.Editor.Build
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var camera = new GameObject("Camera").AddComponent<Camera>();
             camera.tag = "MainCamera";
-            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.clearFlags = CameraClearFlags.Skybox;
+            RenderSettings.skybox = Sky();
             camera.backgroundColor = new Color(0.7f, 0.83f, 0.92f);
             camera.fieldOfView = 75f;
             camera.farClipPlane = 180f;
@@ -143,6 +144,24 @@ namespace Game.Editor.Build
             if (texture != null) material.SetTexture("_BaseMap", texture);
             EditorUtility.SetDirty(material);
             return material;
+        }
+
+        static Material Sky()
+        {
+            const string path = "Assets/_Project/Art/Sky/valley_sky.png";
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            if (importer.mipmapEnabled)
+            {
+                importer.mipmapEnabled = false;
+                importer.npotScale = TextureImporterNPOTScale.None;
+                importer.wrapModeU = TextureWrapMode.Repeat;
+                importer.wrapModeV = TextureWrapMode.Clamp;
+                importer.SaveAndReimport();
+            }
+            var sky = Material("sky", "Raft/Sky");
+            sky.SetTexture("_Picture", AssetDatabase.LoadAssetAtPath<Texture2D>(path));
+            EditorUtility.SetDirty(sky);
+            return sky;
         }
 
         static Material Material(string name, string shaderName)

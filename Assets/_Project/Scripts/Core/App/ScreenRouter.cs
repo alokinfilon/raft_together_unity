@@ -41,6 +41,8 @@ namespace Game.Core.App
         public Action ConfirmQuit;
         /// <summary>Told true while a popup is on top, and false when it goes.</summary>
         public Action<bool> ModalChanged;
+        /// <summary>Told after a screen comes or goes, with the one now on top.</summary>
+        public Action<ScreenId?> Changed;
 
         readonly ILog _log;
         readonly Dictionary<ScreenId, Func<IScreen>> _factories = new Dictionary<ScreenId, Func<IScreen>>();
@@ -135,9 +137,12 @@ namespace Game.Core.App
                 showing = showing && screen.Layer == ScreenLayer.Popups;
             }
             var modal = _stack.Count > 0 && _stack[_stack.Count - 1].Screen.Layer == ScreenLayer.Popups;
-            if (modal == _modal) return;
-            _modal = modal;
-            ModalChanged?.Invoke(modal);
+            if (modal != _modal)
+            {
+                _modal = modal;
+                ModalChanged?.Invoke(modal);
+            }
+            Changed?.Invoke(Top);
         }
     }
 }
