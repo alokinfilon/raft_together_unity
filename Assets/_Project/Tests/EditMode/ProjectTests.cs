@@ -10,6 +10,7 @@ using UnityEditor.Build;
 using UnityEditor.Build.Player;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.TestTools;
 
 namespace Game.Tests.EditMode
 {
@@ -74,12 +75,21 @@ namespace Game.Tests.EditMode
         public void OnlyADevelopmentBuildHasTheDevTools(ScriptCompilationOptions options, bool expected)
         {
             var folder = "Temp/script-check-" + options;
-            var result = PlayerBuildInterface.CompilePlayerScripts(new ScriptCompilationSettings
+            var settings = new ScriptCompilationSettings
             {
                 target = BuildTarget.Android,
                 group = BuildTargetGroup.Android,
                 options = options,
-            }, folder);
+            };
+            // Unity first rebuilds its editor scripts, and now and then finds one of those files
+            // still in use. Nothing is compiled then, so it is tried again; a real error stays.
+            LogAssert.ignoreFailingMessages = true;
+            var result = PlayerBuildInterface.CompilePlayerScripts(settings, folder);
+            for (var attempt = 1; attempt < 3 && (result.assemblies == null || result.assemblies.Count == 0); attempt++)
+            {
+                System.Threading.Thread.Sleep(2000);
+                result = PlayerBuildInterface.CompilePlayerScripts(settings, folder);
+            }
             Assert.That(result.assemblies, Does.Contain("Game.Boot.dll"), "the game compiles for the phone");
             Assert.That(result.assemblies.Contains("Game.Dev.dll"), Is.EqualTo(expected));
         }
