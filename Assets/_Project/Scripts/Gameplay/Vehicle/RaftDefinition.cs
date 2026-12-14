@@ -7,6 +7,7 @@ namespace Game.Gameplay.Vehicle
     public sealed class RaftDefinition : ScriptableObject
     {
         public string id = "raft.basic.01";
+        public RaftMotor prefab;
         public float mass = 10f;
         public float thrustForce = 144f;
         /// <summary>Water drag while pushing.</summary>

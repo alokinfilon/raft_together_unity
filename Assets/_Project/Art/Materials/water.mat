@@ -33,6 +33,7 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _AlongUv: 0
     - _Current: 0.9
     m_Colors:
     - _Deep: {r: 0.03, g: 0.26999995, b: 0.68, a: 1}

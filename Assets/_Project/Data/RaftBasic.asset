@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: RaftBasic
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Vehicle.RaftDefinition
   id: raft.basic.01
+  prefab: {fileID: 2737420015949895901, guid: a863d5636097af245a49dd9b8d9d0d73, type: 3}
   mass: 10
   thrustForce: 144
   drag: 18

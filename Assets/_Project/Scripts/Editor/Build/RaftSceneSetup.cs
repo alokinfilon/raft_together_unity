@@ -19,9 +19,9 @@ namespace Game.Editor.Build
         const string Characters = "Assets/_Project/Art/Characters/";
         const string Water = "Assets/_Project/Art/Water/";
         const string Materials = "Assets/_Project/Art/Materials/";
-        const string DefinitionPath = "Assets/_Project/Data/RaftBasic.asset";
+        public const string DefinitionPath = "Assets/_Project/Data/RaftBasic.asset";
 
-        [MenuItem("Raft/Build raft and test course")]
+        [MenuItem("Raft/Build raft, levels and play scene")]
         public static void Apply()
         {
             foreach (var folder in new[] { "Prefabs", "Data", "Art/Materials", "Scenes" })
@@ -34,7 +34,13 @@ namespace Game.Editor.Build
             if (AssetDatabase.LoadAssetAtPath<RaftDefinition>(DefinitionPath) == null)
                 AssetDatabase.CreateAsset(ScriptableObject.CreateInstance<RaftDefinition>(), DefinitionPath);
             BuildRaft();
-            BuildCourse();
+            var definition = AssetDatabase.LoadAssetAtPath<RaftDefinition>(DefinitionPath);
+            definition.prefab = AssetDatabase.LoadAssetAtPath<GameObject>(RaftPrefab).GetComponent<RaftMotor>();
+            EditorUtility.SetDirty(definition);
+            WaterMaterial();
+            AssetDatabase.SaveAssets();
+            LevelImporter.Apply();
+            BuildPlayScene();
             EditorBuildSettings.scenes = new[]
             {
                 new EditorBuildSettingsScene(PlayScene, true),
@@ -87,84 +93,23 @@ namespace Game.Editor.Build
             return model.transform;
         }
 
-        static void BuildCourse()
+        static void BuildPlayScene()
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            var haze = new Color(0.7f, 0.83f, 0.92f);
-
             var camera = new GameObject("Camera").AddComponent<Camera>();
             camera.tag = "MainCamera";
             camera.clearFlags = CameraClearFlags.SolidColor;
-            camera.backgroundColor = haze;
+            camera.backgroundColor = new Color(0.7f, 0.83f, 0.92f);
             camera.fieldOfView = 75f;
-            camera.farClipPlane = 250f;
+            camera.farClipPlane = 180f;
             camera.gameObject.AddComponent<AudioListener>();
             var follow = camera.gameObject.AddComponent<FollowCamera>();
 
-            var water = GameObject.CreatePrimitive(PrimitiveType.Plane);
-            water.name = "Water";
-            UnityEngine.Object.DestroyImmediate(water.GetComponent<Collider>());
-            water.transform.position = new Vector3(0f, 0f, 90f);
-            water.transform.localScale = new Vector3(6.8f, 1f, 26f);
-            water.GetComponent<Renderer>().sharedMaterial = WaterMaterial();
-
-            var sand = Unlit("sand", new Color(0.86f, 0.74f, 0.47f));
-            var rock = Unlit("rock", new Color(0.5f, 0.52f, 0.56f));
-            var rockTop = Unlit("rock_top", new Color(0.66f, 0.68f, 0.72f));
-            Box("Bank left", new Vector3(-11f, 0.3f, 90f), new Vector3(2f, 1.6f, 200f), sand);
-            Box("Bank right", new Vector3(11f, 0.3f, 90f), new Vector3(2f, 1.6f, 200f), sand);
-            Box("Bank back", new Vector3(0f, 0.3f, -10f), new Vector3(24f, 1.6f, 2f), sand);
-            Box("Bank far", new Vector3(0f, 0.3f, 190f), new Vector3(24f, 1.6f, 2f), sand);
-
-            // rocks to bump into, so bouncing and spinning can be felt
-            var places = new[]
-            {
-                new Vector2(3.5f, 18f), new Vector2(-4f, 32f), new Vector2(0f, 48f), new Vector2(6f, 62f),
-                new Vector2(-6f, 76f), new Vector2(-1.5f, 95f), new Vector2(4f, 112f), new Vector2(-3f, 135f),
-            };
-            foreach (var at in places) Rock(new Vector3(at.x, 0f, at.y), rock, rockTop);
-
-            // loaded after the new scene: opening it unloads assets nothing refers to yet
-            var raft = AssetDatabase.LoadAssetAtPath<GameObject>(RaftPrefab).GetComponent<RaftMotor>();
-            var definition = AssetDatabase.LoadAssetAtPath<RaftDefinition>(DefinitionPath);
-            var run = new GameObject("Run");
-            var type = Type.GetType("Game.Boot.Root.RaftTestRun, Game.Boot", true);
-            var data = new SerializedObject(run.AddComponent(type));
-            data.FindProperty("raftPrefab").objectReferenceValue = raft;
-            data.FindProperty("definition").objectReferenceValue = definition;
+            var type = Type.GetType("Game.Boot.Root.PlayHarness, Game.Boot", true);
+            var data = new SerializedObject(new GameObject("Play").AddComponent(type));
             data.FindProperty("followCamera").objectReferenceValue = follow;
             data.ApplyModifiedPropertiesWithoutUndo();
-
             EditorSceneManager.SaveScene(scene, PlayScene);
-        }
-
-        static void Box(string name, Vector3 at, Vector3 size, Material material)
-        {
-            var box = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            box.name = name;
-            box.transform.position = at;
-            box.transform.localScale = size;
-            box.GetComponent<Renderer>().sharedMaterial = material;
-            box.GetComponent<Collider>().sharedMaterial = Slippery();
-            box.isStatic = true;
-        }
-
-        static void Rock(Vector3 at, Material side, Material top)
-        {
-            var root = new GameObject("Rock");
-            root.transform.position = at;
-            var collider = root.AddComponent<CapsuleCollider>();
-            collider.radius = 1.1f;
-            collider.height = 5f;
-            collider.sharedMaterial = Slippery();
-            foreach (var (size, height, material) in new[] { (2.2f, 0.4f, side), (1.5f, 0.75f, top) })
-            {
-                var part = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                UnityEngine.Object.DestroyImmediate(part.GetComponent<Collider>());
-                part.transform.SetParent(root.transform, false);
-                part.transform.localScale = new Vector3(size, height, size);
-                part.GetComponent<Renderer>().sharedMaterial = material;
-            }
         }
 
         static GameObject Child(Transform parent, string name)
@@ -174,7 +119,7 @@ namespace Game.Editor.Build
             return child;
         }
 
-        static PhysicsMaterial Slippery()
+        public static PhysicsMaterial Slippery()
         {
             const string path = Materials + "Slippery.physicMaterial";
             var material = AssetDatabase.LoadAssetAtPath<PhysicsMaterial>(path);
@@ -273,12 +218,25 @@ namespace Game.Editor.Build
             return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }
 
-        /// <summary>Renders the test course to Logs/snapshot.png. Run without -nographics.</summary>
+        /// <summary>Renders levels to Logs/snapshot-*.png. Run without -nographics.</summary>
         public static void Snapshot()
         {
+            foreach (var (level, waypoint) in new[] { ("level_greybox_01", 0), ("level_greybox_01", 30), ("level_demo_swing", 6), ("level_greybox_03", 60) })
+                Shoot(level, waypoint);
+        }
+
+        static void Shoot(string file, int waypoint)
+        {
             EditorSceneManager.OpenScene(PlayScene);
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(RaftPrefab);
-            var raft = UnityEngine.Object.Instantiate(prefab);
+            var level = UnityEngine.Object.Instantiate(
+                Resources.Load<Game.Gameplay.Level.LevelRoot>("Levels/" + file));
+            var at = waypoint == 0 ? level.start.position : level.waypoints[waypoint].position;
+            var next = level.waypoints[Mathf.Min(waypoint + 1, level.waypoints.Count - 1)].position;
+            var raft = UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(RaftPrefab));
+            var ahead = next - at;
+            ahead.y = 0f;
+            raft.transform.SetPositionAndRotation(at, ahead.sqrMagnitude > 0.01f && waypoint > 0
+                ? Quaternion.LookRotation(ahead) : Quaternion.identity);
             var follow = UnityEngine.Object.FindAnyObjectByType<FollowCamera>();
             follow.Bind(raft.transform);
             var camera = follow.GetComponent<Camera>();
@@ -290,7 +248,7 @@ namespace Game.Editor.Build
             var image = new Texture2D(target.width, target.height, TextureFormat.RGB24, false);
             image.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0);
             Directory.CreateDirectory("Logs");
-            File.WriteAllBytes("Logs/snapshot.png", image.EncodeToPNG());
+            File.WriteAllBytes($"Logs/snapshot-{file}-{waypoint}.png", image.EncodeToPNG());
             RenderTexture.active = null;
             camera.targetTexture = null;
         }

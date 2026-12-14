@@ -8,6 +8,7 @@ Shader "Raft/Water"
         [NoScaleOffset] _Ripples ("Ripples", 2D) = "bump" {}
         [NoScaleOffset] _Noise ("Noise", 2D) = "gray" {}
         _Current ("Current", Float) = 0.9
+        _AlongUv ("Current follows the UVs", Float) = 0
         _Deep ("Deep", Color) = (0.03, 0.27, 0.68, 1)
         _Shallow ("Shallow", Color) = (0.1, 0.5, 0.9, 1)
         _Sky ("Sky", Color) = (0.62, 0.82, 0.96, 1)
@@ -27,7 +28,7 @@ Shader "Raft/Water"
             TEXTURE2D(_Ripples); SAMPLER(sampler_Ripples);
             TEXTURE2D(_Noise); SAMPLER(sampler_Noise);
             CBUFFER_START(UnityPerMaterial)
-                float _Current;
+                float _Current, _AlongUv;
                 half4 _Deep, _Shallow, _Sky, _Foam, _Haze;
             CBUFFER_END
 
@@ -35,11 +36,13 @@ Shader "Raft/Water"
             {
                 float4 position : SV_POSITION;
                 float3 world : TEXCOORD0;
+                float2 uv : TEXCOORD1;
             };
 
-            Varyings Vertex(float4 position : POSITION)
+            Varyings Vertex(float4 position : POSITION, float2 uv : TEXCOORD0)
             {
                 Varyings output;
+                output.uv = uv;
                 output.world = TransformObjectToWorld(position.xyz);
                 output.position = TransformWorldToHClip(output.world);
                 return output;
@@ -47,7 +50,8 @@ Shader "Raft/Water"
 
             half4 Fragment(Varyings input) : SV_Target
             {
-                float2 stream = input.world.xz;
+                // UVs hold metres across and along the stream, so the current follows the bends
+                float2 stream = _AlongUv > 0.5 ? input.uv : input.world.xz;
                 float time = _Time.y;
                 float2 flow = stream - float2(0, time * _Current);
                 float2 one = SAMPLE_TEXTURE2D(_Ripples, sampler_Ripples, flow * float2(0.11, 0.08)).xy * 2 - 1;

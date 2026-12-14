@@ -1,6 +1,9 @@
+using System;
 using System.Collections.Generic;
 using Game.Core.Intent;
 using Game.Core.Run;
+using Game.Gameplay.Contacts;
+using Game.Gameplay.Level;
 using Game.Gameplay.Vehicle;
 using UnityEngine;
 
@@ -9,35 +12,49 @@ namespace Game.Gameplay.Run
     /// <summary>The only gameplay object stepped by the physics loop. Unity delivers the contacts
     /// of a physics step after FixedUpdate, so the judging of tick N runs at the start of the next
     /// one, first. One intent source for each rider.</summary>
-    public sealed class RunTicker : MonoBehaviour, IContactSink
+    public sealed class RunTicker : MonoBehaviour
     {
         /// <summary>The run clock: ticks stepped so far. Wall time is never used for rules.</summary>
         public int Tick { get; private set; }
         /// <summary>The first rider's intent in force for the current tick.</summary>
         public RaftIntent Applied { get; private set; }
+        /// <summary>Ticks to wait, the raft held still, before a respawn that is due.</summary>
+        public int HoldTicks { get; set; }
+        /// <summary>Called when the raft has been put back somewhere.</summary>
+        public Action Respawned;
 
         RunStateMachine _machine;
         RunReferee _referee;
         RaftMotor _motor;
+        ContactResolver _contacts;
         IReadOnlyList<IIntentSource> _sources;
+        /// <summary>Where each checkpoint puts the raft.</summary>
+        IReadOnlyList<Pose> _checkpoints;
+        IReadOnlyList<RunMover> _movers;
+        IReadOnlyList<Spawner> _spawners;
         RaftIntent[] _intents;
         bool _postDue;
         bool _stopped = true;
 
         public void Construct(RunStateMachine machine, RunReferee referee, RaftMotor motor,
-            IReadOnlyList<IIntentSource> sources)
+            ContactResolver contacts, IReadOnlyList<IIntentSource> sources,
+            IReadOnlyList<Pose> checkpoints = null, IReadOnlyList<RunMover> movers = null,
+            IReadOnlyList<Spawner> spawners = null)
         {
             _machine = machine;
             _referee = referee;
             _motor = motor;
+            _contacts = contacts;
             _sources = sources;
+            _checkpoints = checkpoints ?? Array.Empty<Pose>();
+            _movers = movers ?? Array.Empty<RunMover>();
+            _spawners = spawners ?? Array.Empty<Spawner>();
             _intents = new RaftIntent[sources.Count];
             Tick = 0;
+            HoldTicks = 0;
             _postDue = false;
             _stopped = false;
         }
-
-        public void Report(ContactReport contact) => _referee?.Report(contact);
 
         public void Stop()
         {
@@ -54,6 +71,7 @@ namespace Game.Gameplay.Run
             if (_postDue)
             {
                 _postDue = false;
+                _contacts.Flush(_referee);
                 // thrust by any rider costs the raft's shared energy
                 var thrust = false;
                 foreach (var one in _intents) thrust |= one.Thrust;
@@ -64,14 +82,28 @@ namespace Game.Gameplay.Run
             Tick++;
             for (var index = 0; index < _sources.Count; index++)
                 _intents[index] = _referee.Gate(_sources[index].Sample(Tick));
-            if (_referee.TakeRespawn() != RunReferee.NoRespawn)
+            var checkpoint = RunReferee.NoRespawn;
+            if (HoldTicks > 0)
             {
-                _motor.Respawn();
+                HoldTicks--;
+                for (var index = 0; index < _intents.Length; index++) _intents[index] = default;
+                _motor.Stop();
+            }
+            else checkpoint = _referee.TakeRespawn();
+            if (checkpoint != RunReferee.NoRespawn)
+            {
+                if (checkpoint >= 0 && checkpoint < _checkpoints.Count)
+                    _motor.Teleport(_checkpoints[checkpoint].position, Vector3.zero, null, _checkpoints[checkpoint].rotation.eulerAngles.y);
+                else _motor.Respawn();
                 foreach (var source in _sources) source.Reset(); // nothing held carries over
+                Respawned?.Invoke();
             }
             Applied = _intents[0];
             _motor.Apply(_intents, delta);
             if (_referee.TakeAction()) _motor.ApplyBurst();
+            var runTime = Tick * delta;
+            foreach (var mover in _movers) mover.PoseAt(runTime);
+            foreach (var spawner in _spawners) spawner.Tick(runTime);
             _postDue = true;
         }
     }

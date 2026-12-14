@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eee4f85a24388b545beab586f3e6a428, type: 3}
+  m_Name: Catalogue
+  m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Content.GameCatalogue
+  levels:
+  - {fileID: 11400000, guid: 928014c2ba9570d46b48fd543528358c, type: 2}
+  - {fileID: 11400000, guid: f2d9af5ae9257834789623ac9a527fb2, type: 2}
+  - {fileID: 11400000, guid: 5a81c619fe96dd74f8905a4bc0b73c85, type: 2}
+  - {fileID: 11400000, guid: 2ef8ffc4b5a3a864487b93c32e8611ad, type: 2}
+  - {fileID: 11400000, guid: 82157916bdb507c42a9114c128c6d2f8, type: 2}

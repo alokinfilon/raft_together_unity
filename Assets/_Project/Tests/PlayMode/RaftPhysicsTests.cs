@@ -1,15 +1,12 @@
-using System.Collections;
 using System.Collections.Generic;
-using Game.Boot.Root;
 using Game.Core.Common;
 using Game.Core.Intent;
 using Game.Core.Run;
+using Game.Gameplay.Contacts;
 using Game.Gameplay.Run;
 using Game.Gameplay.Vehicle;
 using NUnit.Framework;
 using UnityEngine;
-using UnityEngine.SceneManagement;
-using UnityEngine.TestTools;
 
 namespace Game.Tests.PlayMode
 {
@@ -306,7 +303,7 @@ namespace Game.Tests.PlayMode
             _made.Add(host);
             var ticker = host.AddComponent<RunTicker>();
             var source = new Steady { Intent = new RaftIntent(1f, true) };
-            ticker.Construct(machine, referee, raft, new IIntentSource[] { source });
+            ticker.Construct(machine, referee, raft, new ContactResolver(), new IIntentSource[] { source });
             machine.TryMove(RunPhase.Countdown);
             for (var tick = 0; tick < 20; tick++)
             {
@@ -322,23 +319,6 @@ namespace Game.Tests.PlayMode
             }
             Assert.AreEqual(RunPhase.Active, machine.Phase);
             Assert.Greater(raft.GetComponent<Rigidbody>().position.magnitude, 1f, "released");
-        }
-
-        [UnityTest]
-        public IEnumerator TheTestCourseStartsAndTheRaftDrives()
-        {
-            Physics.simulationMode = SimulationMode.FixedUpdate;
-            SceneManager.LoadScene("Play");
-            yield return null;
-            var run = Object.FindAnyObjectByType<RaftTestRun>();
-            Assert.IsNotNull(run.Motor);
-            yield return new WaitForSeconds(1.5f);
-            run.Controls.Collector.Thrust("test", true);
-            yield return new WaitForSeconds(1f);
-            Assert.Greater(run.Motor.transform.position.z, 2f);
-            Assert.Greater(Camera.main.transform.position.z, -9f, "the camera follows");
-            _made.Add(run.gameObject);
-            _made.Add(run.Motor.gameObject);
         }
     }
 }

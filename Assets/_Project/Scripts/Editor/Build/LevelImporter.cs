@@ -1,0 +1,459 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Game.Gameplay.Contacts;
+using Game.Gameplay.Content;
+using Game.Gameplay.Level;
+using Game.Gameplay.Vehicle;
+using Newtonsoft.Json.Linq;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Game.Editor.Build
+{
+    /// <summary>Builds the level prefabs and definitions from what Tools/export_levels.gd wrote.
+    /// Godot's forward is -Z and Unity's is +Z, so everything is mirrored in Z.</summary>
+    public static class LevelImporter
+    {
+        const string Source = "Tools/godot-export/";
+        const string Root = "Assets/_Project/";
+        const string Meshes = Root + "Art/Levels/Meshes/";
+        const string Materials = Root + "Art/Levels/Materials/";
+        const string Textures = Root + "Art/Levels/Textures/";
+        const string Levels = Root + "Resources/Levels/";
+        const string Definitions = Root + "Resources/Definitions/";
+
+        static readonly (string File, string Name, bool AlwaysOpen)[] Order =
+        {
+            ("level_greybox_01", "Practice River", false),
+            ("level_greybox_02", "Practice River 2", false),
+            ("level_greybox_03", "Practice River 3", false),
+            ("level_demo_wheel", "Wheel Demo", true),
+            ("level_demo_swing", "Swing Demo", true),
+        };
+
+        static readonly Dictionary<string, Mesh> MeshById = new Dictionary<string, Mesh>();
+        static readonly Dictionary<string, Material[]> MaterialsByMesh = new Dictionary<string, Material[]>();
+
+        [MenuItem("Raft/Import levels from the Godot export")]
+        public static void Apply()
+        {
+            foreach (var folder in new[] { Meshes, Materials, Textures, Levels, Definitions, Root + "Resources/Vfx/" })
+                Directory.CreateDirectory(folder);
+            AssetDatabase.Refresh();
+            MeshById.Clear();
+            MaterialsByMesh.Clear();
+            ImportArt();
+            VfxMaterials();
+
+            var catalogue = Asset<GameCatalogue>(Definitions + "Catalogue.asset");
+            catalogue.levels = new List<LevelDefinition>();
+            var raft = AssetDatabase.LoadAssetAtPath<RaftDefinition>(RaftSceneSetup.DefinitionPath);
+            foreach (var (file, name, open) in Order)
+            {
+                var data = Read(file);
+                BuildLevel(file, data);
+                var definition = Asset<LevelDefinition>(Definitions + file + ".asset");
+                definition.id = (string)data["id"];
+                definition.displayName = name;
+                definition.alwaysOpen = open;
+                definition.raft = raft;
+                definition.tuning = Tuning((JObject)data["tuning"]);
+                definition.prefabPath = "Levels/" + file;
+                EditorUtility.SetDirty(definition);
+                catalogue.levels.Add(definition);
+            }
+            EditorUtility.SetDirty(catalogue);
+            AssetDatabase.SaveAssets();
+        }
+
+        static JObject Read(string name) => JObject.Parse(File.ReadAllText(Source + name + ".json"));
+
+        static T Asset<T>(string path) where T : ScriptableObject
+        {
+            var found = AssetDatabase.LoadAssetAtPath<T>(path);
+            if (found != null) return found;
+            found = ScriptableObject.CreateInstance<T>();
+            AssetDatabase.CreateAsset(found, path);
+            return found;
+        }
+
+        static TuningProfile Tuning(JObject data)
+        {
+            var tuning = Asset<TuningProfile>(Definitions + ((string)data["id"]).Replace('.', '_') + ".asset");
+            tuning.id = (string)data["id"];
+            tuning.countdownSeconds = (float)data["countdown_seconds"];
+            tuning.recoverySeconds = (float)data["recovery_seconds"];
+            tuning.attemptLimit = (int)data["attempt_limit"];
+            tuning.winBeatsFail = (bool)data["win_beats_fail"];
+            tuning.energyMax = (float)data["energy_max"];
+            tuning.energyStart = (float)data["energy_start"];
+            tuning.thrustDrainPerSecond = (float)data["thrust_drain_per_second"];
+            tuning.passiveRegenPerSecond = (float)data["passive_regen_per_second"];
+            tuning.regenDelaySeconds = (float)data["regen_delay_seconds"];
+            tuning.minEnergyToThrust = (float)data["min_energy_to_thrust"];
+            tuning.emptyEnergyEndsRun = (bool)data["empty_energy_ends_run"];
+            EditorUtility.SetDirty(tuning);
+            return tuning;
+        }
+
+        // ---- art ------------------------------------------------------------------------------
+
+        static void ImportArt()
+        {
+            foreach (var file in Directory.GetFiles(Source, "*.png"))
+            {
+                var to = Textures + Path.GetFileName(file);
+                File.Copy(file, to, true);
+                AssetDatabase.ImportAsset(to);
+                var importer = (TextureImporter)AssetImporter.GetAtPath(to);
+                importer.maxTextureSize = 1024;
+                importer.SaveAndReimport();
+            }
+
+            var described = Read("materials")["materials"].ToDictionary(m => (string)m["id"]);
+            var made = described.ToDictionary(pair => pair.Key, pair => MakeMaterial((JObject)pair.Value));
+
+            foreach (var entry in Read("meshes")["meshes"])
+            {
+                var id = (string)entry["id"];
+                var surfaces = (JArray)entry["surfaces"];
+                var looks = entry["materials"].Select(m => (JObject)described[(string)m]).ToList();
+                MeshById[id] = MakeMesh(id, surfaces, looks);
+                MaterialsByMesh[id] = entry["materials"].Select(m => made[(string)m]).ToArray();
+            }
+        }
+
+        static Material NewMaterial(string path, string shaderName)
+        {
+            var shader = Shader.Find(shaderName);
+            if (shader == null) throw new InvalidOperationException("No shader " + shaderName);
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                material = new Material(shader);
+                AssetDatabase.CreateAsset(material, path);
+            }
+            material.shader = shader;
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        static Material MakeMaterial(JObject data)
+        {
+            var path = Materials + (string)data["id"] + ".mat";
+            if ((string)data["shader"] == "water")
+            {
+                var water = NewMaterial(path, "Raft/Water");
+                var plain = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Art/Materials/water.mat");
+                water.SetTexture("_Noise", plain.GetTexture("_Noise"));
+                water.SetTexture("_Ripples", plain.GetTexture("_Ripples"));
+                water.SetFloat("_AlongUv", (bool)data["alongUv"] ? 1f : 0f);
+                return water;
+            }
+            var material = NewMaterial(path, "Raft/Flat");
+            var c = data["colour"];
+            var tint = new Color((float)c[0], (float)c[1], (float)c[2], (float)c[3]).linear;
+            material.SetVector("_Tint", new Vector4(tint.r, tint.g, tint.b, 1f));
+            material.SetFloat("_Vertex", (bool)data["vertex"] ? 1f : 0f);
+            material.SetFloat("_Lit", (bool)data["lit"] ? 1f : 0f);
+            material.SetFloat("_Cull", (float)((bool)data["both"] ? CullMode.Off : CullMode.Back));
+            var texture = (string)data["texture"];
+            material.SetTexture("_BaseMap",
+                string.IsNullOrEmpty(texture) ? null : AssetDatabase.LoadAssetAtPath<Texture2D>(Textures + texture));
+            material.enableInstancing = true;
+            return material;
+        }
+
+        static Mesh MakeMesh(string id, JArray surfaces, List<JObject> looks)
+        {
+            var points = new List<Vector3>();
+            var normals = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var colours = new List<Color>();
+            var parts = new List<int[]>();
+            for (var part = 0; part < surfaces.Count; part++)
+            {
+                var surface = surfaces[part];
+                var first = points.Count;
+                var v = surface["v"].Select(t => (float)t).ToArray();
+                for (var i = 0; i < v.Length; i += 3) points.Add(new Vector3(v[i], v[i + 1], -v[i + 2]));
+                var count = points.Count - first;
+                var n = surface["n"]?.Select(t => (float)t).ToArray();
+                for (var i = 0; i < count; i++)
+                    normals.Add(n != null ? new Vector3(n[i * 3], n[i * 3 + 1], -n[i * 3 + 2]) : Vector3.up);
+                var uv = surface["uv"]?.Select(t => (float)t).ToArray();
+                var metres = (bool)looks[part]["alongUv"]; // water UVs are distances, not a picture
+                for (var i = 0; i < count; i++)
+                    uvs.Add(uv == null ? Vector2.zero : new Vector2(uv[i * 2], metres ? uv[i * 2 + 1] : 1f - uv[i * 2 + 1]));
+                var c = surface["c"]?.Select(t => (float)t).ToArray();
+                var srgb = (bool)looks[part]["vertexSrgb"];
+                for (var i = 0; i < count; i++)
+                {
+                    var colour = c == null ? Color.white : new Color(c[i * 4], c[i * 4 + 1], c[i * 4 + 2], c[i * 4 + 3]);
+                    colours.Add(srgb ? colour.linear : colour);
+                }
+                // mirroring the coordinates and the handedness together leaves the winding as it was
+                parts.Add(surface["i"].Select(t => first + (int)t).ToArray());
+            }
+            var path = Meshes + id + ".asset";
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            var isNew = mesh == null;
+            if (isNew) mesh = new Mesh();
+            mesh.Clear();
+            mesh.name = id;
+            mesh.indexFormat = points.Count > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16;
+            mesh.SetVertices(points);
+            mesh.SetNormals(normals);
+            mesh.SetUVs(0, uvs);
+            mesh.SetColors(colours);
+            mesh.subMeshCount = parts.Count;
+            for (var part = 0; part < parts.Count; part++) mesh.SetTriangles(parts[part], part);
+            mesh.RecalculateBounds();
+            if (isNew) AssetDatabase.CreateAsset(mesh, path);
+            else EditorUtility.SetDirty(mesh);
+            return mesh;
+        }
+
+        static void VfxMaterials()
+        {
+            const string disc = Root + "Resources/Vfx/disc.png";
+            var picture = new Texture2D(64, 64, TextureFormat.RGBA32, false);
+            for (var y = 0; y < 64; y++)
+                for (var x = 0; x < 64; x++)
+                {
+                    var from = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(32f, 32f));
+                    picture.SetPixel(x, y, new Color(1f, 1f, 1f, Mathf.Clamp01((31f - from) / 3f)));
+                }
+            File.WriteAllBytes(disc, picture.EncodeToPNG());
+            UnityEngine.Object.DestroyImmediate(picture);
+            AssetDatabase.ImportAsset(disc);
+            NewMaterial(Root + "Resources/Vfx/Particle.mat", "Raft/Soft")
+                .SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(disc));
+            NewMaterial(Root + "Resources/Vfx/Ripple.mat", "Raft/Soft");
+        }
+
+        // ---- levels ---------------------------------------------------------------------------
+
+        static void BuildLevel(string file, JObject data)
+        {
+            var nodes = new Dictionary<JObject, GameObject>();
+            var root = Build(data, null, false, nodes);
+            foreach (var pair in nodes) Wire(pair.Key, pair.Value);
+            PrefabUtility.SaveAsPrefabAsset(root, Levels + file + ".prefab");
+            UnityEngine.Object.DestroyImmediate(root);
+        }
+
+        /// <summary>First pass: the objects, their places, colliders, meshes and components.</summary>
+        static GameObject Build(JObject data, Transform parent, bool inArea, Dictionary<JObject, GameObject> nodes)
+        {
+            var made = new GameObject((string)data["name"]);
+            nodes[data] = made;
+            if (parent != null) made.transform.SetParent(parent, false);
+            if (data["t"] is JArray t) Place(made.transform, t.Select(x => (float)x).ToArray());
+            var type = (string)data["type"];
+            if (type == "Area3D") inArea = true;
+            else if (type == "StaticBody3D") inArea = false;
+
+            switch ((string)data["script"])
+            {
+                case "level_root": made.AddComponent<LevelRoot>(); break;
+                case "hazard_component": made.AddComponent<HazardZone>(); break;
+                case "pickup_component": made.AddComponent<PickupZone>(); break;
+                case "checkpoint_marker": made.AddComponent<CheckpointMarker>(); break;
+                case "finish_zone": made.AddComponent<FinishZone>(); break;
+                case "linear_mover_component": made.AddComponent<LinearMover>(); break;
+                case "swing_mover_component": made.AddComponent<SwingMover>(); break;
+                case "turn_mover_component": made.AddComponent<TurnMover>(); break;
+                case "spinner": made.AddComponent<Spinner>(); break;
+                case "": case "roller_row": break;
+                default: throw new InvalidOperationException("Unknown script " + data["script"]);
+            }
+            if (data["shape"] is JObject shape) Collide(made, shape, inArea);
+            if (data["mesh"] != null)
+            {
+                var id = (string)data["mesh"];
+                made.AddComponent<MeshFilter>().sharedMesh = MeshById[id];
+                var renderer = made.AddComponent<MeshRenderer>();
+                renderer.sharedMaterials = MaterialsByMesh[id];
+                renderer.shadowCastingMode = ShadowCastingMode.Off;
+                renderer.receiveShadows = false;
+                renderer.lightProbeUsage = LightProbeUsage.Off;
+                renderer.reflectionProbeUsage = ReflectionProbeUsage.Off;
+            }
+            foreach (JObject child in (JArray)data["children"]) Build(child, made.transform, inArea, nodes);
+            if (data["visible"] != null && !(bool)data["visible"]) made.SetActive(false);
+            return made;
+        }
+
+        static void Place(Transform to, float[] t)
+        {
+            // columns of the basis, mirrored on both sides
+            var x = new Vector3(t[0], t[1], -t[2]);
+            var y = new Vector3(t[3], t[4], -t[5]);
+            var z = new Vector3(-t[6], -t[7], t[8]);
+            to.localPosition = new Vector3(t[9], t[10], -t[11]);
+            to.localRotation = Quaternion.LookRotation(z.normalized, y.normalized);
+            var flipped = Vector3.Dot(Vector3.Cross(x, y), z) < 0f ? -1f : 1f;
+            to.localScale = new Vector3(x.magnitude * flipped, y.magnitude, z.magnitude);
+        }
+
+        static void Collide(GameObject on, JObject shape, bool trigger)
+        {
+            Collider collider;
+            switch ((string)shape["kind"])
+            {
+                case "box":
+                    var box = on.AddComponent<BoxCollider>();
+                    var size = shape["size"];
+                    box.size = new Vector3((float)size[0], (float)size[1], (float)size[2]);
+                    collider = box;
+                    break;
+                case "sphere":
+                    var sphere = on.AddComponent<SphereCollider>();
+                    sphere.radius = (float)shape["radius"];
+                    collider = sphere;
+                    break;
+                case "capsule":
+                    var capsule = on.AddComponent<CapsuleCollider>();
+                    capsule.radius = (float)shape["radius"];
+                    capsule.height = (float)shape["height"];
+                    collider = capsule;
+                    break;
+                case "cylinder":
+                    var cylinder = on.AddComponent<MeshCollider>();
+                    cylinder.sharedMesh = Cylinder((float)shape["radius"], (float)shape["height"]);
+                    cylinder.convex = true;
+                    collider = cylinder;
+                    break;
+                default: throw new InvalidOperationException("Unknown shape " + shape["kind"]);
+            }
+            collider.isTrigger = trigger;
+            if (!trigger) collider.sharedMaterial = RaftSceneSetup.Slippery();
+        }
+
+        static Mesh Cylinder(float radius, float height)
+        {
+            var path = Meshes + FormattableString.Invariant($"cylinder_{radius:0.###}_{height:0.###}.asset");
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if (mesh != null) return mesh;
+            const int sides = 20;
+            var points = new Vector3[sides * 2];
+            var indices = new List<int>();
+            for (var i = 0; i < sides; i++)
+            {
+                var turn = Mathf.PI * 2f * i / sides;
+                var at = new Vector3(Mathf.Cos(turn) * radius, height / 2f, Mathf.Sin(turn) * radius);
+                points[i] = at;
+                points[i + sides] = at - Vector3.up * height;
+                var next = (i + 1) % sides;
+                indices.AddRange(new[] { i, next, i + sides, next, next + sides, i + sides });
+                if (i > 0 && i < sides - 1) indices.AddRange(new[] { 0, next, i, sides, sides + i, sides + next });
+            }
+            mesh = new Mesh { vertices = points, triangles = indices.ToArray() };
+            mesh.RecalculateNormals();
+            AssetDatabase.CreateAsset(mesh, path);
+            return mesh;
+        }
+
+        /// <summary>Second pass: values and references, once every object exists.</summary>
+        static void Wire(JObject data, GameObject on)
+        {
+            var props = data["props"] as JObject;
+            if (props == null) return;
+
+            T At<T>(Transform from, JToken path) where T : Component
+            {
+                if (path == null || path.Type == JTokenType.Null || (string)path == "") return null;
+                var found = (string)path == "." ? from : from.Find((string)path);
+                if (found == null) throw new InvalidOperationException($"{on.name}: nothing at {path}");
+                return typeof(T) == typeof(Transform) ? (T)(Component)found
+                    : found.GetComponent<T>() ?? throw new InvalidOperationException($"{on.name}: {path} is no {typeof(T).Name}");
+            }
+            List<T> All<T>(string name) where T : Component =>
+                props[name].Select(path => At<T>(on.transform, path)).ToList();
+
+            switch ((string)data["script"])
+            {
+                case "level_root":
+                    var level = on.GetComponent<LevelRoot>();
+                    level.start = At<Transform>(on.transform, props["start"]);
+                    level.finish = At<FinishZone>(on.transform, props["finish"]);
+                    level.checkpoints = All<CheckpointMarker>("checkpoints");
+                    level.hazards = All<HazardZone>("hazards");
+                    level.pickups = All<PickupZone>("pickups");
+                    level.spawners = All<Spawner>("spawners");
+                    level.movers = All<RunMover>("movers");
+                    level.waypoints = All<Transform>("waypoints");
+                    var b = props["play_bounds"].Select(x => (float)x).ToArray();
+                    var size = new Vector3(b[3], b[4], b[5]);
+                    level.playBounds = new Bounds(new Vector3(b[0] + b[3] / 2f, b[1] + b[4] / 2f, -(b[2] + b[5] / 2f)), size);
+                    break;
+                case "hazard_component":
+                    on.GetComponent<HazardZone>().definition = Hazard((JObject)props["definition"]);
+                    break;
+                case "pickup_component":
+                    on.GetComponent<PickupZone>().definition = Pickup((JObject)props["definition"]);
+                    break;
+                case "checkpoint_marker":
+                    on.GetComponent<CheckpointMarker>().index = (int)props["index"];
+                    break;
+                case "swing_mover_component":
+                    var swing = on.GetComponent<SwingMover>();
+                    Period(swing, props);
+                    swing.swings = At<Transform>(on.transform, props["swings"]);
+                    swing.amplitude = (float)props["amplitude"];
+                    swing.reach = (float)props["reach"];
+                    break;
+                case "turn_mover_component":
+                    var turn = on.GetComponent<TurnMover>();
+                    Period(turn, props);
+                    turn.turns = At<Transform>(on.transform, props["turns"]);
+                    turn.reach = (float)props["reach"];
+                    break;
+                case "linear_mover_component":
+                    var line = on.GetComponent<LinearMover>();
+                    Period(line, props);
+                    var travel = props["travel"];
+                    line.travel = new Vector3((float)travel[0], (float)travel[1], -(float)travel[2]);
+                    break;
+                case "spinner":
+                    on.GetComponent<Spinner>().speed = (float)props["speed"];
+                    break;
+            }
+        }
+
+        static void Period(RunMover mover, JObject props)
+        {
+            mover.periodSeconds = (float)props["period_seconds"];
+            mover.phase = (float)props["phase"];
+        }
+
+        static HazardDefinition Hazard(JObject data)
+        {
+            var id = (string)data["id"];
+            var path = Definitions + id.Replace('.', '_') + ".asset";
+            var hazard = Asset<HazardDefinition>(path);
+            hazard.id = id;
+            hazard.outOfBounds = (bool)data["out_of_bounds"];
+            hazard.blasts = (bool)data["blasts"];
+            hazard.energyDelta = (float)data["energy_delta"];
+            hazard.cue = (string)data["cue"];
+            EditorUtility.SetDirty(hazard);
+            return hazard;
+        }
+
+        static PickupDefinition Pickup(JObject data)
+        {
+            var id = (string)data["id"];
+            var pickup = Asset<PickupDefinition>(Definitions + id.Replace('.', '_') + ".asset");
+            pickup.id = id;
+            pickup.energyDelta = (float)data["energy_delta"];
+            pickup.cue = (string)data["cue"];
+            EditorUtility.SetDirty(pickup);
+            return pickup;
+        }
+    }
+}

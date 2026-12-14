@@ -3,16 +3,11 @@ using System.Collections.Generic;
 using Game.Core.Common;
 using Game.Core.Intent;
 using Game.Core.Run;
+using Game.Gameplay.Contacts;
 using UnityEngine;
 
 namespace Game.Gameplay.Vehicle
 {
-    /// <summary>Where the motor tells what happened to the raft in the world.</summary>
-    public interface IContactSink
-    {
-        void Report(ContactReport contact);
-    }
-
     /// <summary>Turns gated intent into forces. Steer moves a rider round the tube; thrust pushes
     /// the raft directly away from that rider. The raft itself never turns. It takes one intent
     /// for each rider, so four riders need no new motor. The run ticker calls Apply once per
@@ -40,6 +35,9 @@ namespace Game.Gameplay.Vehicle
         public int RiderCount => _riders.Length;
         public Vector3 Velocity => _body != null ? _body.linearVelocity : Vector3.zero;
         public bool IsConstructed => _definition != null;
+        public Vector3 Position => _body != null ? _body.position : transform.position;
+        /// <summary>Which way is down the course for the raft. Only a teleport turns it.</summary>
+        public Vector3 Forward => (_body != null ? _body.rotation : transform.rotation) * Vector3.forward;
 
         Rigidbody _body;
         RaftDefinition _definition;
@@ -47,13 +45,14 @@ namespace Game.Gameplay.Vehicle
         IContactSink _contacts;
         Bounds _bounds;
         Vector3 _startPosition;
+        float _startYaw;
         float[] _startAngles = { 0f };
         float[] _riders = { 0f };
         /// <summary>What the velocity was going into the physics step, so a hit can be measured after it.</summary>
         Vector3 _before;
 
         public void Construct(RaftDefinition definition, Vector3 start, ILog log, IContactSink contacts = null,
-            Bounds? bounds = null, float[] riderAngles = null)
+            Bounds? bounds = null, float[] riderAngles = null, float yaw = 0f)
         {
             if (definition == null || !(definition.mass > 0f) || !(definition.maxSpeed > 0f))
                 throw new ArgumentException("The raft definition is missing or has no mass or speed.");
@@ -62,6 +61,7 @@ namespace Game.Gameplay.Vehicle
             _contacts = contacts;
             _bounds = bounds ?? DefaultBounds;
             _startPosition = start;
+            _startYaw = yaw;
             _startAngles = riderAngles != null && riderAngles.Length > 0 ? (float[])riderAngles.Clone() : new[] { 0f };
             _body = GetComponent<Rigidbody>();
             _body.mass = definition.mass;
@@ -124,7 +124,8 @@ namespace Game.Gameplay.Vehicle
         public Vector3 PushDirection(int rider = 0)
         {
             var angle = _riders[rider];
-            return transform.rotation * new Vector3(-Mathf.Sin(angle), 0f, Mathf.Cos(angle));
+            var turn = _body != null ? _body.rotation : transform.rotation;
+            return turn * new Vector3(-Mathf.Sin(angle), 0f, Mathf.Cos(angle));
         }
 
         public void ApplyBurst()
@@ -135,14 +136,15 @@ namespace Game.Gameplay.Vehicle
         }
 
         /// <summary>Back to where it was constructed.</summary>
-        public void Respawn() => Teleport(_startPosition, Vector3.zero, _startAngles);
+        public void Respawn() => Teleport(_startPosition, Vector3.zero, _startAngles, _startYaw);
 
         /// <summary>Places the raft. For the start and for recovery, never for ordinary movement.</summary>
-        public void Teleport(Vector3 position, Vector3 velocity = default, float[] riderAngles = null)
+        public void Teleport(Vector3 position, Vector3 velocity = default, float[] riderAngles = null, float yaw = 0f)
         {
-            transform.SetPositionAndRotation(position, Quaternion.identity);
+            var rotation = Quaternion.Euler(0f, yaw, 0f);
+            transform.SetPositionAndRotation(position, rotation);
             _body.position = position;
-            _body.rotation = Quaternion.identity;
+            _body.rotation = rotation;
             _body.linearVelocity = velocity;
             _body.angularVelocity = Vector3.zero;
             GrantedThrust = false;
@@ -157,6 +159,13 @@ namespace Game.Gameplay.Vehicle
         {
             if (_body != null) _body.linearVelocity = Vector3.zero;
             _before = Vector3.zero;
+        }
+
+        void OnTriggerEnter(Collider other)
+        {
+            if (_definition == null) return;
+            var zone = other.GetComponentInParent<ContactZone>();
+            if (zone != null && zone.EntityId != 0) _contacts?.Report(zone.MakeReport());
         }
 
         void OnCollisionEnter(Collision collision) => Hit(collision);
