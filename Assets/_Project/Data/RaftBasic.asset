@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e2e064e4b97e7114fad55306865a2959, type: 3}
+  m_Name: RaftBasic
+  m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Vehicle.RaftDefinition
+  id: raft.basic.01
+  mass: 10
+  thrustForce: 144
+  drag: 18
+  coastDrag: 3
+  maxSpeed: 12

@@ -1,8 +1,13 @@
 {
     "name": "Game.Systems",
     "rootNamespace": "Game.Systems",
-    "references": ["Game.Core"],
+    "references": [
+        "Game.Core",
+        "Unity.InputSystem"
+    ],
     "autoReferenced": false,
     "overrideReferences": true,
-    "precompiledReferences": ["Newtonsoft.Json.dll"]
+    "precompiledReferences": [
+        "Newtonsoft.Json.dll"
+    ]
 }

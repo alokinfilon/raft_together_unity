@@ -1,7 +1,11 @@
 {
     "name": "Game.Boot",
     "rootNamespace": "Game.Boot",
-    "references": [],
+    "references": [
+        "Game.Core",
+        "Game.Gameplay",
+        "Game.Systems"
+    ],
     "autoReferenced": false,
     "overrideReferences": true,
     "precompiledReferences": []

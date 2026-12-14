@@ -11,7 +11,8 @@ namespace Game.Editor.Build
         {
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
-                scenes = new[] { ProjectSetup.BootScene },
+                // the test course comes first until the menu is ported
+                scenes = new[] { RaftSceneSetup.PlayScene },
                 locationPathName = "Builds/raft-dev.apk",
                 target = BuildTarget.Android,
                 options = BuildOptions.Development,

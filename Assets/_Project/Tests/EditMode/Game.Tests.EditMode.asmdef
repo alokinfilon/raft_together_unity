@@ -1,10 +1,23 @@
 {
     "name": "Game.Tests.EditMode",
     "rootNamespace": "Game.Tests.EditMode",
-    "references": ["Game.Core", "Game.Systems", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
-    "includePlatforms": ["Editor"],
+    "references": [
+        "Game.Core",
+        "Game.Systems",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner",
+        "Game.Gameplay"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
     "autoReferenced": false,
     "overrideReferences": true,
-    "precompiledReferences": ["nunit.framework.dll", "Newtonsoft.Json.dll"],
-    "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+    "precompiledReferences": [
+        "nunit.framework.dll",
+        "Newtonsoft.Json.dll"
+    ],
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ]
 }
