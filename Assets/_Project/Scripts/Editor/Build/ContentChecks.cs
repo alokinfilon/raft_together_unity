@@ -1,0 +1,201 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
+using Game.Core.App;
+using Game.Core.Common;
+using Game.Gameplay.Contacts;
+using Game.Gameplay.Content;
+using Game.Gameplay.Level;
+using UnityEditor;
+using UnityEngine;
+
+namespace Game.Editor.Build
+{
+    /// <summary>What the levels and their definitions must be. Run from the Raft menu, and by the
+    /// tests. Each rule takes what it checks, so a test can hand it something broken.</summary>
+    public static class ContentChecks
+    {
+        /// <summary>A trigger must be this many ticks of travel deep.</summary>
+        const float DepthInTicks = 2f;
+        /// <summary>How far from a hazard the start must be, about half a raft.</summary>
+        const float StartClearance = 2f;
+        static readonly Regex Id = new Regex("^[a-z]+(\\.[a-z0-9_]+)+$");
+
+        [MenuItem("Raft/Check content")]
+        public static void Report()
+        {
+            var problems = All();
+            foreach (var one in problems) Debug.LogError("CONTENT " + one);
+            Debug.Log($"Content check: {problems.Count} problem(s)");
+        }
+
+        public static List<string> All()
+        {
+            var found = new List<string>();
+            var catalogue = Resources.Load<GameCatalogue>(GameCatalogue.Path);
+            if (catalogue == null || catalogue.levels.Count == 0)
+            {
+                found.Add("no catalogue, or no level in it");
+                return found;
+            }
+            var table = Resources.Load<TextAsset>("Text/text");
+            var texts = new TextTable(table != null ? table.text : "", new Quiet());
+            var ids = new HashSet<string>();
+            foreach (var path in AssetDatabase.FindAssets("t:ScriptableObject", new[] { "Assets/_Project" })
+                .Select(AssetDatabase.GUIDToAssetPath))
+            {
+                var asset = AssetDatabase.LoadAssetAtPath<ScriptableObject>(path);
+                var id = asset is LevelDefinition level ? level.id : asset is HazardDefinition hazard ? hazard.id
+                    : asset is PickupDefinition pickup ? pickup.id : asset is TuningProfile tuning ? tuning.id : null;
+                if (id == null) continue;
+                if (!Id.IsMatch(id)) found.Add($"{path}: '{id}' is not an id");
+                if (!ids.Add(id)) found.Add($"{path}: the id {id} is used twice");
+            }
+            foreach (var level in catalogue.levels)
+            {
+                if (level == null)
+                {
+                    found.Add("the catalogue has a hole");
+                    continue;
+                }
+                foreach (var problem in Level(level, texts)) found.Add(level.id + ": " + problem);
+            }
+            return found;
+        }
+
+        public static List<string> Level(LevelDefinition level, TextTable texts)
+        {
+            var found = new List<string>();
+            if (level.thumbnail == null) found.Add("needs a picture for the level list");
+            if (texts.Text(level.nameKey) == level.nameKey) found.Add("its name is not in the text table");
+            if (level.tuning == null) found.Add("no tuning");
+            else found.AddRange(level.tuning.ToRules().Problems());
+            var speed = 0f;
+            if (level.raft == null || level.raft.prefab == null) found.Add("no raft");
+            else speed = level.raft.maxSpeed;
+            var root = Resources.Load<LevelRoot>(level.prefabPath);
+            if (root == null) found.Add("no level prefab");
+            else found.AddRange(Root(root, speed, Time.fixedDeltaTime));
+            return found;
+        }
+
+        public static List<string> Root(LevelRoot level, float maxSpeed, float tickSeconds)
+        {
+            var found = level.Problems();
+            if (found.Count > 0) return found;
+            Listed(found, level, "finish zone", new[] { level.finish });
+            Listed(found, level, "checkpoints", level.checkpoints);
+            Listed(found, level, "hazards", level.hazards);
+            Listed(found, level, "pickups", level.pickups);
+            Listed(found, level, "spawners", level.spawners);
+            Listed(found, level, "movers", level.movers);
+            for (var index = 0; index < level.checkpoints.Count; index++)
+                if (level.checkpoints[index].index != index)
+                    found.Add($"checkpoint {index} is numbered {level.checkpoints[index].index}");
+            foreach (var zone in level.hazards)
+                Cue(found, zone.name, zone.definition.cue);
+            foreach (var zone in level.pickups)
+                Cue(found, zone.name, zone.definition.cue);
+
+            var bounds = level.playBounds;
+            bounds.center += level.transform.position;
+            if (!bounds.Contains(level.start.position)) found.Add("the start is outside the play bounds");
+            if (!bounds.Contains(level.finish.transform.position)) found.Add("the finish is outside the play bounds");
+            // a respawn outside the bounds would be sent back again every tick
+            foreach (var marker in level.checkpoints)
+                if (!bounds.Contains(marker.transform.position)) found.Add(marker.name + " is outside the play bounds");
+            foreach (var hazard in level.hazards)
+                foreach (var collider in hazard.GetComponentsInChildren<Collider>(true))
+                    if (Flat(collider, level.start.position) < StartClearance)
+                        found.Add(hazard.name + " covers the start");
+
+            var depth = DepthInTicks * maxSpeed * tickSeconds;
+            var zones = new List<ContactZone> { level.finish };
+            zones.AddRange(level.checkpoints);
+            zones.AddRange(level.hazards);
+            foreach (var zone in zones.Concat(level.pickups))
+            {
+                var shapes = zone.GetComponentsInChildren<Collider>(true);
+                if (shapes.Length == 0) found.Add(zone.name + " has no shape");
+                foreach (var shape in shapes)
+                {
+                    if (!shape.isTrigger) found.Add($"{zone.name}/{shape.name} is not a trigger");
+                    // a raft at full speed must not step over it; a coin may be missed
+                    if (!(zone is PickupZone) && Thickness(shape) + 0.0001f < depth)
+                        found.Add($"{zone.name}/{shape.name} is {Thickness(shape):0.00} m thick, needs {depth:0.00}");
+                }
+            }
+            foreach (var part in level.GetComponentsInChildren<Component>(true))
+                if (part is Camera || part is Canvas || part is AudioListener)
+                    found.Add(part.name + " does not belong in a level");
+            return found;
+        }
+
+        static void Listed<T>(List<string> found, LevelRoot level, string name, IReadOnlyCollection<T> listed)
+            where T : Component
+        {
+            var there = level.GetComponentsInChildren<T>(true);
+            if (there.Length != listed.Count || there.Any(one => !listed.Contains(one)))
+                found.Add($"the {name} listed do not match the level's objects");
+        }
+
+        static void Cue(List<string> found, string name, string cue)
+        {
+            if (!string.IsNullOrEmpty(cue) && Array.IndexOf(AudioCues.All, cue) < 0)
+                found.Add($"{name}: there is no sound {cue}");
+        }
+
+        /// <summary>Metres over the water from a point to the box around a collider.</summary>
+        static float Flat(Collider collider, Vector3 from)
+        {
+            var (centre, size) = Local(collider);
+            var at = collider.transform;
+            var half = 0.5f * size;
+            var box = new Bounds(at.TransformPoint(centre), Vector3.zero);
+            for (var corner = 0; corner < 8; corner++)
+                box.Encapsulate(at.TransformPoint(centre + Vector3.Scale(half, new Vector3(
+                    (corner & 1) == 0 ? -1f : 1f, (corner & 2) == 0 ? -1f : 1f, (corner & 4) == 0 ? -1f : 1f))));
+            from.y = box.center.y;
+            return Vector3.Distance(from, box.ClosestPoint(from));
+        }
+
+        /// <summary>The thinnest way across the shape, measured on its own level axes. A prefab
+        /// that is not in a scene has no physics bounds, so the shape is measured itself.</summary>
+        static float Thickness(Collider collider)
+        {
+            var size = Local(collider).Size;
+            var scale = collider.transform.lossyScale;
+            var thinnest = float.PositiveInfinity;
+            for (var axis = 0; axis < 3; axis++)
+            {
+                var way = Vector3.zero;
+                way[axis] = 1f;
+                if (Mathf.Abs((collider.transform.rotation * way).y) < 0.7f)
+                    thinnest = Mathf.Min(thinnest, size[axis] * Mathf.Abs(scale[axis]));
+            }
+            return thinnest;
+        }
+
+        static (Vector3 Centre, Vector3 Size) Local(Collider collider)
+        {
+            switch (collider)
+            {
+                case BoxCollider box: return (box.center, box.size);
+                case SphereCollider ball: return (ball.center, Vector3.one * (ball.radius * 2f));
+                case CapsuleCollider capsule:
+                    var size = Vector3.one * (capsule.radius * 2f);
+                    size[capsule.direction] = Mathf.Max(capsule.height, capsule.radius * 2f);
+                    return (capsule.center, size);
+                case MeshCollider mesh: return (mesh.sharedMesh.bounds.center, mesh.sharedMesh.bounds.size);
+                default: return (Vector3.zero, Vector3.zero);
+            }
+        }
+
+        sealed class Quiet : ILog
+        {
+            public bool IsEnabled(LogCategory category, LogLevel level) => false;
+            public void Write(LogCategory category, LogLevel level, string message) { }
+        }
+    }
+}

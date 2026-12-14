@@ -30,6 +30,9 @@ namespace Game.Boot.Root
         /// <summary>Where progress and settings are kept. Left empty, the device's own folder; tests
         /// point it somewhere they can throw away.</summary>
         public static string DataFolder;
+        /// <summary>Set by the development tools to stand something in front of the save files. Given
+        /// the real store and the folder it writes in.</summary>
+        public static Func<ISaveStore, string, ISaveStore> WrapStore;
 
         public FollowCamera followCamera;
         /// <summary>The count before a paused run goes on; 0 means none.</summary>
@@ -45,6 +48,10 @@ namespace Game.Boot.Root
         public ISettingsStore Settings { get; private set; }
         public RunHost Host { get; private set; }
         public AudioService Audio { get; private set; }
+        public AppEvents Events => _events;
+        public ILog Log => _log;
+        /// <summary>Where this start of the game keeps its files.</summary>
+        public string DataDirectory { get; private set; }
         AudioDirector _sounds;
         public GameCatalogue Catalogue { get; private set; }
         /// <summary>Closes the game. Replaceable, so a test can watch it.</summary>
@@ -73,7 +80,10 @@ namespace Game.Boot.Root
             Pause = new PauseService(ApplyPause, _events, _log);
             var folder = string.IsNullOrEmpty(DataFolder) ? Application.persistentDataPath : DataFolder;
             Settings = new JsonSettingsStore(Path.Combine(folder, "settings.json"), _events, _log);
-            Profile = new ProfileRepository(new FileSaveStore(folder, _clock), new JsonProfileSerializer(),
+            DataDirectory = folder;
+            ISaveStore store = new FileSaveStore(folder, _clock);
+            if (WrapStore != null) store = WrapStore(store, folder);
+            Profile = new ProfileRepository(store, new JsonProfileSerializer(),
                 new ProfileMigrator(), _clock, _events, _log);
             var table = Resources.Load<TextAsset>("Text/text");
             _texts = new TextTable(table != null ? table.text : "", _log);
@@ -147,6 +157,13 @@ namespace Game.Boot.Root
             var keys = Keyboard.current;
             // the Android back gesture arrives as Escape
             if (_started && keys != null && keys.escapeKey.wasPressedThisFrame) Back();
+        }
+
+        /// <summary>For looking at a level without the readouts and buttons over it.</summary>
+        public void ToggleHud()
+        {
+            var canvas = _hud.GetComponentInParent<Canvas>(true);
+            canvas.enabled = !canvas.enabled;
         }
 
         /// <summary>The system back gesture, and Escape on a computer: the top screen decides.</summary>

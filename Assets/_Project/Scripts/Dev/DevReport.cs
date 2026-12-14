@@ -1,0 +1,64 @@
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using Game.Boot.Root;
+using UnityEngine;
+
+namespace Game.Dev
+{
+    /// <summary>The facts a bug report needs, as plain text. Never carries a device identifier, the
+    /// profile's contents, typed text or a file path of the player's.</summary>
+    public static class DevReport
+    {
+        public static string Text(AppRoot app, FrameMeter frames)
+        {
+            var stamp = Resources.Load<TextAsset>("stamp");
+            var facts = new List<(string, string)>
+            {
+                ("build", Application.version),
+                ("commit", stamp != null ? stamp.text.Trim() : "none"),
+                ("variant", Application.isEditor ? "editor" : "development"),
+                ("app state", app.Flow.State.ToString()),
+            };
+            var run = app.Host.Current;
+            if (run == null) facts.Add(("run", "none"));
+            else
+            {
+                var intent = run.Ticker.Applied;
+                facts.Add(("level", run.Level.name.Replace("(Clone)", "")));
+                facts.Add(("run phase", run.Phase.ToString()));
+                facts.Add(("energy", Number(run.Energy.Value)));
+                facts.Add(("hits", run.Referee.HitCount.ToString()));
+                facts.Add(("checkpoint", run.Referee.CheckpointIndex.ToString()));
+                facts.Add(("tick", run.Ticker.Tick.ToString()));
+                facts.Add(("intent", $"steer {Number(intent.Steer)} thrust {intent.Thrust} action {intent.ActionSerial}"));
+            }
+            var holds = string.Join(", ", app.Pause.Reasons.Select(one => one.ToString()));
+            facts.Add(("pause holds", holds.Length > 0 ? holds : "none"));
+            facts.Add(("frame cap", Application.targetFrameRate.ToString()));
+            facts.Add(("frames a second", Number(frames.Fps)));
+            facts.Add(("slowest frame ms", Number(frames.WorstMs) + " now, " + Number(frames.WorstOfRunMs) + " this run"));
+            return "Raft Together report\n" + string.Concat(facts.Select(fact => fact.Item1 + ": " + fact.Item2 + "\n"));
+        }
+
+        /// <summary>Where it was written, or empty when it could not be.</summary>
+        public static string Write(AppRoot app, FrameMeter frames)
+        {
+            try
+            {
+                var folder = Path.Combine(app.DataDirectory, "reports");
+                Directory.CreateDirectory(folder);
+                var path = Path.Combine(folder, $"report-{System.DateTime.UtcNow:yyyyMMdd-HHmmss}.txt");
+                File.WriteAllText(path, Text(app, frames));
+                return path;
+            }
+            catch (IOException)
+            {
+                return "";
+            }
+        }
+
+        static string Number(double value) => value.ToString("0.0", CultureInfo.InvariantCulture);
+    }
+}

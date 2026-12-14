@@ -5,7 +5,9 @@ offline first; multiplayer and ads come later.
 
 - Open this folder in Unity Hub.
 - Tests: close the editor, then run `.\Tools\test.ps1`.
-- Build: close the editor, then run `.\Tools\build.ps1`.
+- Build: close the editor, then run `.\Tools\build.ps1`. It runs the tests first and makes the
+  development build. `-Variant qa` or `-Variant release` (with `-Version 0.2.0 -BuildNumber 2`)
+  need a committed tree. None may be published yet: all are signed with the debug key.
 - Install: `adb install -r Builds\raft-dev.apk`
 - Play: open `Assets/_Project/Scenes/Play.unity` and press Play. The game starts at the home screen.
   A/D or arrows move the rider, W or Space pushes, E boosts, Esc is back or pause (the Android back
@@ -26,3 +28,14 @@ from the Godot project, not by hand, so changes made to them here are lost on th
 
 The river scenery comes across with the levels. All sounds are made in code
 (`Scripts/Systems/Audio/SoundBank.cs`), so there are no sound files.
+
+## Developer tools and checks
+
+In the editor and in dev and qa builds, the `dev` button at the top (F10 on a computer) pauses the
+game and offers cheats (win, lose, hit, pickup and so on), a jump to any level, a text report
+(written to `reports` in the data folder) and, on the menu, the save tools. A readout at the top
+right shows frame rate, slowest frame and raft speed. A release build has none of this
+(`Scripts/Dev`).
+
+`Raft > Check content` looks for broken levels and definitions. The tests run the same checks, and
+also check the phone settings and which assemblies may use which.

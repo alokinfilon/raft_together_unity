@@ -4,7 +4,7 @@ using Game.Core.Common;
 
 namespace Game.Core.App
 {
-    public enum PauseReason { UserMenu, Loading, Result, AppBackground, SystemInterrupt }
+    public enum PauseReason { UserMenu, Loading, Result, AppBackground, SystemInterrupt, DevTool }
 
     /// <summary>One reason for the game to stand still. Disposing it gives the reason up.</summary>
     public sealed class PauseHold : IDisposable
@@ -43,6 +43,12 @@ namespace Game.Core.App
         }
 
         public bool IsPaused => _holds.Count > 0;
+
+        /// <summary>Why the game stands still, for diagnostics.</summary>
+        public IEnumerable<PauseReason> Reasons
+        {
+            get { foreach (var hold in _holds) yield return hold.Reason; }
+        }
 
         public PauseHold Acquire(PauseReason reason)
         {

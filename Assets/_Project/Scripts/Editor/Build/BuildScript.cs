@@ -1,24 +1,66 @@
+using System;
+using System.IO;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
 
 namespace Game.Editor.Build
 {
-    /// <summary>Command line builds. See Tools/build.ps1.</summary>
+    /// <summary>Command line builds. See Tools/build.ps1. None may be published yet: all are signed
+    /// with the debug key.</summary>
     public static class BuildScript
     {
-        public static void AndroidDev()
+        const string Stamp = "Assets/_Project/Resources/stamp.txt";
+
+        public static void Android()
         {
-            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            var variant = Argument("-raftVariant", "dev");
+            var (id, name, options) = variant == "release" ? ("com.example.raft", "Raft Together", BuildOptions.None)
+                : variant == "qa" ? ("com.example.raft.qa", "Raft Game QA", BuildOptions.Development)
+                : variant == "dev" ? ("com.example.raft.dev", "Raft Game Dev", BuildOptions.Development)
+                : throw new ArgumentException("No variant " + variant);
+
+            var target = NamedBuildTarget.Android;
+            var idBefore = PlayerSettings.GetApplicationIdentifier(target);
+            var nameBefore = PlayerSettings.productName;
+            var versionBefore = PlayerSettings.bundleVersion;
+            var codeBefore = PlayerSettings.Android.bundleVersionCode;
+            BuildResult result;
+            try
             {
-                // the test course comes first until the menu is ported
-                scenes = new[] { RaftSceneSetup.PlayScene },
-                locationPathName = "Builds/raft-dev.apk",
-                target = BuildTarget.Android,
-                options = BuildOptions.Development,
-            });
-            Debug.Log("BUILD " + report.summary.result);
-            if (report.summary.result != BuildResult.Succeeded) EditorApplication.Exit(1);
+                PlayerSettings.SetApplicationIdentifier(target, id);
+                PlayerSettings.productName = name;
+                PlayerSettings.bundleVersion = Argument("-raftVersion", versionBefore);
+                PlayerSettings.Android.bundleVersionCode = int.Parse(Argument("-raftBuildNumber", codeBefore.ToString()));
+                File.WriteAllText(Stamp, Argument("-raftCommit", "none"));
+                AssetDatabase.ImportAsset(Stamp);
+                result = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+                {
+                    scenes = new[] { RaftSceneSetup.PlayScene },
+                    locationPathName = $"Builds/raft-{variant}.apk",
+                    target = BuildTarget.Android,
+                    options = options,
+                }).summary.result;
+            }
+            finally
+            {
+                AssetDatabase.DeleteAsset(Stamp);
+                PlayerSettings.SetApplicationIdentifier(target, idBefore);
+                PlayerSettings.productName = nameBefore;
+                PlayerSettings.bundleVersion = versionBefore;
+                PlayerSettings.Android.bundleVersionCode = codeBefore;
+                AssetDatabase.SaveAssets();
+            }
+            Debug.Log("BUILD " + result);
+            if (result != BuildResult.Succeeded) EditorApplication.Exit(1);
+        }
+
+        static string Argument(string name, string otherwise)
+        {
+            var all = Environment.GetCommandLineArgs();
+            var at = Array.IndexOf(all, name);
+            return at >= 0 && at + 1 < all.Length ? all[at + 1] : otherwise;
         }
     }
 }
