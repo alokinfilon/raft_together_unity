@@ -1,0 +1,58 @@
+using System;
+using Game.Core.Ports;
+
+namespace Game.Core.Common
+{
+    public enum AppState { Booting, Menu, LoadingLevel, InRun, Unloading }
+    public enum LifecycleState { Foreground, Interrupted, Background }
+    public enum MemoryPressure { Low }
+
+    /// <summary>The one result of an operation that can fail or take time.</summary>
+    public enum OpStatus { Failed, Succeeded, TimedOut, Cancelled, Unavailable }
+
+    /// <summary>Payload after every write attempt of the profile.</summary>
+    public readonly struct ProfileSavedInfo
+    {
+        public readonly bool Success;
+        public readonly CommitReason Reason;
+        public ProfileSavedInfo(bool success, CommitReason reason) { Success = success; Reason = reason; }
+    }
+
+    /// <summary>Which setting changed, never its value.</summary>
+    public readonly struct SettingChange
+    {
+        public readonly string Key;
+        public SettingChange(string key) { Key = key; }
+    }
+
+    /// <summary>Application-wide facts. Each has one publisher.</summary>
+    public sealed class AppEvents : IDisposable
+    {
+        public readonly EventSignal<AppState> AppStateChanged;
+        public readonly EventSignal<LifecycleState> LifecycleChanged;
+        public readonly EventSignal<bool> PauseChanged;
+        public readonly EventSignal<MemoryPressure> LowMemory;
+        public readonly EventSignal<ProfileSavedInfo> ProfileSaved;
+        public readonly EventSignal<SettingChange> SettingsChanged;
+
+        public AppEvents(ILog log)
+        {
+            AppStateChanged = new EventSignal<AppState>("app_state_changed", log);
+            LifecycleChanged = new EventSignal<LifecycleState>("lifecycle_changed", log);
+            PauseChanged = new EventSignal<bool>("pause_changed", log);
+            LowMemory = new EventSignal<MemoryPressure>("low_memory", log);
+            ProfileSaved = new EventSignal<ProfileSavedInfo>("profile_saved", log);
+            SettingsChanged = new EventSignal<SettingChange>("settings_changed", log);
+        }
+
+        public void Dispose()
+        {
+            AppStateChanged.Dispose();
+            LifecycleChanged.Dispose();
+            PauseChanged.Dispose();
+            LowMemory.Dispose();
+            ProfileSaved.Dispose();
+            SettingsChanged.Dispose();
+        }
+    }
+}

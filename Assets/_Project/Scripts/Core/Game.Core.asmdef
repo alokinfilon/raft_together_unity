@@ -1,0 +1,9 @@
+{
+    "name": "Game.Core",
+    "rootNamespace": "Game.Core",
+    "references": [],
+    "autoReferenced": false,
+    "noEngineReferences": true,
+    "overrideReferences": true,
+    "precompiledReferences": []
+}
