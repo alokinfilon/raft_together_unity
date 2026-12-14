@@ -4,7 +4,10 @@
     "references": [
         "Game.Core",
         "Game.Gameplay",
-        "Game.Systems"
+        "Game.Systems",
+        "Game.UI",
+        "Unity.InputSystem",
+        "UnityEngine.UI"
     ],
     "autoReferenced": false,
     "overrideReferences": true,

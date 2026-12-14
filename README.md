@@ -7,9 +7,11 @@ offline first; multiplayer and ads come later.
 - Tests: close the editor, then run `.\Tools\test.ps1`.
 - Build: close the editor, then run `.\Tools\build.ps1`.
 - Install: `adb install -r Builds\raft-dev.apk`
-- Play: open `Assets/_Project/Scenes/Play.unity`, press Play and pick a level. A/D or arrows move the
-  rider, W or Space pushes; on a phone use the on-screen buttons. The level list and readout are
-  temporary, until the real screens are ported.
+- Play: open `Assets/_Project/Scenes/Play.unity` and press Play. The game starts at the home screen.
+  A/D or arrows move the rider, W or Space pushes, E boosts, Esc is back or pause (the Android back
+  gesture does the same). On a phone use the on-screen buttons.
+- Progress and settings are kept in Unity's persistent data folder for this game. Settings > Erase
+  progress starts again.
 
 ## Levels
 
@@ -22,4 +24,4 @@ from the Godot project, not by hand, so changes made to them here are lost on th
 
 `Raft > Build raft, levels and play scene` does the import and also remakes the raft and the scene.
 
-The river scenery is not ported yet.
+Sound and the river scenery are not ported yet.

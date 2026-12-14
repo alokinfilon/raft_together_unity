@@ -1,0 +1,72 @@
+keys,en
+menu.title,Raft Together
+menu.play,Play
+home.read_only,Update the game to keep your progress
+settings.title,Settings
+settings.back,Back
+settings.mute,Mute audio
+settings.swap_controls,Swap steer and thrust
+settings.control_size,Control size
+settings.high_fps,60 FPS mode
+settings.reset,Erase progress
+privacy.title,Privacy
+privacy.back,Back
+privacy.body,"This game runs offline and saves progress only on this device. No ads, analytics, or personal data are collected."
+privacy.analytics,Analytics
+privacy.crash,Crash reports
+levels.title,Choose a river
+levels.back,Back
+levels.none,There are no levels to play.
+levels.done,Finished
+levels.not_done,Not finished yet
+levels.locked,Locked
+levels.best,Best
+levels.seconds,s
+welcome.message,"Welcome aboard! Steer your raft down the river and reach the finish."
+reset.first,Erase your progress and start again?
+reset.second,"This removes every finished level and best time. It cannot be undone. Erase now?"
+reset.failed,Your progress could not be erased. Please try again.
+hud.pause,Pause
+hud.thrust,Push
+hud.action,Boost
+hud.guide,"Use the arrows to move the bear, hold Push to go the other way, tap Boost for a burst!"
+hud.energy,Energy
+hud.hits,Hits
+hud.checkpoint,Checkpoint!
+hud.go,Go!
+hud.energy_low,Running low
+hud.energy_empty,Out of puff
+hud.tries_left,Tries left
+common.loading,Loading...
+common.retry,Try again
+common.ok,OK
+common.yes,Yes
+common.no,No
+confirm.quit,Close the game?
+confirm.leave_run,Leave this run? It will not be recorded.
+pause.title,Paused
+pause.resume,Resume
+pause.retry,Start over
+pause.home,Menu
+result.won,You made it!
+result.lost,Wrecked!
+result.won_line,A gassy triumph.
+result.lost_line,The river wins this round. Another puff?
+result.best,Best
+result.not_saved,This result is not being saved.
+result.seconds,Seconds
+result.retry,Play again
+result.next,Next level
+result.home,Menu
+error.boot,Something went wrong while starting.
+error.load_failed,That level could not be loaded.
+save.recovered,"Your progress was restored from a backup. The latest change may be missing."
+save.started_fresh,"Your saved progress could not be read, so the game is starting fresh."
+save.newer_version,"This progress is from a newer version of the game. Please update. Nothing played now will be saved."
+save.failed,"Your progress could not be saved. Please free some space on the device."
+level.greybox_01.name,Practice River
+level.greybox_02.name,Practice River 2
+level.greybox_03.name,Practice River 3
+level.demo_wheel.name,Wheel Demo
+level.demo_swing.name,Swing Demo
+hud.coins,Coins

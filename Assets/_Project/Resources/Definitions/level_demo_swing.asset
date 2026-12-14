@@ -14,6 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Content.LevelDefinition
   id: level.demo.swing
   displayName: Swing Demo
+  nameKey: level.demo_swing.name
+  thumbnail: {fileID: 2800000, guid: a95235196988b59458a01d1cc57a0100, type: 3}
   alwaysOpen: 1
   tuning: {fileID: 11400000, guid: 6f9b84c9ac19d2345977d8c29021f562, type: 2}
   raft: {fileID: 11400000, guid: 179179a26ca7e7540b8bec6593fdee98, type: 2}

@@ -1,0 +1,106 @@
+using System;
+using System.Collections.Generic;
+using Game.Core.Ports;
+using Game.Core.Profile;
+
+namespace Game.Core.App
+{
+    public readonly struct LevelEntry
+    {
+        public readonly string Id;
+        public readonly bool AlwaysOpen;
+        public LevelEntry(string id, bool alwaysOpen = false) { Id = id; AlwaysOpen = alwaysOpen; }
+    }
+
+    /// <summary>Which levels may be played, and which comes next. The first is open; each
+    /// following one opens when the one before is finished, unless it is always open.</summary>
+    public sealed class LevelOrder
+    {
+        readonly IReadOnlyList<LevelEntry> _levels;
+        readonly ProfileRepository _profile;
+
+        public LevelOrder(IReadOnlyList<LevelEntry> levels, ProfileRepository profile)
+        {
+            _levels = levels;
+            _profile = profile;
+        }
+
+        public bool IsOpen(string levelId)
+        {
+            var index = Index(levelId);
+            if (index < 0) return false;
+            if (index == 0 || _levels[index].AlwaysOpen) return true;
+            var record = _profile.Current.FindLevel(_levels[index - 1].Id);
+            return record != null && record.Completed;
+        }
+
+        /// <summary>Empty after the last.</summary>
+        public string Following(string levelId)
+        {
+            var index = Index(levelId);
+            return index >= 0 && index + 1 < _levels.Count ? _levels[index + 1].Id : "";
+        }
+
+        int Index(string levelId)
+        {
+            for (var index = 0; index < _levels.Count; index++)
+                if (_levels[index].Id == levelId) return index;
+            return -1;
+        }
+    }
+
+    /// <summary>Which message is due when the menu first appears. Said once a session.</summary>
+    public sealed class ProfileNotices
+    {
+        readonly ProfileRepository _profile;
+        readonly ScreenPrompts _prompts;
+        bool _given;
+
+        public ProfileNotices(ProfileRepository profile, ScreenPrompts prompts)
+        {
+            _profile = profile;
+            _prompts = prompts;
+        }
+
+        public void ShowDue()
+        {
+            if (_given) return;
+            _given = true;
+            switch (_profile.Status)
+            {
+                case ProfileStatus.RecoveredFromBackup: _prompts.Notice("save.recovered"); break;
+                case ProfileStatus.StartedFresh: _prompts.Notice("save.started_fresh"); break;
+                case ProfileStatus.ReadOnly: _prompts.Notice("save.newer_version"); break;
+                case ProfileStatus.Healthy:
+                    if (!_profile.Current.HasMilestone(Milestones.WelcomeSeen))
+                        _prompts.Notice("welcome.message", () => _profile.MarkMilestone(Milestones.WelcomeSeen));
+                    break;
+            }
+        }
+    }
+
+    /// <summary>Erasing progress takes two yes answers. A save from a newer version is never erased.</summary>
+    public sealed class ResetProgressFlow
+    {
+        readonly ProfileRepository _profile;
+        readonly ScreenPrompts _prompts;
+
+        public ResetProgressFlow(ProfileRepository profile, ScreenPrompts prompts)
+        {
+            _profile = profile;
+            _prompts = prompts;
+        }
+
+        public bool IsOffered => _profile.Status != ProfileStatus.ReadOnly;
+
+        public void Start()
+        {
+            if (IsOffered) _prompts.Confirm("reset.first", () => _prompts.Confirm("reset.second", Erase));
+        }
+
+        void Erase()
+        {
+            if (!_profile.Reset()) _prompts.Notice("reset.failed");
+        }
+    }
+}

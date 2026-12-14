@@ -105,8 +105,8 @@ namespace Game.Editor.Build
             camera.gameObject.AddComponent<AudioListener>();
             var follow = camera.gameObject.AddComponent<FollowCamera>();
 
-            var type = Type.GetType("Game.Boot.Root.PlayHarness, Game.Boot", true);
-            var data = new SerializedObject(new GameObject("Play").AddComponent(type));
+            var type = Type.GetType("Game.Boot.Root.AppRoot, Game.Boot", true);
+            var data = new SerializedObject(new GameObject("App").AddComponent(type));
             data.FindProperty("followCamera").objectReferenceValue = follow;
             data.ApplyModifiedPropertiesWithoutUndo();
             EditorSceneManager.SaveScene(scene, PlayScene);

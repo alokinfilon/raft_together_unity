@@ -46,6 +46,8 @@ namespace Game.Editor.Build
             MeshById.Clear();
             MaterialsByMesh.Clear();
             ImportArt();
+            foreach (var picture in new[] { "backdrop", "mark_done", "mark_locked", "thumbnail_placeholder" })
+                Picture(picture);
             VfxMaterials();
 
             var catalogue = Asset<GameCatalogue>(Definitions + "Catalogue.asset");
@@ -58,6 +60,10 @@ namespace Game.Editor.Build
                 var definition = Asset<LevelDefinition>(Definitions + file + ".asset");
                 definition.id = (string)data["id"];
                 definition.displayName = name;
+                var key = file.Substring("level_".Length);
+                definition.nameKey = "level." + key + ".name";
+                // the two demos share the picture of the river they were cut from
+                definition.thumbnail = Picture("thumbnail_" + (key.StartsWith("demo") ? "greybox_03" : key));
                 definition.alwaysOpen = open;
                 definition.raft = raft;
                 definition.tuning = Tuning((JObject)data["tuning"]);
@@ -67,6 +73,22 @@ namespace Game.Editor.Build
             }
             EditorUtility.SetDirty(catalogue);
             AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>A picture of the interface, kept at its own size.</summary>
+        static Texture2D Picture(string name)
+        {
+            var path = Root + "Resources/UI/" + name + ".png";
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            if (importer == null) return null;
+            if (importer.npotScale != TextureImporterNPOTScale.None || importer.mipmapEnabled)
+            {
+                importer.npotScale = TextureImporterNPOTScale.None;
+                importer.mipmapEnabled = false;
+                importer.wrapMode = TextureWrapMode.Clamp;
+                importer.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }
 
         static JObject Read(string name) => JObject.Parse(File.ReadAllText(Source + name + ".json"));

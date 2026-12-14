@@ -11,6 +11,10 @@ namespace Game.Gameplay.Content
     {
         public string id;
         public string displayName;
+        /// <summary>The key of the name the player reads.</summary>
+        public string nameKey;
+        /// <summary>The picture in the level list; may be empty.</summary>
+        public Texture2D thumbnail;
         public bool alwaysOpen;
         public TuningProfile tuning;
         public RaftDefinition raft;

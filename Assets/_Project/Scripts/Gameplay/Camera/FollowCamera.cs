@@ -46,7 +46,8 @@ namespace Game.Gameplay.Cameras
             _target = null;
             _motor = null;
             _speedRatio = _shakeTime = _shakeStrength = 0f;
-            Lens.fieldOfView = baseFov;
+            // when the whole scene closes, the camera can go before the run is disposed
+            if (this != null) Lens.fieldOfView = baseFov;
         }
 
         public void AddShake(float strength = 0.45f, float duration = 0.35f)

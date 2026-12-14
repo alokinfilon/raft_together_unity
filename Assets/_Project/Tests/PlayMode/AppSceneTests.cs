@@ -1,0 +1,205 @@
+using System;
+using System.Collections;
+using System.IO;
+using System.Linq;
+using Game.Boot.Root;
+using Game.Core.App;
+using Game.Core.Common;
+using Game.Core.Ports;
+using Game.Core.Run;
+using Game.Gameplay.Level;
+using NUnit.Framework;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using UnityEngine.UI;
+using Object = UnityEngine.Object;
+
+namespace Game.Tests.PlayMode
+{
+    /// <summary>The scene that ships, driven through its own buttons on real frames. Anything
+    /// logged as an error fails it.</summary>
+    public sealed class AppSceneTests
+    {
+        const string First = "level.greybox.01";
+        const string Second = "level.greybox.02";
+
+        string _folder;
+        AppRoot _app;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _folder = Path.Combine(Path.GetTempPath(), "raft-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(_folder);
+            AppRoot.DataFolder = _folder;
+        }
+
+        [UnityTearDown]
+        public IEnumerator TearDown()
+        {
+            yield return Close();
+            AppRoot.DataFolder = null;
+            Time.timeScale = 1f;
+            Directory.Delete(_folder, true);
+        }
+
+        IEnumerator Open()
+        {
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/_Project/Scenes/Play.unity",
+                new LoadSceneParameters(LoadSceneMode.Additive));
+            _app = Object.FindAnyObjectByType<AppRoot>();
+            Assert.That(_app, Is.Not.Null);
+            _app.resultDelaySeconds = 0.1f;
+            yield return null;
+        }
+
+        IEnumerator Close()
+        {
+            if (_app == null) yield break;
+            _app = null;
+            yield return SceneManager.UnloadSceneAsync("Play");
+        }
+
+        static Button Find(string name) => Object.FindObjectsByType<Button>(FindObjectsSortMode.None)
+            .FirstOrDefault(button => button.name == name && button.isActiveAndEnabled);
+
+        static void Press(string name)
+        {
+            var button = Find(name);
+            Assert.That(button, Is.Not.Null, "no button " + name);
+            Assert.That(button.interactable, Is.True, name + " is off");
+            button.onClick.Invoke();
+        }
+
+        static IEnumerator Until(Func<bool> done, string what, float seconds = 15f)
+        {
+            var end = Time.realtimeSinceStartup + seconds;
+            while (!done())
+            {
+                Assert.That(Time.realtimeSinceStartup, Is.LessThan(end), "waited for " + what);
+                yield return null;
+            }
+        }
+
+        IEnumerator Playing() => Until(() => _app.Flow.State == AppState.InRun
+            && _app.Host.Current.Phase == RunPhase.Active, "the run to start");
+
+        /// <summary>Puts the raft on the finish and waits for the result screen.</summary>
+        IEnumerator Win()
+        {
+            var at = _app.Host.Current.Level.finish.GetComponentInChildren<Collider>().bounds.center;
+            at.y = 0f;
+            _app.Host.Current.Motor.Teleport(at);
+            yield return Until(() => _app.Router.Holds(ScreenId.Result), "the result screen");
+        }
+
+        [UnityTest]
+        public IEnumerator ALevelIsPickedWonAndRemembered()
+        {
+            yield return Open();
+            Assert.That(_app.Prompts.Showing, Is.EqualTo("welcome.message"));
+            Press("common.ok");
+            Press("menu.play");
+            Assert.That(Find(First).interactable, Is.True);
+            Assert.That(Find(Second).interactable, Is.False, "locked until the first is won");
+
+            Press(First);
+            yield return Playing();
+            Assert.That(_app.Router.Top, Is.Null, "nothing over the run");
+            yield return Win();
+            Assert.That(_app.Pause.IsPaused, Is.True);
+            Assert.That(_app.Profile.Current.FindLevel(First).Completed, Is.True);
+            Assert.That(File.Exists(Path.Combine(_folder, "profile.sav")), Is.True);
+
+            Press("result.next");
+            yield return Playing();
+            Assert.That(_app.Host.Current.Level.name, Does.StartWith("level_greybox_02"));
+            Assert.That(Object.FindObjectsByType<LevelRoot>(FindObjectsSortMode.None).Length, Is.EqualTo(1),
+                "the first level is gone");
+            Assert.That(_app.Pause.IsPaused, Is.False);
+
+            // a new start of the game finds what was kept
+            yield return Close();
+            yield return Open();
+            Assert.That(_app.Prompts.IsAsking, Is.False, "welcomed once");
+            Press("menu.play");
+            Assert.That(Find(Second).interactable, Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator PauseRetryAndLeave()
+        {
+            yield return Open();
+            Press("common.ok");
+            Press("menu.play");
+            Press(First);
+            yield return Playing();
+
+            _app.Back();
+            Assert.That(_app.Router.Top, Is.EqualTo(ScreenId.Pause));
+            Assert.That(Time.timeScale, Is.Zero);
+            var tick = _app.Host.Current.Ticker.Tick;
+            for (var frame = 0; frame < 10; frame++) yield return null;
+            Assert.That(_app.Host.Current.Ticker.Tick, Is.EqualTo(tick), "nothing moves while paused");
+
+            Press("pause.resume");
+            yield return Until(() => !_app.Pause.IsPaused, "the count to finish");
+
+            _app.Back();
+            var before = _app.Host.Current;
+            Press("pause.retry");
+            yield return Playing();
+            Assert.That(before.IsDisposed, Is.True);
+            Assert.That(_app.Host.Current, Is.Not.SameAs(before));
+
+            _app.Back();
+            Press("pause.home");
+            Press("common.yes");
+            yield return Until(() => _app.Flow.State == AppState.Menu, "the menu");
+            Assert.That(_app.Host.Current, Is.Null);
+            Assert.That(_app.Router.Top, Is.EqualTo(ScreenId.LevelSelect), "back where the run was picked");
+            Assert.That(Time.timeScale, Is.EqualTo(1f));
+
+            // back steps out of the list, then asks before closing
+            var closed = false;
+            _app.Quit = () => closed = true;
+            _app.Back();
+            Assert.That(_app.Router.Top, Is.EqualTo(ScreenId.Home));
+            _app.Back();
+            Assert.That(_app.Prompts.Showing, Is.EqualTo("confirm.quit"));
+            Press("common.yes");
+            Assert.That(closed, Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator SettingsAreKeptAndEveryLevelStarts()
+        {
+            yield return Open();
+            Press("common.ok");
+            Press("settings.title");
+            Press("settings.mute");
+            Press("settings.high_fps");
+            Assert.That(AudioListener.volume, Is.Zero);
+            Assert.That(Application.targetFrameRate, Is.EqualTo(60));
+            Press("settings.back");
+            Press("privacy.title");
+            Press("privacy.back");
+            yield return Close();
+            yield return Open();
+            Assert.That(_app.Settings.Get(SettingKeys.AudioMute), Is.True);
+            Assert.That(_app.Settings.Get(SettingKeys.HighFps), Is.True);
+            _app.Settings.Set(SettingKeys.AudioMute, false);
+
+            foreach (var level in _app.Catalogue.levels)
+            {
+                _app.Flow.PlayLevel(level.id);
+                yield return Playing();
+                _app.Flow.GoHome();
+                yield return null;
+                Assert.That(_app.Flow.State, Is.EqualTo(AppState.Menu), level.id);
+            }
+        }
+    }
+}

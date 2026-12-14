@@ -14,6 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Content.LevelDefinition
   id: level.greybox.01
   displayName: Practice River
+  nameKey: level.greybox_01.name
+  thumbnail: {fileID: 2800000, guid: 079fec7a0ee08bb4e83e6c3aa3d1c67f, type: 3}
   alwaysOpen: 0
   tuning: {fileID: 11400000, guid: 6f9b84c9ac19d2345977d8c29021f562, type: 2}
   raft: {fileID: 11400000, guid: 179179a26ca7e7540b8bec6593fdee98, type: 2}
