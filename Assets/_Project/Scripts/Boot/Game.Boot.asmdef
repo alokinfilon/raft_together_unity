@@ -1,0 +1,8 @@
+{
+    "name": "Game.Boot",
+    "rootNamespace": "Game.Boot",
+    "references": [],
+    "autoReferenced": false,
+    "overrideReferences": true,
+    "precompiledReferences": []
+}
