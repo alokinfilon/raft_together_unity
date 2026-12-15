@@ -15,12 +15,12 @@ namespace Game.Boot.Root
         const int HighFrameCap = 60;
 
         readonly ISettingsStore _settings;
-        readonly PauseService _pause;
+        readonly IPauseService _pause;
         readonly SubscriptionBag _bag = new SubscriptionBag();
         readonly int _capBefore, _syncBefore;
         bool _inRun;
 
-        public PlatformPolicy(AppEvents events, PauseService pause, ISettingsStore settings)
+        public PlatformPolicy(AppEvents events, IPauseService pause, ISettingsStore settings)
         {
             _pause = pause;
             _settings = settings;

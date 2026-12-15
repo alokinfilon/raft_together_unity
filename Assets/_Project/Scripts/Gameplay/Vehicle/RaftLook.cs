@@ -23,8 +23,8 @@ namespace Game.Gameplay.Vehicle
 
         /// <summary>The look made of what is worn; a missing piece is the plain one.</summary>
         public static RaftLook Of(CosmeticDefinition tube, CosmeticDefinition fur, CosmeticDefinition hat) =>
-            new RaftLook(tube != null ? tube.tint : Color.white, fur != null ? fur.tint : Color.white,
-                hat != null ? hat.hat : HatKind.None, hat != null ? hat.hatColour : Color.white);
+            new RaftLook(tube != null ? tube.Tint : Color.white, fur != null ? fur.Tint : Color.white,
+                hat != null ? hat.Hat : HatKind.None, hat != null ? hat.HatColour : Color.white);
     }
 
     /// <summary>Puts a look on a raft and dresses its crew. Colours go in a property block, so the

@@ -12,15 +12,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7f943933ac377594d9601001ebcb2ed1, type: 3}
   m_Name: tuning_testing
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Content.TuningProfile
-  id: tuning.testing
-  countdownSeconds: 3
-  recoverySeconds: 1.5
-  attemptLimit: 3
-  winBeatsFail: 1
-  energyMax: 100
-  energyStart: 100
-  thrustDrainPerSecond: 0
-  passiveRegenPerSecond: 8
-  regenDelaySeconds: 0.75
-  minEnergyToThrust: 10
-  emptyEnergyEndsRun: 0
+  _id: tuning.testing
+  _countdownSeconds: 3
+  _recoverySeconds: 1.5
+  _attemptLimit: 3
+  _winBeatsFail: 1
+  _energyMax: 100
+  _energyStart: 100
+  _thrustDrainPerSecond: 0
+  _passiveRegenPerSecond: 8
+  _regenDelaySeconds: 0.75
+  _minEnergyToThrust: 10
+  _emptyEnergyEndsRun: 0

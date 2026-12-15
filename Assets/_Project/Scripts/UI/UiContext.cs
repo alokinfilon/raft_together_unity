@@ -1,3 +1,4 @@
+using Game.Core.Ports;
 using Game.Core.App;
 using UnityEngine;
 
@@ -7,7 +8,7 @@ namespace Game.UI
     public sealed class UiContext
     {
         public RectTransform Screens, Popups;
-        public TextTable Texts;
+        public ITextSource Texts;
         public ScreenRouter Router;
         public ScreenPrompts Prompts;
         /// <summary>Pictures the screens share. Any may be empty; screens then do without.</summary>

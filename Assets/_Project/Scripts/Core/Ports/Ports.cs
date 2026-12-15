@@ -4,7 +4,7 @@ using Game.Core.Common;
 
 namespace Game.Core.Ports
 {
-    public enum CommitReason { RunEnd, Milestone, Suspend, Quit, Reset, Purchase, Selection }
+    public enum CommitReason { RunEnd, Milestone, Suspend, Quit, Reset, Purchase, ProfileChoice, Debounce }
     public enum ProfileStatus { NotLoaded, Healthy, RecoveredFromBackup, StartedFresh, ReadOnly, Unavailable }
     public enum SaveFile { Primary, Backup }
     public enum SaveReadStatus { Ok, Missing, IoError }

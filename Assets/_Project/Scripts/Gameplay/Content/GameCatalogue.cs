@@ -1,21 +1,47 @@
 using System.Collections.Generic;
-using Game.Core.Run;
 using Game.Gameplay.Vehicle;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace Game.Gameplay.Content
 {
-    /// <summary>The levels and the things to wear, in order.</summary>
+    /// <summary>Every piece of authored content, in order, and the ids that were taken out. A
+    /// definition not listed here, or reached from something listed, is reported by the content check.</summary>
     public sealed class GameCatalogue : ScriptableObject
     {
-        public List<LevelDefinition> levels = new List<LevelDefinition>();
-        public List<CosmeticDefinition> cosmetics = new List<CosmeticDefinition>();
+        [SerializeField, FormerlySerializedAs("levels")] List<LevelDefinition> _levels = new List<LevelDefinition>();
+        [SerializeField, FormerlySerializedAs("cosmetics")] List<CosmeticDefinition> _cosmetics = new List<CosmeticDefinition>();
+        [SerializeField] List<RaftDefinition> _rafts = new List<RaftDefinition>();
+        [SerializeField] List<HazardDefinition> _hazards = new List<HazardDefinition>();
+        [SerializeField] List<PickupDefinition> _pickups = new List<PickupDefinition>();
+        [SerializeField] List<TuningProfile> _tunings = new List<TuningProfile>();
+        [SerializeField, FormerlySerializedAs("retiredIds")] List<string> _retiredIds = new List<string>();
+
+        public IReadOnlyList<LevelDefinition> Levels => _levels;
+        public IReadOnlyList<CosmeticDefinition> Cosmetics => _cosmetics;
+        public IReadOnlyList<RaftDefinition> Rafts => _rafts;
+        public IReadOnlyList<HazardDefinition> Hazards => _hazards;
+        public IReadOnlyList<PickupDefinition> Pickups => _pickups;
+        public IReadOnlyList<TuningProfile> Tunings => _tunings;
         /// <summary>Ids that once existed and were taken out. A saved profile may still name them, so
         /// an id is never reused for something else; the content check fails if one comes back.</summary>
-        public List<string> retiredIds = new List<string>();
+        public IReadOnlyList<string> RetiredIds => _retiredIds;
 
         /// <summary>Null when there is none with that id.</summary>
-        public CosmeticDefinition Cosmetic(string id) =>
-            string.IsNullOrEmpty(id) ? null : cosmetics.Find(one => one != null && one.id == id);
+        public CosmeticDefinition Cosmetic(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return null;
+            foreach (var one in _cosmetics)
+                if (one != null && one.Id == id) return one;
+            return null;
+        }
+
+        /// <summary>Null when there is none with that id.</summary>
+        public LevelDefinition Level(string id)
+        {
+            foreach (var one in _levels)
+                if (one != null && one.Id == id) return one;
+            return null;
+        }
     }
 }

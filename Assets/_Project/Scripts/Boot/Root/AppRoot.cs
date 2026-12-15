@@ -54,8 +54,8 @@ namespace Game.Boot.Root
         public AppFlow Flow { get; private set; }
         public ScreenRouter Router { get; private set; }
         public ScreenPrompts Prompts { get; private set; }
-        public PauseService Pause { get; private set; }
-        public ProfileRepository Profile { get; private set; }
+        public IPauseService Pause { get; private set; }
+        public IProfileRepository Profile { get; private set; }
         public ISettingsStore Settings { get; private set; }
         public RunHost Host { get; private set; }
         public AudioService Audio { get; private set; }
@@ -65,6 +65,7 @@ namespace Game.Boot.Root
         public IAnalytics Analytics { get; private set; }
         public ICrashReporter Crash { get; private set; }
         public IRemoteConfig Remote { get; private set; }
+        public IHaptics Haptics { get; private set; }
         /// <summary>How each stage of the last start went and how long it took.</summary>
         public BootReport BootReport { get; private set; }
         public AppEvents Events => _events;
@@ -89,6 +90,7 @@ namespace Game.Boot.Root
         SuspendHandler _suspend;
         LifecycleRelay _lifecycle;
         PlatformPolicy _policy;
+        AppAnalyticsMapper _analyticsMapper;
         AppPresenter _presenter;
         LoadingCover _cover;
         Hud _hud;
@@ -107,6 +109,9 @@ namespace Game.Boot.Root
         {
             _scope = new AppScope(_log);
             _events = _scope.Add(new AppEvents(_log));
+#if UNITY_EDITOR || GAME_DEV
+            _events.Observe(new EventLogObserver(_log));
+#endif
             Pause = _scope.Add(new PauseService(EnginePause.Apply, _events, _log));
             var folder = Application.persistentDataPath;
 #if UNITY_EDITOR || GAME_DEV
@@ -130,7 +135,7 @@ namespace Game.Boot.Root
 
             var entries = new List<LevelEntry>();
             if (Catalogue != null)
-                foreach (var level in Catalogue.levels) entries.Add(new LevelEntry(level.id, level.alwaysOpen));
+                foreach (var level in Catalogue.Levels) entries.Add(new LevelEntry(level.Id, level.AlwaysOpen));
             _order = new LevelOrder(entries, Profile);
 
             Scenes = new SceneFlow(gameObject.scene, menuCamera, _log);
@@ -143,9 +148,11 @@ namespace Game.Boot.Root
             Host.CrewSize = () => Settings.Get(SettingKeys.CrewOn) ? CrewMates : 0;
             Host.Look = WornLook;
             Host.Log = _log;
+#if UNITY_EDITOR || GAME_DEV
+            Host.Observer = new EventLogObserver(_log);
+#endif
             Flow = new AppFlow(Host, Pause, _events, _order.Following, _log) { Profile = Profile };
-            _presenter = new AppPresenter(Flow, Pause, Host, Profile, Settings, _order, _events,
-                resultDelaySeconds, routine => StartCoroutine(routine));
+            _presenter = _scope.Add(new AppPresenter(Flow, Pause, Host, Profile, _order, _events));
             Flow.PresentResult = _presenter.PresentResult;
             Host.OnFinished = Flow.ApplyResult;
 
@@ -154,7 +161,7 @@ namespace Game.Boot.Root
                 () => SaveNow(CommitReason.Suspend));
             _lifecycle.Handler = _suspend.Handle;
 
-            _events.SettingsChanged.Subscribe(OnSettingsChanged);
+            _scope.Add(_events.SettingsChanged.Subscribe(OnSettingsChanged));
 
             _boot = new BootSequence(Stages(), _log);
 #if UNITY_EDITOR || GAME_DEV
@@ -193,7 +200,12 @@ namespace Game.Boot.Root
             {
                 if (top != null && Flow.State != AppState.Booting) _sounds.OnScreenShown();
             };
-            _presenter.Attach(Router, Prompts, _hud, _cover, _pauseScreen, _resultScreen, _notices, _sounds);
+            _presenter.Attach(new AppShell
+            {
+                Router = Router, Prompts = Prompts, Hud = _hud, Cover = _cover, PauseScreen = _pauseScreen,
+                ResultScreen = _resultScreen, Notices = _notices, Sounds = _sounds, Settings = Settings,
+                ResultDelaySeconds = resultDelaySeconds, StartCoroutine = routine => StartCoroutine(routine),
+            });
             _shellBuilt = true;
         }
 
@@ -228,6 +240,9 @@ namespace Game.Boot.Root
         {
             if (Consent == null) Consent = new ConsentService("");
             Analytics = new ConsentGatedAnalytics(new NullAnalytics(), Consent);
+            _analyticsMapper = _scope.Add(new AppAnalyticsMapper(_events, Analytics, () => Host.Current, () => Host.LevelId));
+            _analyticsMapper.ProfileLoaded(Profile.Status);
+            Haptics = new NullHaptics();
             Crash = new NullCrashReporter();
             Remote = new DefaultRemoteConfig();
         }
@@ -279,6 +294,7 @@ namespace Game.Boot.Root
         {
             if (_events == null) return;
             _sounds?.Tick();
+            if (_started) Profile.FlushDue();
             var keys = Keyboard.current;
             // the Android back gesture arrives as Escape
             if (_started && keys != null && keys.escapeKey.wasPressedThisFrame) Back();
@@ -407,9 +423,9 @@ namespace Game.Boot.Root
         IEnumerable<ShopItem> ShopItems()
         {
             if (Catalogue == null) yield break;
-            foreach (var one in Catalogue.cosmetics)
+            foreach (var one in Catalogue.Cosmetics)
                 if (one != null)
-                    yield return new ShopItem { Id = one.id, Slot = one.slot, NameKey = one.nameKey, Price = one.price };
+                    yield return new ShopItem { Id = one.Id, Slot = one.Slot, NameKey = one.NameKey, Price = one.Price };
         }
 
         /// <summary>What the player wears now, as the raft will be dressed.</summary>
@@ -420,11 +436,11 @@ namespace Game.Boot.Root
         {
             var tiles = new List<LevelTile>();
             if (Catalogue == null) return tiles;
-            foreach (var level in Catalogue.levels)
+            foreach (var level in Catalogue.Levels)
             {
-                var record = Profile.Current.FindLevel(level.id);
+                var record = Profile.Current.FindLevel(level.Id);
                 var completed = record != null && record.Completed;
-                var open = _order.IsOpen(level.id);
+                var open = _order.IsOpen(level.Id);
                 var status = !open ? _texts.Text("levels.locked")
                     : !completed ? _texts.Text("levels.not_done")
                     : record.BestTimeMs < 0 ? _texts.Text("levels.done")
@@ -432,9 +448,9 @@ namespace Game.Boot.Root
                         + $"{(record.BestTimeMs / 1000.0).ToString("0.0", CultureInfo.InvariantCulture)} {_texts.Text("levels.seconds")}";
                 tiles.Add(new LevelTile
                 {
-                    Id = level.id,
-                    Name = _texts.Text(level.nameKey),
-                    Picture = level.thumbnail != null ? level.thumbnail
+                    Id = level.Id,
+                    Name = _texts.Text(level.NameKey),
+                    Picture = level.Thumbnail != null ? level.Thumbnail
                         : placeholderThumbnail,
                     Status = status,
                     Completed = completed,

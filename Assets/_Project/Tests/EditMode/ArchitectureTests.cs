@@ -120,12 +120,74 @@ namespace Game.Tests.EditMode
         public void GameplayComponentsKeepTheirFieldsPrivate()
         {
             var wrong = typeof(Game.Gameplay.Run.RunTicker).Assembly.GetTypes()
-                .Where(type => typeof(MonoBehaviour).IsAssignableFrom(type))
+                .Where(type => typeof(MonoBehaviour).IsAssignableFrom(type) || typeof(ScriptableObject).IsAssignableFrom(type))
                 .SelectMany(type => type.GetFields(System.Reflection.BindingFlags.Public
                         | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.DeclaredOnly)
                     .Where(field => !typeof(System.Delegate).IsAssignableFrom(field.FieldType))
                     .Select(field => type.Name + "." + field.Name))
                 .ToList();
+            Assert.That(wrong, Is.Empty);
+        }
+
+        /// <summary>Every subscription is kept by something that releases it. A bare `x.Subscribe(...);`
+        /// throws the handle away and can never be undone.</summary>
+        [Test]
+        public void EverySubscriptionHasAnOwner() =>
+            Assert.That(Offenders(@"^\s*[\w.]+\.Subscribe\("), Is.Empty);
+
+        /// <summary>Each signal has one publisher; anyone else publishing it is a rule broken. A signal not
+        /// in the table fails too, so a new one has to be given an owner.</summary>
+        [Test]
+        public void OnlyTheNamedPublisherPublishes()
+        {
+            var owners = new Dictionary<string, string[]>
+            {
+                { "PhaseChanged", new[] { "RunStateMachine.cs" } },
+                { "EnergyChanged", new[] { "RunReferee.cs" } },
+                { "HazardHit", new[] { "RunReferee.cs" } },
+                { "CheckpointReached", new[] { "RunReferee.cs" } },
+                { "PickupCollected", new[] { "RunReferee.cs" } },
+                { "RunFinished", new[] { "RunReferee.cs" } },
+                { "ActionUsed", new[] { "RunReferee.cs" } },
+                { "AppStateChanged", new[] { "AppFlow.cs" } },
+                { "LifecycleChanged", new[] { "LifecycleRelay.cs" } },
+                { "LowMemory", new[] { "LifecycleRelay.cs" } },
+                { "PauseChanged", new[] { "PauseService.cs" } },
+                { "ProfileSaved", new[] { "ProfileRepository.cs" } },
+                { "SettingsChanged", new[] { "Stores.cs" } },
+                { "Changed", new[] { "Stores.cs" } },
+            };
+            var wrong = new List<string>();
+            foreach (var path in Runtime())
+                foreach (Match call in Regex.Matches(Code(path), @"\.(\w+)\.Publish\("))
+                {
+                    var signal = call.Groups[1].Value;
+                    if (!owners.TryGetValue(signal, out var allowed)) wrong.Add(path + ": " + signal + " has no owner in the table");
+                    else if (!allowed.Any(path.EndsWith)) wrong.Add(path + " publishes " + signal);
+                }
+            Assert.That(wrong, Is.Empty);
+        }
+
+        /// <summary>Nothing is found by searching the scene or by tag, and nothing is reached through a
+        /// singleton; what code needs it is handed.</summary>
+        [Test]
+        public void NothingIsFoundByLookingForItOrReachedThroughASingleton() =>
+            Assert.That(Offenders(@"\b(FindObjectOfType|FindObjectsOfType|FindFirstObjectByType|FindAnyObjectByType|FindObjectsByType|FindWithTag|FindGameObjectWithTag)\b|\bGameObject\s*\.\s*Find\b|\bCamera\s*\.\s*main\b|\.Instance\b"), Is.Empty);
+
+        /// <summary>A class that needs more than seven things handed to it does too much, or has hidden a
+        /// bundle behind a name. The check is on the public constructors of the runtime assemblies.</summary>
+        [Test]
+        public void NoConstructorTakesMoreThanSevenArguments()
+        {
+            var assemblies = new[]
+            {
+                typeof(Game.Gameplay.Run.RunTicker).Assembly, typeof(Game.Core.Common.AppEvents).Assembly,
+                typeof(Game.Systems.Persistence.FileSaveStore).Assembly,
+            };
+            var wrong = assemblies.SelectMany(assembly => assembly.GetTypes())
+                .SelectMany(type => type.GetConstructors().Select(constructor => (type, constructor)))
+                .Where(pair => pair.constructor.GetParameters().Length > 7)
+                .Select(pair => pair.type.Name);
             Assert.That(wrong, Is.Empty);
         }
 

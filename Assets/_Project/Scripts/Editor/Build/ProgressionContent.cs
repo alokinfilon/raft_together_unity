@@ -59,8 +59,8 @@ namespace Game.Editor.Build
         public static void ApplyStars(LevelDefinition definition, string file)
         {
             if (!Stars.TryGetValue(file, out var target)) return;
-            definition.starMaxHits = target.Hits;
-            definition.starParSeconds = target.Par;
+            Serialized.Set(definition, "_starMaxHits", target.Hits);
+            Serialized.Set(definition, "_starParSeconds", target.Par);
             EditorUtility.SetDirty(definition);
         }
 
@@ -76,7 +76,7 @@ namespace Game.Editor.Build
                 if (level != null) ApplyStars(level, file);
             }
 
-            catalogue.cosmetics = new List<CosmeticDefinition>();
+            var cosmetics = new List<CosmeticDefinition>();
             foreach (var piece in Stock)
             {
                 var path = ContentPaths.Cosmetics + piece.Id.Replace('.', '_') + ".asset";
@@ -86,20 +86,21 @@ namespace Game.Editor.Build
                     asset = ScriptableObject.CreateInstance<CosmeticDefinition>();
                     AssetDatabase.CreateAsset(asset, path);
                 }
-                asset.id = piece.Id;
-                asset.slot = piece.Slot;
-                asset.nameKey = "cosmetic." + piece.Id;
-                asset.price = piece.Price;
-                asset.hat = piece.Hat;
+                Serialized.Set(asset, "_id", piece.Id);
+                Serialized.Set(asset, "_slot", piece.Slot);
+                Serialized.Set(asset, "_nameKey", "cosmetic." + piece.Id);
+                Serialized.Set(asset, "_price", piece.Price);
+                Serialized.Set(asset, "_hat", piece.Hat);
                 if (piece.Slot == CosmeticSlots.Hat)
                 {
-                    asset.tint = Color.white;
-                    asset.hatColour = piece.Tint;
+                    Serialized.Set(asset, "_tint", Color.white);
+                    Serialized.Set(asset, "_hatColour", piece.Tint);
                 }
-                else asset.tint = piece.Tint;
+                else Serialized.Set(asset, "_tint", piece.Tint);
                 EditorUtility.SetDirty(asset);
-                catalogue.cosmetics.Add(asset);
+                cosmetics.Add(asset);
             }
+            Serialized.SetList(catalogue, "_cosmetics", cosmetics);
             EditorUtility.SetDirty(catalogue);
             AssetDatabase.SaveAssets();
         }

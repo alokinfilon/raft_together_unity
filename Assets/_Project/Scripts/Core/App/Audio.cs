@@ -25,7 +25,8 @@ namespace Game.Core.App
         };
     }
 
-    public interface IAudio
+    /// <summary>What the rest of the game asks of the sound: cue ids, never clips.</summary>
+    public interface IAudioCues
     {
         void PlaySfx(string cue);
         /// <summary>Asking for the music already playing does not restart it.</summary>

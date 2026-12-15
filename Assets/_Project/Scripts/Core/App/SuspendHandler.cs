@@ -1,3 +1,4 @@
+using Game.Core.Ports;
 using System;
 using Game.Core.Common;
 
@@ -7,12 +8,12 @@ namespace Game.Core.App
     /// once.</summary>
     public sealed class SuspendHandler
     {
-        readonly PauseService _pause;
+        readonly IPauseService _pause;
         readonly Func<bool> _isInRun;
         readonly Action _openPauseMenu, _releaseInput, _save;
         PauseHold _background, _interrupt;
 
-        public SuspendHandler(PauseService pause, Func<bool> isInRun, Action openPauseMenu,
+        public SuspendHandler(IPauseService pause, Func<bool> isInRun, Action openPauseMenu,
             Action releaseInput, Action save)
         {
             _pause = pause;

@@ -12,10 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 11ccb1369d714817bfe18875346772d5, type: 3}
   m_Name: hat_cap
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Content.CosmeticDefinition
-  id: hat.cap
-  slot: hat
-  nameKey: cosmetic.hat.cap
-  price: 80
-  tint: {r: 1, g: 1, b: 1, a: 1}
-  hat: 1
-  hatColour: {r: 0.2, g: 0.45, b: 0.9, a: 1}
+  _id: hat.cap
+  _slot: hat
+  _nameKey: cosmetic.hat.cap
+  _price: 80
+  _tint: {r: 1, g: 1, b: 1, a: 1}
+  _hat: 1
+  _hatColour: {r: 0.2, g: 0.45, b: 0.9, a: 1}

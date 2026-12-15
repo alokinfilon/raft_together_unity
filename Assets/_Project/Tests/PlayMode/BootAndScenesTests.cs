@@ -206,20 +206,20 @@ namespace Game.Tests.PlayMode
         public IEnumerator EveryLevelLoadsRetriesAndGoesHomeLeavingNothingBehind()
         {
             yield return Open();
-            foreach (var level in _app.Catalogue.levels)
+            foreach (var level in _app.Catalogue.Levels)
             {
-                yield return Playing(level.id);
-                Assert.That(Object.FindObjectsByType<LevelRoot>(FindObjectsSortMode.None).Length, Is.EqualTo(1), level.id);
+                yield return Playing(level.Id);
+                Assert.That(Object.FindObjectsByType<LevelRoot>(FindObjectsSortMode.None).Length, Is.EqualTo(1), level.Id);
                 _app.Flow.Retry();
                 yield return Until(() => _app.Flow.State == AppState.InRun && _app.Host.Current.Phase == RunPhase.Active,
                     "the retry");
                 Assert.That(PlayIsLoaded, Is.True, "a retry keeps the scene");
-                Assert.That(Object.FindObjectsByType<LevelRoot>(FindObjectsSortMode.None).Length, Is.EqualTo(1), level.id);
+                Assert.That(Object.FindObjectsByType<LevelRoot>(FindObjectsSortMode.None).Length, Is.EqualTo(1), level.Id);
                 _app.Flow.GoHome();
                 yield return Until(() => _app.Flow.State == AppState.Menu, "the menu");
                 yield return null;
-                Assert.That(PlayIsLoaded, Is.False, level.id);
-                Assert.That(Object.FindObjectsByType<LevelRoot>(FindObjectsSortMode.None), Is.Empty, level.id);
+                Assert.That(PlayIsLoaded, Is.False, level.Id);
+                Assert.That(Object.FindObjectsByType<LevelRoot>(FindObjectsSortMode.None), Is.Empty, level.Id);
                 Assert.That(_app.Pause.IsPaused, Is.False);
             }
         }

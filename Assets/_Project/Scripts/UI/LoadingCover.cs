@@ -1,3 +1,4 @@
+using Game.Core.Ports;
 using Game.Core.App;
 using UnityEngine;
 
@@ -9,7 +10,7 @@ namespace Game.UI
         readonly GameObject _root;
         readonly RectTransform _bar;
 
-        public LoadingCover(Transform parent, TextTable texts)
+        public LoadingCover(Transform parent, ITextSource texts)
         {
             var root = Ui.Stretch(Ui.Node(parent, "Loading"));
             _root = root.gameObject;

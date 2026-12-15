@@ -19,6 +19,9 @@ namespace Game.Editor.Build
         public static void Set(Object target, string field, Vector3 value) => Edit(target, field, p => p.vector3Value = value);
         public static void Set(Object target, string field, Bounds value) => Edit(target, field, p => p.boundsValue = value);
         public static void Set(Object target, string field, Object value) => Edit(target, field, p => p.objectReferenceValue = value);
+        public static void Set(Object target, string field, string value) => Edit(target, field, p => p.stringValue = value);
+        public static void Set(Object target, string field, Color value) => Edit(target, field, p => p.colorValue = value);
+        public static void Set(Object target, string field, Enum value) => Edit(target, field, p => p.intValue = Convert.ToInt32(value));
 
         public static void SetList<T>(Object target, string field, IReadOnlyList<T> items) where T : Object =>
             Edit(target, field, list =>
@@ -26,6 +29,14 @@ namespace Game.Editor.Build
                 list.arraySize = items.Count;
                 for (var index = 0; index < items.Count; index++)
                     list.GetArrayElementAtIndex(index).objectReferenceValue = items[index];
+            });
+
+        public static void SetStrings(Object target, string field, IReadOnlyList<string> items) =>
+            Edit(target, field, list =>
+            {
+                list.arraySize = items.Count;
+                for (var index = 0; index < items.Count; index++)
+                    list.GetArrayElementAtIndex(index).stringValue = items[index];
             });
 
         static void Edit(Object target, string field, Action<SerializedProperty> change)

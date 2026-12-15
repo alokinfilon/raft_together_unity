@@ -1,40 +1,51 @@
-using System.Collections.Generic;
 using Game.Core.Run;
-using Game.Gameplay.Vehicle;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace Game.Gameplay.Content
 {
-    /// <summary>The values a level is played with.</summary>
-    public sealed class TuningProfile : ScriptableObject
+    /// <summary>The values a level is played with. Mapped to the immutable RunRules at the start of
+    /// each run.</summary>
+    public sealed class TuningProfile : ContentDefinition
     {
-        public string id;
-        public float countdownSeconds = 3f;
-        public float recoverySeconds = 1.5f;
-        public int attemptLimit;
-        public bool winBeatsFail = true;
-        public float energyMax = 100f;
-        public float energyStart = 100f;
-        public float thrustDrainPerSecond = 12f;
-        public float passiveRegenPerSecond = 8f;
-        public float regenDelaySeconds = 0.75f;
-        public float minEnergyToThrust = 10f;
-        public bool emptyEnergyEndsRun;
+        [SerializeField, FormerlySerializedAs("countdownSeconds")] float _countdownSeconds = 3f;
+        [SerializeField, FormerlySerializedAs("recoverySeconds")] float _recoverySeconds = 1.5f;
+        [SerializeField, FormerlySerializedAs("attemptLimit")] int _attemptLimit;
+        [SerializeField, FormerlySerializedAs("winBeatsFail")] bool _winBeatsFail = true;
+        [SerializeField, FormerlySerializedAs("energyMax")] float _energyMax = 100f;
+        [SerializeField, FormerlySerializedAs("energyStart")] float _energyStart = 100f;
+        [SerializeField, FormerlySerializedAs("thrustDrainPerSecond")] float _thrustDrainPerSecond = 12f;
+        [SerializeField, FormerlySerializedAs("passiveRegenPerSecond")] float _passiveRegenPerSecond = 8f;
+        [SerializeField, FormerlySerializedAs("regenDelaySeconds")] float _regenDelaySeconds = 0.75f;
+        [SerializeField, FormerlySerializedAs("minEnergyToThrust")] float _minEnergyToThrust = 10f;
+        [SerializeField, FormerlySerializedAs("emptyEnergyEndsRun")] bool _emptyEnergyEndsRun;
+
+        public float CountdownSeconds => _countdownSeconds;
+        public float RecoverySeconds => _recoverySeconds;
+        public int AttemptLimit => _attemptLimit;
+        public bool WinBeatsFail => _winBeatsFail;
+        public float EnergyMax => _energyMax;
+        public float EnergyStart => _energyStart;
+        public float ThrustDrainPerSecond => _thrustDrainPerSecond;
+        public float PassiveRegenPerSecond => _passiveRegenPerSecond;
+        public float RegenDelaySeconds => _regenDelaySeconds;
+        public float MinEnergyToThrust => _minEnergyToThrust;
+        public bool EmptyEnergyEndsRun => _emptyEnergyEndsRun;
 
         public RunRules ToRules(StarTargets stars = null) => new RunRules
         {
             Stars = stars ?? new StarTargets(),
-            CountdownSeconds = countdownSeconds,
-            RecoverySeconds = recoverySeconds,
-            AttemptLimit = attemptLimit,
-            WinBeatsFail = winBeatsFail,
-            EnergyMax = energyMax,
-            EnergyStart = energyStart,
-            ThrustDrainPerSecond = thrustDrainPerSecond,
-            PassiveRegenPerSecond = passiveRegenPerSecond,
-            RegenDelaySeconds = regenDelaySeconds,
-            MinEnergyToThrust = minEnergyToThrust,
-            EmptyEnergyEndsRun = emptyEnergyEndsRun,
+            CountdownSeconds = _countdownSeconds,
+            RecoverySeconds = _recoverySeconds,
+            AttemptLimit = _attemptLimit,
+            WinBeatsFail = _winBeatsFail,
+            EnergyMax = _energyMax,
+            EnergyStart = _energyStart,
+            ThrustDrainPerSecond = _thrustDrainPerSecond,
+            PassiveRegenPerSecond = _passiveRegenPerSecond,
+            RegenDelaySeconds = _regenDelaySeconds,
+            MinEnergyToThrust = _minEnergyToThrust,
+            EmptyEnergyEndsRun = _emptyEnergyEndsRun,
         };
     }
 }

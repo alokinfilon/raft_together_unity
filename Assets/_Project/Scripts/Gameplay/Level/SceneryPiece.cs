@@ -36,8 +36,12 @@ namespace Game.Gameplay.Level
             _places = places ?? new Matrix4x4[0];
         }
 
+        Transform _eye;
         Matrix4x4[] _world;
         RenderParams _params;
+
+        /// <summary>What the distance is measured from, given by whoever builds the run.</summary>
+        public void Watch(Transform eye) => _eye = eye;
 
         public bool Near(Vector3 eye) =>
             _range <= 0f || (eye - transform.position).sqrMagnitude < _range * _range;
@@ -66,9 +70,8 @@ namespace Game.Gameplay.Level
 
         void LateUpdate()
         {
-            var eye = Camera.main;
-            if (eye == null) return;
-            var near = Near(eye.transform.position);
+            if (_eye == null) return;
+            var near = Near(_eye.position);
             if (_solid != null) _solid.enabled = near;
             if (!near || _world == null) return;
             for (var from = 0; from < _world.Length; from += Batch)

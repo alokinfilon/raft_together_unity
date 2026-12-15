@@ -56,7 +56,7 @@ namespace Game.Gameplay.Vehicle
         public void Construct(RaftDefinition definition, Vector3 start, ILog log, IContactSink contacts = null,
             Bounds? bounds = null, float[] riderAngles = null, float yaw = 0f)
         {
-            if (definition == null || !(definition.mass > 0f) || !(definition.maxSpeed > 0f))
+            if (definition == null || !(definition.Mass > 0f) || !(definition.MaxSpeed > 0f))
                 throw new ArgumentException("The raft definition is missing or has no mass or speed.");
             _definition = definition;
             _log = log;
@@ -66,7 +66,7 @@ namespace Game.Gameplay.Vehicle
             _startYaw = yaw;
             _startAngles = riderAngles != null && riderAngles.Length > 0 ? (float[])riderAngles.Clone() : new[] { 0f };
             _body = GetComponent<Rigidbody>();
-            _body.mass = definition.mass;
+            _body.mass = definition.Mass;
             _body.useGravity = false;
             _body.linearDamping = 0f;
             _body.angularDamping = 0f;
@@ -96,7 +96,7 @@ namespace Game.Gameplay.Vehicle
                 return;
             }
             // a push from anywhere else is held to the cap too
-            velocity = Vector3.ClampMagnitude(velocity, _definition.maxSpeed);
+            velocity = Vector3.ClampMagnitude(velocity, _definition.MaxSpeed);
             _body.linearVelocity = velocity;
 
             SpinAngle = Wrap(SpinAngle + Spin * deltaSeconds);
@@ -108,18 +108,18 @@ namespace Game.Gameplay.Vehicle
                 _riders[index] = Wrap(_riders[index] + Spin * deltaSeconds + intent.Steer * RiderSpeed * deltaSeconds);
                 if (!intent.Thrust) continue;
                 GrantedThrust = true;
-                pushed += PushDirection(index) * (_definition.thrustForce * (index == 0 ? 1f : CrewShare));
+                pushed += PushDirection(index) * (_definition.ThrustForce * (index == 0 ? 1f : CrewShare));
             }
             Spin *= Mathf.Exp(-SpinDrag * deltaSeconds);
 
             // the same in every direction, since the raft is pushed every way
-            var force = pushed - velocity * (GrantedThrust ? _definition.drag : _definition.coastDrag);
+            var force = pushed - velocity * (GrantedThrust ? _definition.Drag : _definition.CoastDrag);
             // trimmed so that this step cannot carry the raft past the cap
-            var next = velocity + force / _definition.mass * deltaSeconds;
-            if (next.magnitude > _definition.maxSpeed)
-                force = (Vector3.ClampMagnitude(next, _definition.maxSpeed) - velocity) * (_definition.mass / deltaSeconds);
+            var next = velocity + force / _definition.Mass * deltaSeconds;
+            if (next.magnitude > _definition.MaxSpeed)
+                force = (Vector3.ClampMagnitude(next, _definition.MaxSpeed) - velocity) * (_definition.Mass / deltaSeconds);
             _body.AddForce(force, ForceMode.Force);
-            _before = velocity + force / _definition.mass * deltaSeconds;
+            _before = velocity + force / _definition.Mass * deltaSeconds;
         }
 
         /// <summary>Away from a rider, flat on the water.</summary>
@@ -134,7 +134,7 @@ namespace Game.Gameplay.Vehicle
         {
             if (_definition == null) return;
             _body.linearVelocity = Vector3.ClampMagnitude(
-                _body.linearVelocity + PushDirection() * (_definition.maxSpeed * 0.5f), _definition.maxSpeed);
+                _body.linearVelocity + PushDirection() * (_definition.MaxSpeed * 0.5f), _definition.MaxSpeed);
         }
 
         /// <summary>Back to where it was constructed.</summary>

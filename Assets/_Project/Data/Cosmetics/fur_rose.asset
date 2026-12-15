@@ -12,10 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 11ccb1369d714817bfe18875346772d5, type: 3}
   m_Name: fur_rose
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Content.CosmeticDefinition
-  id: fur.rose
-  slot: fur
-  nameKey: cosmetic.fur.rose
-  price: 80
-  tint: {r: 1.5, g: 0.85, b: 1, a: 1}
-  hat: 0
-  hatColour: {r: 1, g: 1, b: 1, a: 1}
+  _id: fur.rose
+  _slot: fur
+  _nameKey: cosmetic.fur.rose
+  _price: 80
+  _tint: {r: 1.5, g: 0.85, b: 1, a: 1}
+  _hat: 0
+  _hatColour: {r: 1, g: 1, b: 1, a: 1}

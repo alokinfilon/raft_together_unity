@@ -1,30 +1,39 @@
-using System.Collections.Generic;
 using Game.Core.Run;
 using Game.Gameplay.Level;
 using Game.Gameplay.Vehicle;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace Game.Gameplay.Content
 {
     /// <summary>What makes a level. It holds its prefab directly, so every level's prefab is
     /// resident as soon as the catalogue is (see decision 0002). Only one is ever instantiated.</summary>
-    public sealed class LevelDefinition : ScriptableObject
+    public sealed class LevelDefinition : ContentDefinition
     {
-        public string id;
-        public string displayName;
-        /// <summary>The key of the name the player reads.</summary>
-        public string nameKey;
-        /// <summary>The picture in the level list; may be empty.</summary>
-        public Texture2D thumbnail;
-        public bool alwaysOpen;
-        public TuningProfile tuning;
-        public RaftDefinition raft;
-        public LevelRoot prefab;
-        /// <summary>The second star: finish with no more hits than this.</summary>
-        public int starMaxHits = 5;
-        /// <summary>The third star: finish within this many seconds. 0 means no third star.</summary>
-        public float starParSeconds;
+        [SerializeField, FormerlySerializedAs("displayName")] string _displayName;
+        [SerializeField, FormerlySerializedAs("nameKey")] string _nameKey;
+        [SerializeField, FormerlySerializedAs("thumbnail")] Texture2D _thumbnail;
+        [SerializeField, FormerlySerializedAs("alwaysOpen")] bool _alwaysOpen;
+        [SerializeField, FormerlySerializedAs("tuning")] TuningProfile _tuning;
+        [SerializeField, FormerlySerializedAs("raft")] RaftDefinition _raft;
+        [SerializeField, FormerlySerializedAs("prefab")] LevelRoot _prefab;
+        [SerializeField, FormerlySerializedAs("starMaxHits")] int _starMaxHits = 5;
+        [SerializeField, FormerlySerializedAs("starParSeconds")] float _starParSeconds;
 
-        public StarTargets StarTargets() => new StarTargets { MaxHits = starMaxHits, ParSeconds = starParSeconds };
+        public string DisplayName => _displayName;
+        /// <summary>The key of the name the player reads.</summary>
+        public string NameKey => _nameKey;
+        /// <summary>The picture in the level list; may be empty.</summary>
+        public Texture2D Thumbnail => _thumbnail;
+        public bool AlwaysOpen => _alwaysOpen;
+        public TuningProfile Tuning => _tuning;
+        public RaftDefinition Raft => _raft;
+        public LevelRoot Prefab => _prefab;
+        /// <summary>The second star: finish with no more hits than this.</summary>
+        public int StarMaxHits => _starMaxHits;
+        /// <summary>The third star: finish within this many seconds. 0 means no third star.</summary>
+        public float StarParSeconds => _starParSeconds;
+
+        public StarTargets StarTargets() => new StarTargets { MaxHits = _starMaxHits, ParSeconds = _starParSeconds };
     }
 }

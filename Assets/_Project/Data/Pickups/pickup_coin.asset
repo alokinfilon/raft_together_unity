@@ -12,6 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5aa2405cdce1a8f4c8fe19661f8982e6, type: 3}
   m_Name: pickup_coin
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Content.PickupDefinition
-  id: pickup.coin
-  energyDelta: 3
-  cue: pickup.energy
+  _id: pickup.coin
+  _energyDelta: 3
+  _cue: pickup.energy

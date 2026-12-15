@@ -9,7 +9,7 @@ namespace Game.Systems.Audio
 {
     /// <summary>A few players for short sounds, one for the music and one for the push loop. The
     /// music and short sounds carry on while the game is paused.</summary>
-    public sealed class AudioService : IAudio, IDisposable
+    public sealed class AudioService : IAudioCues, IDisposable
     {
         const int Players = 6;
 

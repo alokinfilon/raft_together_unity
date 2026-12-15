@@ -69,6 +69,50 @@ namespace Game.Tests.EditMode
 
         static Play Started(RunRules rules = null) => new Play(rules ?? Rules()).Start();
 
+        /// <summary>Duplicate contacts on the finish cannot end a run twice.</summary>
+        [Test]
+        public void RunFinishedIsPublishedOnceUnderDuplicateContacts()
+        {
+            var play = Started();
+            play.Send(ContactKind.Finish);
+            play.Send(ContactKind.Finish);
+            play.Step(3);
+            play.Send(ContactKind.Finish);
+            play.Send(ContactKind.Hazard);
+            play.Step(5);
+            Assert.That(play.Results, Has.Count.EqualTo(1));
+        }
+
+        /// <summary>What is shown and heard is a view of the run: with no one listening the same
+        /// reports give the same result.</summary>
+        [Test]
+        public void ARunWithNoListenersJudgesTheSame()
+        {
+            RunResult Judged(bool observed)
+            {
+                var play = new Play(Rules(), observed).Start();
+                play.Send(ContactKind.Pickup, 2);
+                play.Step(3);
+                play.Send(ContactKind.Checkpoint, 5, 0, 1);
+                play.Step(3);
+                play.Send(ContactKind.Hazard, 3);
+                play.Step(20);
+                play.Send(ContactKind.Finish);
+                play.Step(3);
+                return play.Referee.Result;
+            }
+
+            var heard = Judged(true);
+            var silent = Judged(false);
+            Assert.That(heard, Is.Not.Null);
+            Assert.That(silent.Outcome, Is.EqualTo(heard.Outcome));
+            Assert.That(silent.Ticks, Is.EqualTo(heard.Ticks));
+            Assert.That(silent.HitCount, Is.EqualTo(heard.HitCount));
+            Assert.That(silent.PickupCount, Is.EqualTo(heard.PickupCount));
+            Assert.That(silent.CheckpointIndex, Is.EqualTo(heard.CheckpointIndex));
+            Assert.That(silent.Stars, Is.EqualTo(heard.Stars));
+        }
+
         [Test]
         public void TheCountdownLastsItsTicksAndIgnoresReports()
         {

@@ -116,8 +116,8 @@ namespace Game.UI
             var swatch = Ui.Node(card.transform, "Swatch").gameObject.AddComponent<Image>();
             swatch.sprite = Art.Pip(true);
             swatch.raycastTarget = false;
-            var colour = look == null ? Color.white : look.hat != HatKind.None ? look.hatColour : look.tint;
-            swatch.color = look != null && look.slot == CosmeticSlots.Hat && look.hat == HatKind.None ? new Color(0.35f, 0.4f, 0.48f) : colour;
+            var colour = look == null ? Color.white : look.Hat != HatKind.None ? look.HatColour : look.Tint;
+            swatch.color = look != null && look.Slot == CosmeticSlots.Hat && look.Hat == HatKind.None ? new Color(0.35f, 0.4f, 0.48f) : colour;
             Ui.Pin(swatch.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -20f), new Vector2(150f, 150f));
             var name = Ui.Label(card.transform, "Name", 34);
             name.text = Text(item.NameKey);

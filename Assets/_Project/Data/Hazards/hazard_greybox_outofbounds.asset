@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ec926eecbb933c0478118b2a7a95d6a7, type: 3}
   m_Name: hazard_greybox_outofbounds
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Content.HazardDefinition
-  id: hazard.greybox.outofbounds
-  outOfBounds: 1
-  blasts: 0
-  energyDelta: -10
-  cue: hazard.outofbounds
+  _id: hazard.greybox.outofbounds
+  _outOfBounds: 1
+  _blasts: 0
+  _energyDelta: -10
+  _cue: hazard.outofbounds

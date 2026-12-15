@@ -12,10 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 11ccb1369d714817bfe18875346772d5, type: 3}
   m_Name: tube_mint
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Content.CosmeticDefinition
-  id: tube.mint
-  slot: tube
-  nameKey: cosmetic.tube.mint
-  price: 60
-  tint: {r: 0.55, g: 1, b: 0.7, a: 1}
-  hat: 0
-  hatColour: {r: 1, g: 1, b: 1, a: 1}
+  _id: tube.mint
+  _slot: tube
+  _nameKey: cosmetic.tube.mint
+  _price: 60
+  _tint: {r: 0.55, g: 1, b: 0.7, a: 1}
+  _hat: 0
+  _hatColour: {r: 1, g: 1, b: 1, a: 1}

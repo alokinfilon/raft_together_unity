@@ -7,6 +7,7 @@ using Game.Core.Common;
 using Game.Core.Profile;
 using Game.Gameplay.Contacts;
 using Game.Gameplay.Content;
+using Game.Gameplay.Vehicle;
 using Game.Gameplay.Level;
 using UnityEditor;
 using UnityEngine;
@@ -35,7 +36,7 @@ namespace Game.Editor.Build
         {
             var found = new List<string>();
             var catalogue = AssetDatabase.LoadAssetAtPath<GameCatalogue>(ContentPaths.Catalogue);
-            if (catalogue == null || catalogue.levels.Count == 0)
+            if (catalogue == null || catalogue.Levels.Count == 0)
             {
                 found.Add("no catalogue, or no level in it");
                 return found;
@@ -47,26 +48,33 @@ namespace Game.Editor.Build
                 .Select(AssetDatabase.GUIDToAssetPath))
             {
                 var asset = AssetDatabase.LoadAssetAtPath<ScriptableObject>(path);
-                var id = asset is LevelDefinition level ? level.id : asset is CosmeticDefinition cosmetic ? cosmetic.id
-                    : asset is HazardDefinition hazard ? hazard.id
-                    : asset is PickupDefinition pickup ? pickup.id : asset is TuningProfile tuning ? tuning.id : null;
+                var definition = asset as ContentDefinition;
+                var id = definition != null ? definition.Id : null;
+                if (definition != null && !Listed(catalogue, definition)) found.Add($"{path}: {definition.Id} is not listed in the catalogue");
                 if (id == null) continue;
                 if (!Id.IsMatch(id)) found.Add($"{path}: '{id}' is not an id");
                 if (!ids.Add(id)) found.Add($"{path}: the id {id} is used twice");
-                if (catalogue.retiredIds.Contains(id)) found.Add($"{path}: the id {id} was retired and may not be used again");
+                if (catalogue.RetiredIds.Contains(id)) found.Add($"{path}: the id {id} was retired and may not be used again");
             }
             found.AddRange(Cosmetics(catalogue, texts));
-            foreach (var level in catalogue.levels)
+            foreach (var level in catalogue.Levels)
             {
                 if (level == null)
                 {
                     found.Add("the catalogue has a hole");
                     continue;
                 }
-                foreach (var problem in Level(level, texts)) found.Add(level.id + ": " + problem);
+                foreach (var problem in Level(level, texts)) found.Add(level.Id + ": " + problem);
             }
             return found;
         }
+
+        /// <summary>Every authored definition is reachable from the catalogue, so a thing that was added
+        /// by hand and forgotten is reported instead of silently missing from a build.</summary>
+        static bool Listed(GameCatalogue catalogue, ContentDefinition one) =>
+            catalogue.Levels.Contains(one as LevelDefinition) || catalogue.Cosmetics.Contains(one as CosmeticDefinition)
+            || catalogue.Rafts.Contains(one as RaftDefinition) || catalogue.Hazards.Contains(one as HazardDefinition)
+            || catalogue.Pickups.Contains(one as PickupDefinition) || catalogue.Tunings.Contains(one as TuningProfile);
 
         /// <summary>The things to wear: each slot has one plain free item to fall back to, and every
         /// item has a name, a real slot and a look that fits the slot.</summary>
@@ -75,21 +83,21 @@ namespace Game.Editor.Build
             var found = new List<string>();
             foreach (var slot in CosmeticSlots.All)
             {
-                var free = catalogue.cosmetics.FindAll(one => one != null && one.slot == slot && one.price == 0).Count;
+                var free = catalogue.Cosmetics.Count(one => one != null && one.Slot == slot && one.Price == 0);
                 if (free != 1) found.Add($"slot {slot} has {free} free items; it needs exactly one");
             }
-            foreach (var one in catalogue.cosmetics)
+            foreach (var one in catalogue.Cosmetics)
             {
                 if (one == null)
                 {
                     found.Add("the catalogue has a hole in its cosmetics");
                     continue;
                 }
-                if (Array.IndexOf(CosmeticSlots.All, one.slot) < 0) found.Add($"{one.id}: slot '{one.slot}' is not a slot");
-                if (one.price < 0) found.Add($"{one.id}: the price is negative");
-                if (texts.Text(one.nameKey) == one.nameKey) found.Add($"{one.id}: its name is not in the text table");
-                if (one.slot == CosmeticSlots.Hat && one.price > 0 && one.hat == HatKind.None) found.Add($"{one.id}: a hat for sale has no shape");
-                if (one.slot != CosmeticSlots.Hat && one.hat != HatKind.None) found.Add($"{one.id}: only a hat has a hat shape");
+                if (Array.IndexOf(CosmeticSlots.All, one.Slot) < 0) found.Add($"{one.Id}: slot '{one.Slot}' is not a slot");
+                if (one.Price < 0) found.Add($"{one.Id}: the price is negative");
+                if (texts.Text(one.NameKey) == one.NameKey) found.Add($"{one.Id}: its name is not in the text table");
+                if (one.Slot == CosmeticSlots.Hat && one.Price > 0 && one.Hat == HatKind.None) found.Add($"{one.Id}: a hat for sale has no shape");
+                if (one.Slot != CosmeticSlots.Hat && one.Hat != HatKind.None) found.Add($"{one.Id}: only a hat has a hat shape");
             }
             return found;
         }
@@ -97,16 +105,16 @@ namespace Game.Editor.Build
         public static List<string> Level(LevelDefinition level, TextTable texts)
         {
             var found = new List<string>();
-            if (level.thumbnail == null) found.Add("needs a picture for the level list");
-            if (texts.Text(level.nameKey) == level.nameKey) found.Add("its name is not in the text table");
-            if (level.starMaxHits < 0) found.Add("starMaxHits is negative");
-            if (!(level.starParSeconds >= 0f)) found.Add("starParSeconds is negative or not a number");
-            if (level.tuning == null) found.Add("no tuning");
-            else found.AddRange(level.tuning.ToRules().Problems());
+            if (level.Thumbnail == null) found.Add("needs a picture for the level list");
+            if (texts.Text(level.NameKey) == level.NameKey) found.Add("its name is not in the text table");
+            if (level.StarMaxHits < 0) found.Add("starMaxHits is negative");
+            if (!(level.StarParSeconds >= 0f)) found.Add("starParSeconds is negative or not a number");
+            if (level.Tuning == null) found.Add("no tuning");
+            else found.AddRange(level.Tuning.ToRules().Problems());
             var speed = 0f;
-            if (level.raft == null || level.raft.prefab == null) found.Add("no raft");
-            else speed = level.raft.maxSpeed;
-            var root = level.prefab;
+            if (level.Raft == null || level.Raft.Prefab == null) found.Add("no raft");
+            else speed = level.Raft.MaxSpeed;
+            var root = level.Prefab;
             if (root == null) found.Add("no level prefab");
             else found.AddRange(Root(root, speed, Time.fixedDeltaTime));
             return found;
@@ -126,9 +134,15 @@ namespace Game.Editor.Build
                 if (level.Checkpoints[index].Index != index)
                     found.Add($"checkpoint {index} is numbered {level.Checkpoints[index].Index}");
             foreach (var zone in level.Hazards)
-                Cue(found, zone.name, zone.Definition.cue);
+            {
+                if (zone.Definition == null) found.Add(zone.name + " has no definition");
+                else Cue(found, zone.name, zone.Definition.Cue);
+            }
             foreach (var zone in level.Pickups)
-                Cue(found, zone.name, zone.Definition.cue);
+            {
+                if (zone.Definition == null) found.Add(zone.name + " has no definition");
+                else Cue(found, zone.name, zone.Definition.Cue);
+            }
 
             var bounds = level.PlayBounds;
             bounds.center += level.transform.position;

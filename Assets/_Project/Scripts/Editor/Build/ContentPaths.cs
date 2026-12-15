@@ -12,6 +12,7 @@ namespace Game.Editor.Build
         public const string PickupDefinitions = Root + "Data/Pickups/";
         public const string TuningProfiles = Root + "Data/Tuning/";
         public const string Cosmetics = Root + "Data/Cosmetics/";
+        public const string RaftDefinitions = Root + "Data/Rafts/";
         public const string TextTable = Root + "Data/Text/text.csv";
         /// <summary>Holds "none" in the repository; a build writes its commit here and puts it back.</summary>
         public const string BuildStamp = Root + "Data/Build/stamp.txt";

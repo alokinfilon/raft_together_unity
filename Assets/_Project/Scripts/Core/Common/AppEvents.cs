@@ -45,6 +45,27 @@ namespace Game.Core.Common
             SettingsChanged = new EventSignal<SettingChange>("settings_changed", log);
         }
 
+        public int SubscriberCount => AppStateChanged.SubscriberCount + LifecycleChanged.SubscriberCount
+            + PauseChanged.SubscriberCount + LowMemory.SubscriberCount + ProfileSaved.SubscriberCount
+            + SettingsChanged.SubscriberCount;
+
+        /// <summary>One line for each signal: its name and how many handlers it has.</summary>
+        public string DescribeSubscribers() =>
+            $"app_state {AppStateChanged.SubscriberCount}, lifecycle {LifecycleChanged.SubscriberCount}, "
+            + $"pause {PauseChanged.SubscriberCount}, low_memory {LowMemory.SubscriberCount}, "
+            + $"profile_saved {ProfileSaved.SubscriberCount}, settings {SettingsChanged.SubscriberCount}";
+
+        /// <summary>Development builds: tells the observer of every publication.</summary>
+        public void Observe(IEventObserver observer)
+        {
+            AppStateChanged.Observer = observer;
+            LifecycleChanged.Observer = observer;
+            PauseChanged.Observer = observer;
+            LowMemory.Observer = observer;
+            ProfileSaved.Observer = observer;
+            SettingsChanged.Observer = observer;
+        }
+
         public void Dispose()
         {
             AppStateChanged.Dispose();

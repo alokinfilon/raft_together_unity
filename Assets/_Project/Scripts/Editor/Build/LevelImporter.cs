@@ -33,6 +33,10 @@ namespace Game.Editor.Build
         };
 
         static readonly Dictionary<string, Mesh> MeshById = new Dictionary<string, Mesh>();
+        // what this import made, listed in the catalogue at the end
+        static readonly List<HazardDefinition> _hazards = new List<HazardDefinition>();
+        static readonly List<PickupDefinition> _pickups = new List<PickupDefinition>();
+        static readonly List<TuningProfile> _tunings = new List<TuningProfile>();
         static readonly Dictionary<string, Material[]> MaterialsByMesh = new Dictionary<string, Material[]>();
 
         [MenuItem("Raft/Import levels from the Godot export")]
@@ -50,28 +54,36 @@ namespace Game.Editor.Build
             VfxMaterials();
 
             var catalogue = Asset<GameCatalogue>(ContentPaths.Catalogue);
-            catalogue.levels = new List<LevelDefinition>();
+            var levels = new List<LevelDefinition>();
+            _hazards.Clear();
+            _pickups.Clear();
+            _tunings.Clear();
             var raft = AssetDatabase.LoadAssetAtPath<RaftDefinition>(RaftSceneSetup.DefinitionPath);
             foreach (var (file, name, open) in Order)
             {
                 var data = Read(file);
                 BuildLevel(file, data);
                 var definition = Asset<LevelDefinition>(ContentPaths.LevelDefinitions + file + ".asset");
-                definition.id = (string)data["id"];
-                definition.displayName = name;
+                Serialized.Set(definition, "_id", (string)data["id"]);
+                Serialized.Set(definition, "_displayName", name);
                 var key = file.Substring("level_".Length);
-                definition.nameKey = "level." + key + ".name";
+                Serialized.Set(definition, "_nameKey", "level." + key + ".name");
                 // the two demos share the picture of the river they were cut from
-                definition.thumbnail = Picture("thumbnail_" + (key.StartsWith("demo") ? "greybox_03" : key));
-                definition.alwaysOpen = open;
+                Serialized.Set(definition, "_thumbnail", Picture("thumbnail_" + (key.StartsWith("demo") ? "greybox_03" : key)));
+                Serialized.Set(definition, "_alwaysOpen", open);
                 ProgressionContent.ApplyStars(definition, file);
-                definition.raft = raft;
-                definition.tuning = Tuning((JObject)data["tuning"]);
-                definition.prefab = AssetDatabase.LoadAssetAtPath<GameObject>(ContentPaths.LevelPrefab(file))
-                    .GetComponent<LevelRoot>();
+                Serialized.Set(definition, "_raft", raft);
+                Serialized.Set(definition, "_tuning", Tuning((JObject)data["tuning"]));
+                Serialized.Set(definition, "_prefab", AssetDatabase.LoadAssetAtPath<GameObject>(ContentPaths.LevelPrefab(file))
+                    .GetComponent<LevelRoot>());
                 EditorUtility.SetDirty(definition);
-                catalogue.levels.Add(definition);
+                levels.Add(definition);
             }
+            Serialized.SetList(catalogue, "_levels", levels);
+            Serialized.SetList(catalogue, "_rafts", new List<RaftDefinition> { raft });
+            Serialized.SetList(catalogue, "_hazards", _hazards);
+            Serialized.SetList(catalogue, "_pickups", _pickups);
+            Serialized.SetList(catalogue, "_tunings", _tunings);
             EditorUtility.SetDirty(catalogue);
             AssetDatabase.SaveAssets();
         }
@@ -106,19 +118,20 @@ namespace Game.Editor.Build
         static TuningProfile Tuning(JObject data)
         {
             var tuning = Asset<TuningProfile>(ContentPaths.TuningProfiles + ((string)data["id"]).Replace('.', '_') + ".asset");
-            tuning.id = (string)data["id"];
-            tuning.countdownSeconds = (float)data["countdown_seconds"];
-            tuning.recoverySeconds = (float)data["recovery_seconds"];
-            tuning.attemptLimit = (int)data["attempt_limit"];
-            tuning.winBeatsFail = (bool)data["win_beats_fail"];
-            tuning.energyMax = (float)data["energy_max"];
-            tuning.energyStart = (float)data["energy_start"];
-            tuning.thrustDrainPerSecond = (float)data["thrust_drain_per_second"];
-            tuning.passiveRegenPerSecond = (float)data["passive_regen_per_second"];
-            tuning.regenDelaySeconds = (float)data["regen_delay_seconds"];
-            tuning.minEnergyToThrust = (float)data["min_energy_to_thrust"];
-            tuning.emptyEnergyEndsRun = (bool)data["empty_energy_ends_run"];
+            Serialized.Set(tuning, "_id", (string)data["id"]);
+            Serialized.Set(tuning, "_countdownSeconds", (float)data["countdown_seconds"]);
+            Serialized.Set(tuning, "_recoverySeconds", (float)data["recovery_seconds"]);
+            Serialized.Set(tuning, "_attemptLimit", (int)data["attempt_limit"]);
+            Serialized.Set(tuning, "_winBeatsFail", (bool)data["win_beats_fail"]);
+            Serialized.Set(tuning, "_energyMax", (float)data["energy_max"]);
+            Serialized.Set(tuning, "_energyStart", (float)data["energy_start"]);
+            Serialized.Set(tuning, "_thrustDrainPerSecond", (float)data["thrust_drain_per_second"]);
+            Serialized.Set(tuning, "_passiveRegenPerSecond", (float)data["passive_regen_per_second"]);
+            Serialized.Set(tuning, "_regenDelaySeconds", (float)data["regen_delay_seconds"]);
+            Serialized.Set(tuning, "_minEnergyToThrust", (float)data["min_energy_to_thrust"]);
+            Serialized.Set(tuning, "_emptyEnergyEndsRun", (bool)data["empty_energy_ends_run"]);
             EditorUtility.SetDirty(tuning);
+            if (!_tunings.Contains(tuning)) _tunings.Add(tuning);
             return tuning;
         }
 
@@ -505,12 +518,13 @@ namespace Game.Editor.Build
             var id = (string)data["id"];
             var path = ContentPaths.HazardDefinitions + id.Replace('.', '_') + ".asset";
             var hazard = Asset<HazardDefinition>(path);
-            hazard.id = id;
-            hazard.outOfBounds = (bool)data["out_of_bounds"];
-            hazard.blasts = (bool)data["blasts"];
-            hazard.energyDelta = (float)data["energy_delta"];
-            hazard.cue = (string)data["cue"];
+            Serialized.Set(hazard, "_id", id);
+            Serialized.Set(hazard, "_outOfBounds", (bool)data["out_of_bounds"]);
+            Serialized.Set(hazard, "_blasts", (bool)data["blasts"]);
+            Serialized.Set(hazard, "_energyDelta", (float)data["energy_delta"]);
+            Serialized.Set(hazard, "_cue", (string)data["cue"]);
             EditorUtility.SetDirty(hazard);
+            if (!_hazards.Contains(hazard)) _hazards.Add(hazard);
             return hazard;
         }
 
@@ -518,10 +532,11 @@ namespace Game.Editor.Build
         {
             var id = (string)data["id"];
             var pickup = Asset<PickupDefinition>(ContentPaths.PickupDefinitions + id.Replace('.', '_') + ".asset");
-            pickup.id = id;
-            pickup.energyDelta = (float)data["energy_delta"];
-            pickup.cue = (string)data["cue"];
+            Serialized.Set(pickup, "_id", id);
+            Serialized.Set(pickup, "_energyDelta", (float)data["energy_delta"]);
+            Serialized.Set(pickup, "_cue", (string)data["cue"]);
             EditorUtility.SetDirty(pickup);
+            if (!_pickups.Contains(pickup)) _pickups.Add(pickup);
             return pickup;
         }
     }

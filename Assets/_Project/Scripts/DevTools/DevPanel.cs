@@ -140,10 +140,11 @@ namespace Game.DevTools
                 Add("finish", () => InRun(run => Report(run, ContactKind.Finish)));
                 Add("energy 0", () => InRun(run => run.Energy.Set(0)));
                 Add("hide HUD", () => InRun(_ => _app.ToggleHud()));
+                Add("subscribers", () => Say(_app.Events.DescribeSubscribers()));
             }
-            foreach (var level in _app.Catalogue.levels)
+            foreach (var level in _app.Catalogue.Levels)
             {
-                var id = level.id;
+                var id = level.Id;
                 Add("go to " + id, () => JumpTo(id));
             }
             if (_app.Flow.State == AppState.Menu)

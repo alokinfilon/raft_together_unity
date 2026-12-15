@@ -12,13 +12,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5c1035feac0aefb469ab8d2c40df4fd0, type: 3}
   m_Name: level_demo_wheel
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Content.LevelDefinition
-  id: level.demo.wheel
-  displayName: Wheel Demo
-  nameKey: level.demo_wheel.name
-  thumbnail: {fileID: 2800000, guid: a95235196988b59458a01d1cc57a0100, type: 3}
-  alwaysOpen: 1
-  tuning: {fileID: 11400000, guid: 6f9b84c9ac19d2345977d8c29021f562, type: 2}
-  raft: {fileID: 11400000, guid: 179179a26ca7e7540b8bec6593fdee98, type: 2}
-  prefab: {fileID: 1755336913882814871, guid: a897ce73887566143a4ec3730c50aac4, type: 3}
-  starMaxHits: 3
-  starParSeconds: 45
+  _id: level.demo.wheel
+  _displayName: Wheel Demo
+  _nameKey: level.demo_wheel.name
+  _thumbnail: {fileID: 2800000, guid: a95235196988b59458a01d1cc57a0100, type: 3}
+  _alwaysOpen: 1
+  _tuning: {fileID: 11400000, guid: 6f9b84c9ac19d2345977d8c29021f562, type: 2}
+  _raft: {fileID: 11400000, guid: 179179a26ca7e7540b8bec6593fdee98, type: 2}
+  _prefab: {fileID: 1755336913882814871, guid: a897ce73887566143a4ec3730c50aac4, type: 3}
+  _starMaxHits: 3
+  _starParSeconds: 45

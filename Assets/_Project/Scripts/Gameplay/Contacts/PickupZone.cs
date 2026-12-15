@@ -17,7 +17,7 @@ namespace Game.Gameplay.Contacts
         public PickupDefinition Definition => _definition;
 
         public override ContactReport MakeReport() =>
-            new ContactReport(ContactKind.Pickup, EntityId, _definition.energyDelta);
+            new ContactReport(ContactKind.Pickup, EntityId, _definition.EnergyDelta);
 
         public void Consume() => gameObject.SetActive(false);
     }

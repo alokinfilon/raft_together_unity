@@ -12,10 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 11ccb1369d714817bfe18875346772d5, type: 3}
   m_Name: hat_cone
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Content.CosmeticDefinition
-  id: hat.cone
-  slot: hat
-  nameKey: cosmetic.hat.cone
-  price: 120
-  tint: {r: 1, g: 1, b: 1, a: 1}
-  hat: 2
-  hatColour: {r: 0.95, g: 0.35, b: 0.6, a: 1}
+  _id: hat.cone
+  _slot: hat
+  _nameKey: cosmetic.hat.cone
+  _price: 120
+  _tint: {r: 1, g: 1, b: 1, a: 1}
+  _hat: 2
+  _hatColour: {r: 0.95, g: 0.35, b: 0.6, a: 1}

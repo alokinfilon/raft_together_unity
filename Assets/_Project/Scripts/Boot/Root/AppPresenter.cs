@@ -10,20 +10,38 @@ using UnityEngine;
 
 namespace Game.Boot.Root
 {
+    /// <summary>What the shell made, handed over once to the presenter.</summary>
+    public sealed class AppShell
+    {
+        public ScreenRouter Router;
+        public ScreenPrompts Prompts;
+        public Hud Hud;
+        public LoadingCover Cover;
+        public PauseScreen PauseScreen;
+        public ResultScreen ResultScreen;
+        public ProfileNotices Notices;
+        public AudioDirector Sounds;
+        public ISettingsStore Settings;
+        /// <summary>Between the end of a run and its result screen.</summary>
+        public float ResultDelaySeconds;
+        public Action<IEnumerator> StartCoroutine;
+    }
+
     /// <summary>What the screens, the HUD, the cover and the sound do in answer to the app changing:
     /// state, pause, lifecycle, saves, results. The composition root builds the pieces and hands
     /// them over once (<see cref="Attach"/>); this decides nothing about the app itself, it only
     /// shows what the flows decided.</summary>
-    public sealed class AppPresenter
+    public sealed class AppPresenter : IDisposable
     {
         readonly AppFlow _flow;
-        readonly PauseService _pause;
+        readonly IPauseService _pause;
         readonly RunHost _host;
-        readonly ProfileRepository _profile;
-        readonly ISettingsStore _settings;
+        readonly IProfileRepository _profile;
         readonly LevelOrder _order;
-        readonly float _resultDelaySeconds;
-        readonly Action<IEnumerator> _start;
+        readonly SubscriptionBag _bag = new SubscriptionBag();
+        ISettingsStore _settings;
+        float _resultDelaySeconds;
+        Action<IEnumerator> _start;
 
         ScreenRouter _router;
         ScreenPrompts _prompts;
@@ -35,38 +53,38 @@ namespace Game.Boot.Root
         AudioDirector _sounds;
         bool _attached, _returnToLevels, _leftWhileLoading;
 
-        public AppPresenter(AppFlow flow, PauseService pause, RunHost host, ProfileRepository profile,
-            ISettingsStore settings, LevelOrder order, AppEvents events, float resultDelaySeconds,
-            Action<IEnumerator> startCoroutine)
+        public AppPresenter(AppFlow flow, IPauseService pause, RunHost host, IProfileRepository profile,
+            LevelOrder order, AppEvents events)
         {
             _flow = flow;
             _pause = pause;
             _host = host;
             _profile = profile;
-            _settings = settings;
             _order = order;
-            _resultDelaySeconds = resultDelaySeconds;
-            _start = startCoroutine;
-            events.AppStateChanged.Subscribe(OnAppState);
-            events.PauseChanged.Subscribe(_ => PresentHud());
-            events.LifecycleChanged.Subscribe(OnLifecycle);
-            events.ProfileSaved.Subscribe(OnProfileSaved);
+            _bag.Add(events.AppStateChanged.Subscribe(OnAppState));
+            _bag.Add(events.PauseChanged.Subscribe(_ => PresentHud()));
+            _bag.Add(events.LifecycleChanged.Subscribe(OnLifecycle));
+            _bag.Add(events.ProfileSaved.Subscribe(OnProfileSaved));
         }
 
         /// <summary>The pieces the shell made. Until this is called every reaction does nothing.</summary>
-        public void Attach(ScreenRouter router, ScreenPrompts prompts, Hud hud, LoadingCover cover,
-            PauseScreen pauseScreen, ResultScreen resultScreen, ProfileNotices notices, AudioDirector sounds)
+        public void Attach(AppShell shell)
         {
-            _router = router;
-            _prompts = prompts;
-            _hud = hud;
-            _cover = cover;
-            _pauseScreen = pauseScreen;
-            _resultScreen = resultScreen;
-            _notices = notices;
-            _sounds = sounds;
+            _router = shell.Router;
+            _prompts = shell.Prompts;
+            _hud = shell.Hud;
+            _cover = shell.Cover;
+            _pauseScreen = shell.PauseScreen;
+            _resultScreen = shell.ResultScreen;
+            _notices = shell.Notices;
+            _sounds = shell.Sounds;
+            _settings = shell.Settings;
+            _resultDelaySeconds = shell.ResultDelaySeconds;
+            _start = shell.StartCoroutine;
             _attached = true;
         }
+
+        public void Dispose() => _bag.Dispose();
 
         /// <summary>For looking at a level without the readouts and buttons over it.</summary>
         public void ToggleHud()
@@ -197,7 +215,7 @@ namespace Game.Boot.Root
 
         void OnProfileSaved(ProfileSavedInfo info)
         {
-            if (_attached && !info.Success && _profile.FailedInARow == ProfileRepository.TellAfter)
+            if (_attached && !info.Success && _profile.NeedsToTellPlayer)
                 _prompts.Notice("save.failed");
         }
     }

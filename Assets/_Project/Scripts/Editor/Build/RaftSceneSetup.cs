@@ -19,12 +19,12 @@ namespace Game.Editor.Build
         const string Characters = "Assets/_Project/Art/Characters/";
         const string Water = "Assets/_Project/Art/Water/";
         const string Materials = "Assets/_Project/Art/Materials/";
-        public const string DefinitionPath = "Assets/_Project/Data/RaftBasic.asset";
+        public const string DefinitionPath = "Assets/_Project/Data/Rafts/RaftBasic.asset";
 
         [MenuItem("Raft/Build raft, levels and play scene")]
         public static void Apply()
         {
-            foreach (var folder in new[] { "Prefabs", "Data", "Art/Materials", "Scenes" })
+            foreach (var folder in new[] { "Prefabs", "Data", "Data/Rafts", "Art/Materials", "Scenes" })
                 Directory.CreateDirectory("Assets/_Project/" + folder);
             AssetDatabase.Refresh();
             Time.fixedDeltaTime = 0.02f;
@@ -35,7 +35,7 @@ namespace Game.Editor.Build
                 AssetDatabase.CreateAsset(ScriptableObject.CreateInstance<RaftDefinition>(), DefinitionPath);
             BuildRaft();
             var definition = AssetDatabase.LoadAssetAtPath<RaftDefinition>(DefinitionPath);
-            definition.prefab = AssetDatabase.LoadAssetAtPath<GameObject>(RaftPrefab).GetComponent<RaftMotor>();
+            Serialized.Set(definition, "_prefab", AssetDatabase.LoadAssetAtPath<GameObject>(RaftPrefab).GetComponent<RaftMotor>());
             EditorUtility.SetDirty(definition);
             WaterMaterial();
             AssetDatabase.SaveAssets();
@@ -50,7 +50,7 @@ namespace Game.Editor.Build
         {
             BuildRaft();
             var definition = AssetDatabase.LoadAssetAtPath<RaftDefinition>(DefinitionPath);
-            definition.prefab = AssetDatabase.LoadAssetAtPath<GameObject>(RaftPrefab).GetComponent<RaftMotor>();
+            Serialized.Set(definition, "_prefab", AssetDatabase.LoadAssetAtPath<GameObject>(RaftPrefab).GetComponent<RaftMotor>());
             EditorUtility.SetDirty(definition);
             AssetDatabase.SaveAssets();
         }

@@ -28,6 +28,8 @@ namespace Game.Gameplay.Run
         /// <summary>Where the level is made, as a child; empty puts it in the active scene.</summary>
         public Transform LevelSlot;
         public ILog Log;
+        /// <summary>Development builds: told of every publication of the run's events.</summary>
+        public IEventObserver Observer;
         /// <summary>Told the result before anyone else.</summary>
         public Action<RunResult> OnFinished;
     }
@@ -43,37 +45,51 @@ namespace Game.Gameplay.Run
         {
             var log = request.Log;
             var definition = request.Level;
-            var prefab = definition != null ? definition.prefab : null;
+            var prefab = definition != null ? definition.Prefab : null;
             var missing = definition == null ? "no level definition"
                 : request.Intent == null ? "no intent source"
-                : definition.tuning == null || definition.raft == null || definition.raft.prefab == null ? "no tuning or raft"
+                : definition.Tuning == null || definition.Raft == null || definition.Raft.Prefab == null ? "no tuning or raft"
                 : null;
             if (missing == null)
             {
                 var problems = prefab == null ? new List<string> { "no level prefab" } : prefab.Problems();
-                problems.AddRange(definition.tuning.ToRules().Problems());
+                problems.AddRange(definition.Tuning.ToRules().Problems());
                 if (problems.Count > 0) missing = string.Join(", ", problems);
             }
             if (missing != null)
             {
-                log.Failure(LogCategory.Run, "compose " + (definition != null ? definition.id : "?"), missing);
+                log.Failure(LogCategory.Run, "compose " + (definition != null ? definition.Id : "?"), missing);
                 return null;
             }
 
             var events = new RunEvents(log);
             var machine = new RunStateMachine(events, log);
-            var scope = new RunScope(events, machine, log);
+            if (request.Observer != null) events.Observe(request.Observer);
+            var runId = new RunId(Guid.NewGuid().ToByteArray());
+            var scope = new RunScope(runId, events, machine, log);
+            try
+            {
+                return Build(request, scope, definition, prefab, events, machine, log);
+            }
+            catch
+            {
+                scope.Dispose(); // a failed compose leaves nothing behind
+                throw;
+            }
+        }
+
+        static RunScope Build(RunRequest request, RunScope scope, LevelDefinition definition, LevelRoot prefab,
+            RunEvents events, RunStateMachine machine, ILog log)
+        {
             // first, so that no one else reacts to a result before it is applied
             if (request.OnFinished != null) scope.Bag.Add(events.RunFinished.Subscribe(request.OnFinished));
-            var rules = definition.tuning.ToRules(definition.StarTargets());
-            scope.Energy = new EnergyModel(rules);
-            scope.Referee = new RunReferee(rules, scope.Energy, machine, events,
-                new RunId(Guid.NewGuid().ToByteArray()), definition.id, log);
+            var rules = definition.Tuning.ToRules(definition.StarTargets());
+            var energy = new EnergyModel(rules);
+            var referee = new RunReferee(rules, energy, machine, events, scope.RunId, definition.Id, log);
 
             // a new attempt starts with nothing held; so does the start of play
             var source = request.Intent;
             source.Reset();
-            scope.Intent = source;
             scope.Bag.Add(events.PhaseChanged.Subscribe(change =>
             {
                 if (change.From == RunPhase.Countdown && change.To == RunPhase.Active) source.Reset();
@@ -81,7 +97,8 @@ namespace Game.Gameplay.Run
 
             var level = request.LevelSlot != null ? Object.Instantiate(prefab, request.LevelSlot) : Object.Instantiate(prefab);
             scope.Own(() => Remove(level.gameObject));
-            scope.Level = level;
+            if (request.Camera != null)
+                foreach (var piece in level.GetComponentsInChildren<SceneryPiece>(true)) piece.Watch(request.Camera.transform);
             scope.Register(level.Finish);
             foreach (var zone in level.Checkpoints) scope.Register(zone);
             foreach (var zone in level.Hazards) scope.Register(zone);
@@ -92,7 +109,7 @@ namespace Game.Gameplay.Run
                 if (scope.Entity(info.EntityId) is PickupZone pickup) pickup.Consume();
             }));
 
-            var motor = Object.Instantiate(definition.raft.prefab);
+            var motor = Object.Instantiate(definition.Raft.Prefab);
             scope.Own(() => Remove(motor.gameObject));
             GameLayers.Put(motor.gameObject, GameLayers.Raft);
             var bounds = level.PlayBounds;
@@ -101,11 +118,10 @@ namespace Game.Gameplay.Run
             var crew = Mathf.Clamp(request.CrewSize, 0, 3);
             var seats = new float[1 + crew];
             for (var mate = 1; mate <= crew; mate++) seats[mate] = CrewIntentSource.SeatOf(mate);
-            motor.Construct(definition.raft, level.StartPoint.position, log, scope.Contacts, bounds, seats,
+            motor.Construct(definition.Raft, level.StartPoint.position, log, scope.Contacts, bounds, seats,
                 level.StartPoint.eulerAngles.y);
-            motor.CrewShare = definition.raft.crewShare;
+            motor.CrewShare = definition.Raft.CrewShare;
             RaftDresser.Apply(motor, request.Look);
-            scope.Motor = motor;
             if (request.Camera != null)
             {
                 request.Camera.Bind(motor.transform);
@@ -120,7 +136,7 @@ namespace Game.Gameplay.Run
             {
                 var spawner = level.Spawners[index];
                 // the same choices on every attempt at a level
-                spawner.Construct(scope.Register, scope.Release, Seed(definition.id + "/" + index));
+                spawner.Construct(scope.Register, scope.Release, Seed(definition.Id + "/" + index));
                 scope.Own(spawner.ReturnAll);
             }
             if (source is BotIntentSource bot)
@@ -137,15 +153,15 @@ namespace Game.Gameplay.Run
             var leader = new LeaderTap(source);
             var sources = new List<IIntentSource> { leader };
             for (var mate = 1; mate <= crew; mate++)
-                sources.Add(new CrewIntentSource(leader, motor, mate, Seed(definition.id + "/crew/" + mate)));
-            ticker.Construct(machine, scope.Referee, motor, scope.Contacts, sources, checkpoints,
+                sources.Add(new CrewIntentSource(leader, motor, mate, Seed(definition.Id + "/crew/" + mate)));
+            ticker.Construct(machine, referee, motor, scope.Contacts, sources, checkpoints,
                 level.Movers, level.Spawners);
             ticker.Respawned = () =>
             {
                 foreach (var spawner in level.Spawners)
                     if (spawner.ResetOnRespawn) spawner.ReturnAll();
             };
-            scope.Ticker = ticker;
+            scope.Assemble(ticker, source, motor, level, energy, referee);
             var vfx = runRoot.AddComponent<VfxDirector>();
             vfx.Construct(scope, request.Camera, request.ParticleMaterial, request.RippleMaterial);
             return scope;

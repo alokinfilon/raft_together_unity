@@ -12,13 +12,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: eee4f85a24388b545beab586f3e6a428, type: 3}
   m_Name: Catalogue
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Content.GameCatalogue
-  levels:
+  _levels:
   - {fileID: 11400000, guid: 928014c2ba9570d46b48fd543528358c, type: 2}
   - {fileID: 11400000, guid: f2d9af5ae9257834789623ac9a527fb2, type: 2}
   - {fileID: 11400000, guid: 5a81c619fe96dd74f8905a4bc0b73c85, type: 2}
   - {fileID: 11400000, guid: 2ef8ffc4b5a3a864487b93c32e8611ad, type: 2}
   - {fileID: 11400000, guid: 82157916bdb507c42a9114c128c6d2f8, type: 2}
-  cosmetics:
+  _cosmetics:
   - {fileID: 11400000, guid: fc024506c6117d540be47beb55bd69d1, type: 2}
   - {fileID: 11400000, guid: 8fa2bebda0feb4448b748490e3ac866b, type: 2}
   - {fileID: 11400000, guid: a1316f21ac9f7f5489287cf867e94086, type: 2}
@@ -35,3 +35,13 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 35a464ab1d1a33c40b4e90b15e68d1a6, type: 2}
   - {fileID: 11400000, guid: 04c68483973fdf948a44188a25954175, type: 2}
   - {fileID: 11400000, guid: 491593e7411319c4c80beac5315302b6, type: 2}
+  _rafts:
+  - {fileID: 11400000, guid: 179179a26ca7e7540b8bec6593fdee98, type: 2}
+  _hazards:
+  - {fileID: 11400000, guid: d5ae3ccd0bfe8db4e91864b978cc6ca8, type: 2}
+  - {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _pickups:
+  - {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _tunings:
+  - {fileID: 11400000, guid: 6f9b84c9ac19d2345977d8c29021f562, type: 2}
+  _retiredIds: []

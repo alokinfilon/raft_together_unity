@@ -19,6 +19,13 @@ namespace Game.Core.Common
             log.Write(category, LogLevel.Error, context + ": " + detail);
     }
 
+    /// <summary>Told of every publication, in development builds only. Unset in a release build,
+    /// where the cost of the hook is one null check.</summary>
+    public interface IEventObserver
+    {
+        void Published(string signal, string payload, int subscribers);
+    }
+
     /// <summary>A fact that zero or more listeners react to. Dispatch is synchronous.</summary>
     public sealed class EventSignal<T> : IDisposable
     {
@@ -48,6 +55,9 @@ namespace Game.Core.Common
 
         public EventSignal(string name = "", ILog log = null) { _name = name; _log = log; }
 
+        public string Name => _name;
+        public IEventObserver Observer { get; set; }
+
         public IDisposable Subscribe(Action<T> handler)
         {
             var subscription = new Subscription(this, handler);
@@ -59,6 +69,7 @@ namespace Game.Core.Common
         public void Publish(T value)
         {
             if (_disposed) return;
+            if (Observer != null) Observer.Published(_name, value?.ToString() ?? "", SubscriberCount);
             if (_depth >= MaxDepth)
             {
                 _log?.Write(LogCategory.Flow, LogLevel.Error, $"Signal '{_name}' stopped at depth {MaxDepth}");
@@ -73,7 +84,11 @@ namespace Game.Core.Common
                 if (handler == null) continue;
                 // a failing handler does not stop the others
                 try { handler(value); }
-                catch (Exception error) { _log?.Failure(LogCategory.Events, _name, error.ToString()); }
+                catch (Exception error)
+                {
+                    var owner = handler.Method.DeclaringType != null ? handler.Method.DeclaringType.Name : "?";
+                    _log?.Failure(LogCategory.Events, _name, owner + "." + handler.Method.Name + ": " + error);
+                }
             }
             _depth--;
             if (_depth == 0 && _needsCompact) Compact();

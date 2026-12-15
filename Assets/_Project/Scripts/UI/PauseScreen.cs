@@ -1,3 +1,4 @@
+using Game.Core.Ports;
 using Game.Core.App;
 using UnityEngine;
 using UnityEngine.UI;
@@ -12,7 +13,7 @@ namespace Game.UI
         public override BackBehaviour Back => BackBehaviour.Custom;
         public bool IsCounting => _left > 0f;
 
-        readonly PauseService _pause;
+        readonly IPauseService _pause;
         readonly float _resumeSeconds;
         readonly GameObject _title;
         readonly GameObject[] _buttons;
@@ -20,7 +21,7 @@ namespace Game.UI
         float _left;
         PauseHold _hold;
 
-        public PauseScreen(UiContext context, PauseService pause, IAppCommands commands, float resumeSeconds)
+        public PauseScreen(UiContext context, IPauseService pause, IAppCommands commands, float resumeSeconds)
             : base(context, "Pause")
         {
             _pause = pause;

@@ -20,10 +20,10 @@ namespace Game.Core.App
     {
         readonly List<ShopItem> _items;
         readonly List<string> _slots = new List<string>();
-        readonly ProfileRepository _profile;
+        readonly IProfileRepository _profile;
         readonly ILog _log;
 
-        public ShopService(IEnumerable<ShopItem> items, ProfileRepository profile, ILog log)
+        public ShopService(IEnumerable<ShopItem> items, IProfileRepository profile, ILog log)
         {
             _items = new List<ShopItem>(items);
             _profile = profile;
@@ -82,7 +82,6 @@ namespace Game.Core.App
             if (!Owns(id)) return ShopResult.NotOwned;
             if (!_profile.CanWrite) return ShopResult.CannotSave;
             _profile.SelectCosmetic(item.Slot, id);
-            _profile.Commit(CommitReason.Selection);
             return ShopResult.Equipped;
         }
     }

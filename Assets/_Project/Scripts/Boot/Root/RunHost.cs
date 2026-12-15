@@ -26,6 +26,7 @@ namespace Game.Boot.Root
         public Func<int> CrewSize;
         public Func<RaftLook> Look;
         public ILog Log;
+        public IEventObserver Observer;
         /// <summary>Given to every run as the first listener for its result.</summary>
         public Action<RunResult> OnFinished;
         /// <summary>Told how far a load has come, 0 to 1.</summary>
@@ -33,6 +34,8 @@ namespace Game.Boot.Root
 
         /// <summary>Null while no run exists.</summary>
         public RunScope Current { get; private set; }
+        /// <summary>The level being played or loaded; empty when none.</summary>
+        public string LevelId => _level != null ? _level.Id : "";
 
         /// <summary>How long a load may take before it is given up, counted in real time since the
         /// game stands still while it runs.</summary>
@@ -53,7 +56,7 @@ namespace Game.Boot.Root
             // after "next" the finished run is still standing
             DisposeRun();
             _done = done;
-            _level = Catalogue == null ? null : Catalogue.levels.Find(one => one != null && one.id == levelId);
+            _level = Catalogue == null ? null : Catalogue.Level(levelId);
             StartLoading(false);
         }
 
@@ -77,7 +80,7 @@ namespace Game.Boot.Root
             if (!_loading || _deadline == null || !_deadline.Advance(Time.unscaledDeltaTime)) return;
             // no answer in time: stop waiting, drop what was half made, and say so
             _ticket++;
-            Log.Failure(LogCategory.Content, _level != null ? _level.id : "level", "load timed out");
+            Log.Failure(LogCategory.Content, _level != null ? _level.Id : "level", "load timed out");
             DisposeRun();
             Finish(OpStatus.TimedOut);
         }
@@ -93,9 +96,7 @@ namespace Game.Boot.Root
 
         public void Leave()
         {
-            if (Current == null) return;
-            Current.Ticker.Stop();
-            Current.Machine.TryMove(RunPhase.Leaving);
+            Current?.Leave();
         }
 
         public void Unload(Action done)
@@ -151,7 +152,7 @@ namespace Game.Boot.Root
             }
             catch (Exception error)
             {
-                Log.Failure(LogCategory.Run, _level != null ? _level.id : "level", error.ToString());
+                Log.Failure(LogCategory.Run, _level != null ? _level.Id : "level", error.ToString());
                 if (ticket == _ticket) Finish(OpStatus.Failed);
             }
         }
@@ -161,7 +162,7 @@ namespace Game.Boot.Root
             var anchor = Scenes.Anchor;
             if (anchor == null)
             {
-                Log.Failure(LogCategory.Run, _level.id, "no play scene to build in");
+                Log.Failure(LogCategory.Run, _level.Id, "no play scene to build in");
                 return false;
             }
             try
@@ -178,11 +179,12 @@ namespace Game.Boot.Root
                     LevelSlot = anchor.LevelSlot,
                     Log = Log,
                     OnFinished = OnFinished,
+                    Observer = Observer,
                 });
             }
             catch (Exception thrown)
             {
-                Log.Failure(LogCategory.Run, _level.id, thrown.ToString());
+                Log.Failure(LogCategory.Run, _level.Id, thrown.ToString());
                 Current = null;
             }
             return Current != null;
@@ -191,7 +193,7 @@ namespace Game.Boot.Root
         void Finish(OpStatus status)
         {
             if (_loading) Log.Write(LogCategory.Perf, LogLevel.Info,
-                (_level != null ? _level.id : "level") + " load " + status + " in "
+                (_level != null ? _level.Id : "level") + " load " + status + " in "
                 + ((Time.realtimeSinceStartup - _loadStarted) * 1000f).ToString("F0") + " ms");
             _loading = false;
             _deadline = null;

@@ -1,3 +1,4 @@
+using Game.Core.Ports;
 using System;
 using System.Collections.Generic;
 using Game.Core.Common;
@@ -27,7 +28,7 @@ namespace Game.Core.App
     }
 
     /// <summary>The game is paused while anyone holds a reason. The only writer of that fact.</summary>
-    public sealed class PauseService : IDisposable
+    public sealed class PauseService : IPauseService, IDisposable
     {
         readonly Action<bool> _apply;
         readonly AppEvents _events;

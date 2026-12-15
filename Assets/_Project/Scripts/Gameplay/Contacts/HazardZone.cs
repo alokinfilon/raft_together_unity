@@ -17,9 +17,9 @@ namespace Game.Gameplay.Contacts
 
         public override ContactReport MakeReport()
         {
-            var kind = _definition.outOfBounds ? ContactKind.OutOfBounds : ContactKind.Hazard;
-            if (_definition.blasts) kind = ContactKind.Blast;
-            return new ContactReport(kind, EntityId, _definition.energyDelta);
+            var kind = _definition.OutOfBounds ? ContactKind.OutOfBounds : ContactKind.Hazard;
+            if (_definition.Blasts) kind = ContactKind.Blast;
+            return new ContactReport(kind, EntityId, _definition.EnergyDelta);
         }
     }
 }

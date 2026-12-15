@@ -1,3 +1,4 @@
+using Game.Core.Ports;
 using System.Globalization;
 using Game.Core.App;
 using Game.Core.Run;
@@ -13,14 +14,14 @@ namespace Game.UI
         public override BackBehaviour Back => BackBehaviour.Custom;
         public ShownResult Shown;
 
-        readonly PauseService _pause;
+        readonly IPauseService _pause;
         readonly IAppCommands _commands;
         readonly Text _title, _line, _detail, _saved, _earned;
         readonly StarRow _stars;
         readonly GameObject _next;
         PauseHold _hold;
 
-        public ResultScreen(UiContext context, PauseService pause, IAppCommands commands) : base(context, "Result")
+        public ResultScreen(UiContext context, IPauseService pause, IAppCommands commands) : base(context, "Result")
         {
             _pause = pause;
             _commands = commands;

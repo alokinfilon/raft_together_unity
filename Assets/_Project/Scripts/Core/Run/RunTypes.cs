@@ -218,6 +218,18 @@ namespace Game.Core.Run
             + HazardHit.SubscriberCount + CheckpointReached.SubscriberCount + PickupCollected.SubscriberCount
             + RunFinished.SubscriberCount + ActionUsed.SubscriberCount;
 
+        /// <summary>Development builds: tells the observer of every publication.</summary>
+        public void Observe(IEventObserver observer)
+        {
+            PhaseChanged.Observer = observer;
+            EnergyChanged.Observer = observer;
+            HazardHit.Observer = observer;
+            CheckpointReached.Observer = observer;
+            PickupCollected.Observer = observer;
+            RunFinished.Observer = observer;
+            ActionUsed.Observer = observer;
+        }
+
         public void Dispose()
         {
             PhaseChanged.Dispose();

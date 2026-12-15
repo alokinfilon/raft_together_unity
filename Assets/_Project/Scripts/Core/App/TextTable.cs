@@ -6,7 +6,7 @@ namespace Game.Core.App
 {
     /// <summary>Every text the player reads, from a table of "key,text" lines. A key with no text
     /// is shown as itself and reported once.</summary>
-    public sealed class TextTable
+    public sealed class TextTable : Game.Core.Ports.ITextSource
     {
         readonly Dictionary<string, string> _texts = new Dictionary<string, string>();
         readonly HashSet<string> _missing = new HashSet<string>();

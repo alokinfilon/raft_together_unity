@@ -176,16 +176,53 @@ namespace Game.Tests.EditMode
             Assert.That(shop.Buy("nothing"), Is.EqualTo(ShopResult.Unknown));
         }
 
+        /// <summary>A choice is not worth a write of its own: it waits, and goes out with the next one or
+        /// after a short quiet.</summary>
+        [Test]
+        public void AChoiceIsWrittenAfterTheDebounceNotAtOnce()
+        {
+            var (shop, repository, store) = Shop(40);
+            shop.Buy("tube.red");
+            var writes = store.Writes;
+            shop.Equip("tube.red");
+            repository.FlushDue();
+            Assert.That(store.Writes, Is.EqualTo(writes), "not yet");
+            _clock.Advance(ProfileRepository.DebounceSeconds - 0.5);
+            repository.FlushDue();
+            Assert.That(store.Writes, Is.EqualTo(writes), "still waiting");
+            _clock.Advance(1);
+            repository.FlushDue();
+            Assert.That(store.Writes, Is.EqualTo(writes + 1), "written once the wait is over");
+            repository.FlushDue();
+            Assert.That(store.Writes, Is.EqualTo(writes + 1), "and not again");
+        }
+
+        [Test]
+        public void AChoiceNotYetWrittenGoesOutWithTheNextCommit()
+        {
+            var (shop, repository, store) = Shop(40);
+            shop.Buy("tube.red");
+            shop.Equip("tube.red");
+            var writes = store.Writes;
+            Assert.That(repository.Commit(CommitReason.Suspend), Is.True);
+            Assert.That(store.Writes, Is.EqualTo(writes + 1));
+            _clock.Advance(10);
+            repository.FlushDue();
+            Assert.That(store.Writes, Is.EqualTo(writes + 1), "nothing is left waiting");
+        }
+
         [Test]
         public void OnlyWhatIsOwnedCanBeWorn()
         {
-            var (shop, _, store) = Shop(40);
+            var (shop, repository, store) = Shop(40);
             Assert.That(shop.Equip("tube.red"), Is.EqualTo(ShopResult.NotOwned));
             shop.Buy("tube.red");
             Assert.That(shop.Equip("tube.red"), Is.EqualTo(ShopResult.Equipped));
             Assert.That(shop.Worn("tube"), Is.EqualTo("tube.red"));
             Assert.That(shop.Equip("tube.plain"), Is.EqualTo(ShopResult.Equipped));
             Assert.That(shop.Worn("tube"), Is.EqualTo("tube.plain"));
+            _clock.Advance(ProfileRepository.DebounceSeconds + 0.1);
+            repository.FlushDue();
             var again = new ShopService(Stock(), Repository(store), _log);
             Assert.That(again.Worn("tube"), Is.EqualTo("tube.plain"), "the choice was kept");
             Assert.That(again.Owns("tube.red"), Is.True, "and so was the purchase");

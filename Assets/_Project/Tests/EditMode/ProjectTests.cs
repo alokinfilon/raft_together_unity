@@ -66,7 +66,7 @@ namespace Game.Tests.EditMode
         public void ABrokenLevelIsNamed()
         {
             var catalogue = AssetDatabase.LoadAssetAtPath<GameCatalogue>(ContentPaths.Catalogue);
-            var level = Object.Instantiate(catalogue.levels[0].prefab);
+            var level = Object.Instantiate(catalogue.Levels[0].Prefab);
             try
             {
                 Serialized.Set(level.Checkpoints[1], "_index", 7);

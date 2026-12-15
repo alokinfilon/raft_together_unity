@@ -47,7 +47,7 @@ namespace Game.Core.Profile
     /// <summary>The only writer of progress: what to do with the files found at start, the
     /// commands that change progress, and when it is written. Writing is synchronous, so a
     /// suspend cannot lose what it asked to keep.</summary>
-    public sealed class ProfileRepository
+    public sealed class ProfileRepository : IProfileRepository
     {
         /// <summary>After this many failed writes in a row the player is told.</summary>
         public const int TellAfter = 3;
@@ -56,6 +56,11 @@ namespace Game.Core.Profile
         public int FailedInARow { get; private set; }
         public IReadOnlyProfile Current => _profile;
         public bool HasChanges { get; private set; }
+        public bool NeedsToTellPlayer => FailedInARow == TellAfter;
+
+        /// <summary>A choice that is not urgent waits this long for another before it is written.</summary>
+        public const double DebounceSeconds = 2.0;
+        double _choiceSince = -1;
 
         PlayerProfile _profile = new PlayerProfile();
         readonly ISaveStore _store;
@@ -107,8 +112,17 @@ namespace Game.Core.Profile
             return true;
         }
 
-        /// <summary>Kept at the next commit point.</summary>
-        public void SelectCosmetic(string slotId, string cosmeticId) => Changed(_profile.SelectCosmetic(slotId, cosmeticId));
+        /// <summary>Written after <see cref="DebounceSeconds"/> of quiet, at the next run end, or at suspend or quit.</summary>
+        public void SelectCosmetic(string slotId, string cosmeticId)
+        {
+            if (Changed(_profile.SelectCosmetic(slotId, cosmeticId)) && _choiceSince < 0) _choiceSince = _clock.SinceStart;
+        }
+
+        /// <summary>Called every frame: writes a waiting choice once it has waited long enough.</summary>
+        public void FlushDue()
+        {
+            if (_choiceSince >= 0 && _clock.SinceStart - _choiceSince >= DebounceSeconds) Commit(CommitReason.Debounce);
+        }
 
         public void MarkMilestone(string id)
         {
@@ -118,7 +132,7 @@ namespace Game.Core.Profile
         /// <summary>Writes if there is something to write. False when changes are not on disk.</summary>
         public bool Commit(CommitReason reason)
         {
-            if (!HasChanges) return true;
+            if (!HasChanges) { _choiceSince = -1; return true; }
             if (!Writable) return false;
             var started = _clock.SinceStart;
             var bytes = _serializer.Encode(_migrator.CurrentVersion, _clock.UtcNow, _profile.Snapshot());
@@ -127,6 +141,7 @@ namespace Game.Core.Profile
             {
                 HasChanges = false;
                 FailedInARow = 0;
+                _choiceSince = -1;
                 _log.Write(LogCategory.Save, LogLevel.Info,
                     $"Profile saved ({reason}) in {(_clock.SinceStart - started) * 1000:0.0} ms");
             }

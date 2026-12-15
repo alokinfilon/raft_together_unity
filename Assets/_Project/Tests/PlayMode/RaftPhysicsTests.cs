@@ -138,7 +138,9 @@ namespace Game.Tests.PlayMode
         public void ExtremeThrustNeverPassesTheCap()
         {
             var definition = Definition();
-            definition.thrustForce = 100000f;
+            var fields = new UnityEditor.SerializedObject(definition);
+            fields.FindProperty("_thrustForce").floatValue = 100000f;
+            fields.ApplyModifiedPropertiesWithoutUndo();
             var raft = Raft(Vector3.zero, definition);
             var fastest = 0f;
             for (var tick = 0; tick < 50; tick++)
@@ -146,10 +148,10 @@ namespace Game.Tests.PlayMode
                 Drive(raft, new RaftIntent(0f, true), 1);
                 fastest = Mathf.Max(fastest, raft.Velocity.magnitude);
             }
-            Assert.That(fastest, Is.InRange(definition.maxSpeed - 0.5f, definition.maxSpeed + 0.05f));
+            Assert.That(fastest, Is.InRange(definition.MaxSpeed - 0.5f, definition.MaxSpeed + 0.05f));
             raft.GetComponent<Rigidbody>().linearVelocity = new Vector3(0f, 0f, 500f);
             Drive(raft, default, 2);
-            Assert.LessOrEqual(raft.Velocity.magnitude, definition.maxSpeed + 0.05f, "an outside push too");
+            Assert.LessOrEqual(raft.Velocity.magnitude, definition.MaxSpeed + 0.05f, "an outside push too");
         }
 
         [Test]

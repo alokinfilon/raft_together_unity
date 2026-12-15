@@ -11,10 +11,10 @@ namespace Game.UI
     {
         public override BackBehaviour Back => BackBehaviour.ConfirmQuit;
 
-        readonly ProfileRepository _profile;
+        readonly IProfileRepository _profile;
         readonly Text _readOnly, _wallet;
 
-        public HomeScreen(UiContext context, ProfileRepository profile) : base(context, "Home")
+        public HomeScreen(UiContext context, IProfileRepository profile) : base(context, "Home")
         {
             _profile = profile;
             Ui.Picture(Root, context.Backdrop);

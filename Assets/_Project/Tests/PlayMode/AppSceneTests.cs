@@ -116,9 +116,9 @@ namespace Game.Tests.PlayMode
                 ("particleMaterial", _app.particleMaterial), ("rippleMaterial", _app.rippleMaterial),
             })
                 Assert.That(reference != null, Is.True, "AppRoot." + name + " is empty");
-            Assert.That(_app.Catalogue.levels, Is.Not.Empty);
-            foreach (var level in _app.Catalogue.levels)
-                Assert.That(level.prefab != null, Is.True, level.id + " has no prefab");
+            Assert.That(_app.Catalogue.Levels, Is.Not.Empty);
+            foreach (var level in _app.Catalogue.Levels)
+                Assert.That(level.Prefab != null, Is.True, level.Id + " has no prefab");
         }
 
         /// <summary>Puts the raft on the finish and waits for the result screen.</summary>
@@ -207,7 +207,7 @@ namespace Game.Tests.PlayMode
             var block = new MaterialPropertyBlock();
             var tube = _app.Host.Current.Motor.GetComponentInChildren<Game.Gameplay.Vehicle.RaftBob>().Tube.GetComponentInChildren<Renderer>();
             tube.GetPropertyBlock(block);
-            var wanted = _app.Catalogue.Cosmetic("tube.sunset").tint;
+            var wanted = _app.Catalogue.Cosmetic("tube.sunset").Tint;
             Assert.That(block.GetColor("_BaseColor").g, Is.EqualTo(wanted.g).Within(0.001f));
             Assert.That(_app.Host.Current.Motor.RiderCount, Is.EqualTo(1 + AppRoot.CrewMates), "the crew is on by default");
         }
@@ -257,6 +257,25 @@ namespace Game.Tests.PlayMode
             Assert.That(closed, Is.True);
         }
 
+        /// <summary>A run made and ended ten times leaves nothing of itself on the long-lived events.</summary>
+        [UnityTest]
+        public IEnumerator TenRetriesLeaveTheAppEventsAsTheyWere()
+        {
+            yield return Open();
+            Press("common.ok");
+            Press("menu.play");
+            Press(First);
+            yield return Playing();
+            var baseline = _app.Events.SubscriberCount;
+            for (var attempt = 0; attempt < 10; attempt++)
+            {
+                _app.Back();
+                Press("pause.retry");
+                yield return Playing();
+            }
+            Assert.That(_app.Events.SubscriberCount, Is.EqualTo(baseline), _app.Events.DescribeSubscribers());
+        }
+
         [UnityTest]
         public IEnumerator EveryEventOfARunIsHeard()
         {
@@ -278,7 +297,7 @@ namespace Game.Tests.PlayMode
             run.Events.HazardHit.Publish(new HazardHit(run.Level.Hazards[0].EntityId, 1, 0));
             run.Events.ActionUsed.Publish(1);
             Assert.That(heard, Is.EqualTo(new[]
-                { run.Level.Pickups[0].Definition.cue, run.Level.Hazards[0].Definition.cue, AudioCues.Go }));
+                { run.Level.Pickups[0].Definition.Cue, run.Level.Hazards[0].Definition.Cue, AudioCues.Go }));
 
             heard.Clear();
             yield return Win();
@@ -316,13 +335,13 @@ namespace Game.Tests.PlayMode
             Assert.That(_app.Settings.Get(SettingKeys.HighFps), Is.True);
             _app.Settings.Set(SettingKeys.AudioMute, false);
 
-            foreach (var level in _app.Catalogue.levels)
+            foreach (var level in _app.Catalogue.Levels)
             {
-                _app.Flow.PlayLevel(level.id);
+                _app.Flow.PlayLevel(level.Id);
                 yield return Playing();
                 _app.Flow.GoHome();
                 yield return null;
-                Assert.That(_app.Flow.State, Is.EqualTo(AppState.Menu), level.id);
+                Assert.That(_app.Flow.State, Is.EqualTo(AppState.Menu), level.Id);
             }
         }
     }

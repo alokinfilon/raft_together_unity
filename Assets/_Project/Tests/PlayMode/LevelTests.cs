@@ -67,7 +67,7 @@ namespace Game.Tests.PlayMode
 
         static LevelDefinition Level(string id) =>
             UnityEditor.AssetDatabase.LoadAssetAtPath<GameCatalogue>("Assets/_Project/Data/Catalogue/Catalogue.asset")
-                .levels.Single(level => level.id == "level." + id.Replace('_', '.'));
+                .Levels.Single(level => level.Id == "level." + id.Replace('_', '.'));
 
         RunScope Open(string id, IIntentSource intent = null, int crew = 0, RaftLook look = default, bool dressed = false)
         {
@@ -123,9 +123,9 @@ namespace Game.Tests.PlayMode
             string Snapshot()
             {
                 var level = Level("greybox_01");
-                var parts = new List<string> { JsonUtility.ToJson(level), JsonUtility.ToJson(level.tuning), JsonUtility.ToJson(level.raft) };
-                parts.AddRange(level.prefab.Hazards.Select(zone => JsonUtility.ToJson(zone.Definition)));
-                parts.AddRange(level.prefab.Pickups.Select(zone => JsonUtility.ToJson(zone.Definition)));
+                var parts = new List<string> { JsonUtility.ToJson(level), JsonUtility.ToJson(level.Tuning), JsonUtility.ToJson(level.Raft) };
+                parts.AddRange(level.Prefab.Hazards.Select(zone => JsonUtility.ToJson(zone.Definition)));
+                parts.AddRange(level.Prefab.Pickups.Select(zone => JsonUtility.ToJson(zone.Definition)));
                 return string.Join("\n", parts);
             }
 
@@ -212,7 +212,7 @@ namespace Game.Tests.PlayMode
         [TestCase("demo_swing", 2, 9, 11, 2, 35)]
         public void EveryLevelArrivedWhole(string id, int checkpoints, int hazards, int pickups, int movers, int waypoints)
         {
-            var prefab = Level(id).prefab;
+            var prefab = Level(id).Prefab;
             Assert.That(prefab.Problems(), Is.Empty);
             Assert.That(
                 new[] { prefab.Checkpoints.Count, prefab.Hazards.Count, prefab.Pickups.Count, prefab.Movers.Count, prefab.Waypoints.Count },
@@ -226,7 +226,7 @@ namespace Game.Tests.PlayMode
         [TestCase("demo_swing")]
         public void TheRiverHasItsSurroundings(string id)
         {
-            var prefab = Level(id).prefab;
+            var prefab = Level(id).Prefab;
             var pieces = prefab.GetComponentsInChildren<SceneryPiece>(true);
             Assert.That(pieces.Count(piece => piece.Solid != null), Is.GreaterThan(5), "land and buildings");
             Assert.That(pieces.Sum(piece => piece.Places.Count), Is.GreaterThan(100), "trees and plants");
@@ -278,7 +278,7 @@ namespace Game.Tests.PlayMode
         {
             Open("greybox_01");
             Play();
-            var hazard = _run.Level.Hazards.First(one => !one.Definition.blasts && one.Definition.energyDelta < 0f);
+            var hazard = _run.Level.Hazards.First(one => !one.Definition.Blasts && one.Definition.EnergyDelta < 0f);
             PutOn(hazard);
             Tick(3);
             Assert.That(_run.Referee.HitCount, Is.EqualTo(1));
@@ -387,6 +387,72 @@ namespace Game.Tests.PlayMode
 
         /// <summary>Ids come from the order of building, never from time or chance, so two runs of
         /// a level number their zones alike.</summary>
+        /// <summary>A run is built whole, once; its token ends with it.</summary>
+        [Test]
+        public void ARunIsAssembledOnceAndItsTokenEndsWithIt()
+        {
+            var run = Open("greybox_01");
+            Assert.That(run.IsAssembled, Is.True);
+            Assert.Throws<System.InvalidOperationException>(() =>
+                run.Assemble(run.Ticker, run.Intent, run.Motor, run.Level, run.Energy, run.Referee));
+            Assert.That(run.Token.IsCancellationRequested, Is.False);
+            run.Leave();
+            Assert.That(run.Phase, Is.EqualTo(RunPhase.Leaving));
+            Assert.That(run.Token.IsCancellationRequested, Is.False, "leaving is not the end of the scope");
+            run.Dispose();
+            Assert.That(run.Token.IsCancellationRequested, Is.True);
+            Assert.DoesNotThrow(() => run.Dispose());
+        }
+
+        /// <summary>Ten runs made and disposed leave the scene as it was and nothing listening.</summary>
+        [UnityTest]
+        public IEnumerator TenRunsDisposedLeaveNothingBehind()
+        {
+            int Live() => Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length;
+
+            Open("greybox_02");
+            Tick(5);
+            Close();
+            yield return null;
+            var baseline = Live();
+            for (var attempt = 0; attempt < 10; attempt++)
+            {
+                var run = Open("greybox_02");
+                Tick(5);
+                var token = run.Token;
+                Close();
+                Assert.That(token.IsCancellationRequested, Is.True);
+                Assert.That(run.Events.SubscriberCount, Is.Zero);
+                yield return null;
+            }
+            Assert.That(Live(), Is.EqualTo(baseline));
+        }
+
+        /// <summary>The analytics list is made from the run's facts: start, checkpoint, finish.</summary>
+        [Test]
+        public void TheAnalyticsListIsMadeFromTheFactsOfARun()
+        {
+            var tracked = new List<Game.Core.Ports.AnalyticsEvent>();
+            var run = Open("greybox_01");
+            new Game.Boot.Root.RunAnalyticsMapper(new Recorder(tracked)).Bind(run, "level.greybox.01");
+            Play();
+            Assert.That(tracked.Select(one => one.Kind), Does.Contain(Game.Core.Ports.AnalyticsKind.RunStarted));
+            PutOn(run.Level.Checkpoints[1]);
+            Tick(3);
+            Assert.That(tracked.Any(one => one.Kind == Game.Core.Ports.AnalyticsKind.CheckpointReached && one.Value == 1));
+            PutOn(run.Level.Finish);
+            Tick(3);
+            var finished = tracked.Single(one => one.Kind == Game.Core.Ports.AnalyticsKind.RunFinished);
+            Assert.That(finished.ContentId, Is.EqualTo("level.greybox.01"));
+        }
+
+        sealed class Recorder : Game.Core.Ports.IAnalytics
+        {
+            readonly List<Game.Core.Ports.AnalyticsEvent> _into;
+            public Recorder(List<Game.Core.Ports.AnalyticsEvent> into) { _into = into; }
+            public void Track(Game.Core.Ports.AnalyticsEvent analyticsEvent) => _into.Add(analyticsEvent);
+        }
+
         [Test]
         public void EntityIdsAreTheSameInEveryBuildOfALevel()
         {
@@ -498,7 +564,7 @@ namespace Game.Tests.PlayMode
         public void ARunThatIsNotWholeCannotBegin()
         {
             var events = new RunEvents(new Quiet());
-            var scope = new RunScope(events, new RunStateMachine(events, new Quiet()), new Quiet());
+            var scope = new RunScope(new RunId(new byte[16]), events, new RunStateMachine(events, new Quiet()), new Quiet());
             try
             {
                 Assert.Throws<System.InvalidOperationException>(() => scope.Begin());

@@ -12,11 +12,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e2e064e4b97e7114fad55306865a2959, type: 3}
   m_Name: RaftBasic
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Vehicle.RaftDefinition
-  id: raft.basic.01
-  prefab: {fileID: 2737420015949895901, guid: a863d5636097af245a49dd9b8d9d0d73, type: 3}
-  mass: 10
-  thrustForce: 144
-  drag: 18
-  coastDrag: 3
-  maxSpeed: 12
-  crewShare: 0.2
+  _id: raft.basic.01
+  _prefab: {fileID: 2737420015949895901, guid: a863d5636097af245a49dd9b8d9d0d73, type: 3}
+  _mass: 10
+  _thrustForce: 144
+  _drag: 18
+  _coastDrag: 3
+  _maxSpeed: 12
+  _crewShare: 0.2

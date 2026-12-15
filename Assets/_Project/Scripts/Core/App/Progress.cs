@@ -17,9 +17,9 @@ namespace Game.Core.App
     public sealed class LevelOrder
     {
         readonly IReadOnlyList<LevelEntry> _levels;
-        readonly ProfileRepository _profile;
+        readonly IProfileRepository _profile;
 
-        public LevelOrder(IReadOnlyList<LevelEntry> levels, ProfileRepository profile)
+        public LevelOrder(IReadOnlyList<LevelEntry> levels, IProfileRepository profile)
         {
             _levels = levels;
             _profile = profile;
@@ -52,11 +52,11 @@ namespace Game.Core.App
     /// <summary>Which message is due when the menu first appears. Said once a session.</summary>
     public sealed class ProfileNotices
     {
-        readonly ProfileRepository _profile;
+        readonly IProfileRepository _profile;
         readonly ScreenPrompts _prompts;
         bool _given;
 
-        public ProfileNotices(ProfileRepository profile, ScreenPrompts prompts)
+        public ProfileNotices(IProfileRepository profile, ScreenPrompts prompts)
         {
             _profile = profile;
             _prompts = prompts;
@@ -82,10 +82,10 @@ namespace Game.Core.App
     /// <summary>Erasing progress takes two yes answers. A save from a newer version is never erased.</summary>
     public sealed class ResetProgressFlow
     {
-        readonly ProfileRepository _profile;
+        readonly IProfileRepository _profile;
         readonly ScreenPrompts _prompts;
 
-        public ResetProgressFlow(ProfileRepository profile, ScreenPrompts prompts)
+        public ResetProgressFlow(IProfileRepository profile, ScreenPrompts prompts)
         {
             _profile = profile;
             _prompts = prompts;

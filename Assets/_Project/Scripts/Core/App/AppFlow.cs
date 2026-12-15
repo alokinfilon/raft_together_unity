@@ -42,10 +42,10 @@ namespace Game.Core.App
         /// <summary>Shows a finished run.</summary>
         public Action<RunResult> PresentResult;
         /// <summary>Where results are kept.</summary>
-        public ProfileRepository Profile;
+        public IProfileRepository Profile;
 
         readonly IRunHost _host;
-        readonly PauseService _pause;
+        readonly IPauseService _pause;
         readonly AppEvents _events;
         /// <summary>The level after a given one; empty after the last.</summary>
         readonly Func<string, string> _following;
@@ -54,7 +54,7 @@ namespace Game.Core.App
         RunId _applied;
         PauseHold _loading;
 
-        public AppFlow(IRunHost host, PauseService pause, AppEvents events, Func<string, string> following, ILog log)
+        public AppFlow(IRunHost host, IPauseService pause, AppEvents events, Func<string, string> following, ILog log)
         {
             _host = host;
             _pause = pause;

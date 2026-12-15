@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ec926eecbb933c0478118b2a7a95d6a7, type: 3}
   m_Name: hazard_river_roller
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Content.HazardDefinition
-  id: hazard.river.roller
-  outOfBounds: 0
-  blasts: 1
-  energyDelta: 0
-  cue: hazard.block
+  _id: hazard.river.roller
+  _outOfBounds: 0
+  _blasts: 1
+  _energyDelta: 0
+  _cue: hazard.block
