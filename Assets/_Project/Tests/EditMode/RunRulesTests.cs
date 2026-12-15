@@ -109,11 +109,7 @@ namespace Game.Tests.EditMode
         [Test]
         public void EnergyNeverGoesBelowZeroAndThrustIsRefused()
         {
-            var rules = Rules();
-            rules.EnergyStart = 1;
-            rules.MinEnergyToThrust = 1;
-            rules.ThrustDrainPerSecond = 600;
-            rules.RegenDelaySeconds = 1;
+            var rules = Rules() with { EnergyStart = 1, MinEnergyToThrust = 1, ThrustDrainPerSecond = 600, RegenDelaySeconds = 1 };
             var play = Started(rules);
             var raw = new RaftIntent(0, true);
             play.Step(1, raw);
@@ -129,8 +125,7 @@ namespace Game.Tests.EditMode
         [Test]
         public void AfterEmptyThrustWaitsForTheMinimum()
         {
-            var rules = Rules();
-            rules.MinEnergyToThrust = 10;
+            var rules = Rules() with { MinEnergyToThrust = 10 };
             var energy = new EnergyModel(rules);
             energy.Set(5);
             Assert.IsTrue(energy.CanThrust, "above zero and never ran out");
@@ -146,11 +141,7 @@ namespace Game.Tests.EditMode
         [Test]
         public void RefillWaitsThenClampsWithOneEventPerVisibleChange()
         {
-            var rules = Rules();
-            rules.EnergyStart = 99;
-            rules.PassiveRegenPerSecond = 30;
-            rules.RegenDelaySeconds = 0.5;
-            rules.ThrustDrainPerSecond = 60;
+            var rules = Rules() with { EnergyStart = 99, PassiveRegenPerSecond = 30, RegenDelaySeconds = 0.5, ThrustDrainPerSecond = 60 };
             var play = Started(rules);
             play.Step(1, new RaftIntent(0, true));
             Assert.AreEqual(1, play.EnergyEvents.Count, "one drop shown");
@@ -166,9 +157,7 @@ namespace Game.Tests.EditMode
         [Test]
         public void AFinishAndALosingHitInOneTickFollowTheRule([Values(true, false)] bool winFirst)
         {
-            var rules = Rules();
-            rules.AttemptLimit = 1;
-            rules.WinBeatsFail = winFirst;
+            var rules = Rules() with { AttemptLimit = 1, WinBeatsFail = winFirst };
             var play = Started(rules);
             play.Send(ContactKind.Finish, 2);
             play.Send(ContactKind.Hazard, 3);
@@ -224,8 +213,7 @@ namespace Game.Tests.EditMode
         [Test]
         public void TheThirdHitOfThreeLosesAndZeroMeansUnlimited([Values(3, 0)] int limit)
         {
-            var rules = Rules();
-            rules.AttemptLimit = limit;
+            var rules = Rules() with { AttemptLimit = limit };
             var play = Started(rules);
             for (var number = 0; number < 3; number++)
             {
@@ -243,8 +231,7 @@ namespace Game.Tests.EditMode
         [Test]
         public void HitsWhileRecoveringAndTwiceInATickCountOnce()
         {
-            var rules = Rules();
-            rules.PassiveRegenPerSecond = 0;
+            var rules = Rules() with { PassiveRegenPerSecond = 0 };
             var play = Started(rules);
             play.Send(ContactKind.Hazard, 1, -10);
             play.Send(ContactKind.Hazard, 2, -10);
@@ -302,9 +289,7 @@ namespace Game.Tests.EditMode
         [Test]
         public void APickupIsGivenOnce()
         {
-            var rules = Rules();
-            rules.EnergyStart = 50;
-            rules.PassiveRegenPerSecond = 0;
+            var rules = Rules() with { EnergyStart = 50, PassiveRegenPerSecond = 0 };
             var play = Started(rules);
             play.Send(ContactKind.Pickup, 4, 25);
             play.Send(ContactKind.Pickup, 4, 25);
@@ -338,11 +323,7 @@ namespace Game.Tests.EditMode
         [Test]
         public void EmptyEnergyCanEndTheRunIfTheRulesSaySo()
         {
-            var rules = Rules();
-            rules.EmptyEnergyEndsRun = true;
-            rules.EnergyStart = 1;
-            rules.MinEnergyToThrust = 0;
-            rules.ThrustDrainPerSecond = 600;
+            var rules = Rules() with { EmptyEnergyEndsRun = true, EnergyStart = 1, MinEnergyToThrust = 0, ThrustDrainPerSecond = 600 };
             var play = Started(rules);
             play.Step(1, new RaftIntent(0, true));
             Assert.AreEqual(RunPhase.Lost, play.Phase);

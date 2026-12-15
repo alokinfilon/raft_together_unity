@@ -20,6 +20,48 @@ namespace Game.Tests.EditMode
         [Test]
         public void TheContentIsSound() => Assert.That(ContentChecks.All(), Is.Empty);
 
+        /// <summary>A collider that moves without a body is rebuilt by the physics engine at every
+        /// move, and its contacts are late; every mover has a kinematic body, and the hazard
+        /// colliders under it belong to that body.</summary>
+        [Test]
+        public void EveryMovingHazardIsOnAKinematicBody()
+        {
+            var checkedMovers = 0;
+            foreach (var guid in AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/_Project/Prefabs/Levels" }))
+            {
+                var root = AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(guid));
+                foreach (var mover in root.GetComponentsInChildren<RunMover>(true))
+                {
+                    checkedMovers++;
+                    var body = mover.Moving.GetComponent<Rigidbody>();
+                    Assert.That(body, Is.Not.Null, root.name + "/" + mover.name + " has no body");
+                    Assert.That(body.isKinematic, Is.True, mover.name + " body is not kinematic");
+                    Assert.That(body.useGravity, Is.False, mover.name + " body has gravity");
+                    foreach (var collider in mover.Moving.GetComponentsInChildren<Collider>(true))
+                        Assert.That(collider.GetComponentInParent<Rigidbody>(true), Is.SameAs(body),
+                            root.name + "/" + collider.name + " is on another body");
+                }
+            }
+            Assert.That(checkedMovers, Is.GreaterThan(0));
+        }
+
+        /// <summary>On Android the profile travels with the account's backup and the consent answer
+        /// does not: a new phone asks again.</summary>
+        [Test]
+        public void TheBackupKeepsTheProfileAndLeavesConsentOut()
+        {
+            const string folder = "Assets/Plugins/Android/RaftBackup.androidlib/";
+            var manifest = File.ReadAllText(folder + "AndroidManifest.xml");
+            Assert.That(manifest, Does.Contain("android:allowBackup=\"true\""));
+            foreach (var rules in new[] { "res/xml/raft_backup_rules.xml", "res/xml/raft_data_extraction_rules.xml" })
+            {
+                var text = File.ReadAllText(folder + rules);
+                Assert.That(text, Does.Contain("profile.sav"), rules);
+                Assert.That(text, Does.Not.Contain("consent"), rules);
+                Assert.That(text, Does.Not.Contain("quarantine"), rules);
+            }
+        }
+
         [Test]
         public void ABrokenLevelIsNamed()
         {
@@ -27,9 +69,9 @@ namespace Game.Tests.EditMode
             var level = Object.Instantiate(catalogue.levels[0].prefab);
             try
             {
-                level.checkpoints[1].index = 7;
-                level.hazards[0].transform.position = level.start.position;
-                level.pickups.RemoveAt(0);
+                Serialized.Set(level.Checkpoints[1], "_index", 7);
+                level.Hazards[0].transform.position = level.StartPoint.position;
+                Serialized.SetList(level, "_pickups", System.Linq.Enumerable.ToList(System.Linq.Enumerable.Skip(level.Pickups, 1)));
                 var found = ContentChecks.Root(level, 12f, 0.02f);
                 Assert.That(found, Does.Contain("checkpoint 1 is numbered 7"));
                 Assert.That(found, Has.Some.Contains("covers the start"));

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+  <include domain="file" path="profile.sav" />
+  <include domain="file" path="profile.bak" />
+  <include domain="file" path="settings.json" />
+  <include domain="external" path="profile.sav" />
+  <include domain="external" path="profile.bak" />
+  <include domain="external" path="settings.json" />
+</full-backup-content>

@@ -281,6 +281,7 @@ namespace Game.Editor.Build
             var nodes = new Dictionary<JObject, GameObject>();
             var root = Build(data, null, false, nodes);
             foreach (var pair in nodes) Wire(pair.Key, pair.Value);
+            MoverBodies.Ensure(root);
             PrefabUtility.SaveAsPrefabAsset(root, ContentPaths.LevelPrefab(file));
             UnityEngine.Object.DestroyImmediate(root);
         }
@@ -333,27 +334,27 @@ namespace Game.Editor.Build
             var many = data["multi"] as JObject;
             if (many == null && data["range"] == null) return;
             var piece = on.AddComponent<SceneryPiece>();
-            piece.range = data["range"] != null ? (float)data["range"] : 0f;
+            var range = data["range"] != null ? (float)data["range"] : 0f;
             if (many == null)
             {
-                piece.solid = on.GetComponent<Renderer>();
+                piece.Define(range, on.GetComponent<Renderer>(), null, null, null);
                 return;
             }
             var id = (string)many["mesh"];
-            piece.mesh = MeshById[id];
-            piece.material = MaterialsByMesh[id][0];
+            var places = new Matrix4x4[0];
             var t = many["t"].Select(x => (float)x).ToArray();
-            piece.places = new Matrix4x4[t.Length / 12];
-            for (var i = 0; i < piece.places.Length; i++)
+            places = new Matrix4x4[t.Length / 12];
+            for (var i = 0; i < places.Length; i++)
             {
                 var k = i * 12;
                 // mirrored in Z on both sides, as Place does
-                piece.places[i] = new Matrix4x4(
+                places[i] = new Matrix4x4(
                     new Vector4(t[k], t[k + 1], -t[k + 2], 0f),
                     new Vector4(t[k + 3], t[k + 4], -t[k + 5], 0f),
                     new Vector4(-t[k + 6], -t[k + 7], t[k + 8], 0f),
                     new Vector4(t[k + 9], t[k + 10], -t[k + 11], 1f));
             }
+            piece.Define(range, null, MeshById[id], MaterialsByMesh[id][0], places);
         }
 
         static void Place(Transform to, float[] t)
@@ -447,56 +448,56 @@ namespace Game.Editor.Build
             {
                 case "level_root":
                     var level = on.GetComponent<LevelRoot>();
-                    level.start = At<Transform>(on.transform, props["start"]);
-                    level.finish = At<FinishZone>(on.transform, props["finish"]);
-                    level.checkpoints = All<CheckpointMarker>("checkpoints");
-                    level.hazards = All<HazardZone>("hazards");
-                    level.pickups = All<PickupZone>("pickups");
-                    level.spawners = All<Spawner>("spawners");
-                    level.movers = All<RunMover>("movers");
-                    level.waypoints = All<Transform>("waypoints");
+                    Serialized.Set(level, "_start", At<Transform>(on.transform, props["start"]));
+                    Serialized.Set(level, "_finish", At<FinishZone>(on.transform, props["finish"]));
+                    Serialized.SetList(level, "_checkpoints", All<CheckpointMarker>("checkpoints"));
+                    Serialized.SetList(level, "_hazards", All<HazardZone>("hazards"));
+                    Serialized.SetList(level, "_pickups", All<PickupZone>("pickups"));
+                    Serialized.SetList(level, "_spawners", All<Spawner>("spawners"));
+                    Serialized.SetList(level, "_movers", All<RunMover>("movers"));
+                    Serialized.SetList(level, "_waypoints", All<Transform>("waypoints"));
                     var b = props["play_bounds"].Select(x => (float)x).ToArray();
                     var size = new Vector3(b[3], b[4], b[5]);
-                    level.playBounds = new Bounds(new Vector3(b[0] + b[3] / 2f, b[1] + b[4] / 2f, -(b[2] + b[5] / 2f)), size);
+                    Serialized.Set(level, "_playBounds", new Bounds(new Vector3(b[0] + b[3] / 2f, b[1] + b[4] / 2f, -(b[2] + b[5] / 2f)), size));
                     break;
                 case "hazard_component":
-                    on.GetComponent<HazardZone>().definition = Hazard((JObject)props["definition"]);
+                    Serialized.Set(on.GetComponent<HazardZone>(), "_definition", Hazard((JObject)props["definition"]));
                     break;
                 case "pickup_component":
-                    on.GetComponent<PickupZone>().definition = Pickup((JObject)props["definition"]);
+                    Serialized.Set(on.GetComponent<PickupZone>(), "_definition", Pickup((JObject)props["definition"]));
                     break;
                 case "checkpoint_marker":
-                    on.GetComponent<CheckpointMarker>().index = (int)props["index"];
+                    Serialized.Set(on.GetComponent<CheckpointMarker>(), "_index", (int)props["index"]);
                     break;
                 case "swing_mover_component":
                     var swing = on.GetComponent<SwingMover>();
                     Period(swing, props);
-                    swing.swings = At<Transform>(on.transform, props["swings"]);
-                    swing.amplitude = (float)props["amplitude"];
-                    swing.reach = (float)props["reach"];
+                    Serialized.Set(swing, "_swings", At<Transform>(on.transform, props["swings"]));
+                    Serialized.Set(swing, "_amplitude", (float)props["amplitude"]);
+                    Serialized.Set(swing, "_reach", (float)props["reach"]);
                     break;
                 case "turn_mover_component":
                     var turn = on.GetComponent<TurnMover>();
                     Period(turn, props);
-                    turn.turns = At<Transform>(on.transform, props["turns"]);
-                    turn.reach = (float)props["reach"];
+                    Serialized.Set(turn, "_turns", At<Transform>(on.transform, props["turns"]));
+                    Serialized.Set(turn, "_reach", (float)props["reach"]);
                     break;
                 case "linear_mover_component":
                     var line = on.GetComponent<LinearMover>();
                     Period(line, props);
                     var travel = props["travel"];
-                    line.travel = new Vector3((float)travel[0], (float)travel[1], -(float)travel[2]);
+                    Serialized.Set(line, "_travel", new Vector3((float)travel[0], (float)travel[1], -(float)travel[2]));
                     break;
                 case "spinner":
-                    on.GetComponent<Spinner>().speed = (float)props["speed"];
+                    Serialized.Set(on.GetComponent<Spinner>(), "_speed", (float)props["speed"]);
                     break;
             }
         }
 
         static void Period(RunMover mover, JObject props)
         {
-            mover.periodSeconds = (float)props["period_seconds"];
-            mover.phase = (float)props["phase"];
+            Serialized.Set(mover, "_periodSeconds", (float)props["period_seconds"]);
+            Serialized.Set(mover, "_phase", (float)props["phase"]);
         }
 
         static HazardDefinition Hazard(JObject data)

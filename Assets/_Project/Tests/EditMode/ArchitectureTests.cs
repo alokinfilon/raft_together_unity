@@ -103,7 +103,7 @@ namespace Game.Tests.EditMode
         public void EveryNamespaceIsItsFolder()
         {
             var wrong = new List<string>();
-            foreach (var path in Runtime())
+            foreach (var path in Runtime().Where(one => !one.EndsWith("Core/IsExternalInit.cs")))
             {
                 var match = Regex.Match(Code(path), @"^\s*namespace\s+([\w.]+)", RegexOptions.Multiline);
                 var folder = Slashed(Path.GetDirectoryName(path)).Substring(Scripts.Length).Trim('/');
@@ -111,6 +111,21 @@ namespace Game.Tests.EditMode
                 if (!match.Success) wrong.Add(path + " has no namespace");
                 else if (match.Groups[1].Value != expected) wrong.Add($"{path}: {match.Groups[1].Value}, folder says {expected}");
             }
+            Assert.That(wrong, Is.Empty);
+        }
+
+        /// <summary>A scene component keeps its fields private; what others may read is a property.
+        /// Callbacks (delegates) are wiring, not serialized data.</summary>
+        [Test]
+        public void GameplayComponentsKeepTheirFieldsPrivate()
+        {
+            var wrong = typeof(Game.Gameplay.Run.RunTicker).Assembly.GetTypes()
+                .Where(type => typeof(MonoBehaviour).IsAssignableFrom(type))
+                .SelectMany(type => type.GetFields(System.Reflection.BindingFlags.Public
+                        | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.DeclaredOnly)
+                    .Where(field => !typeof(System.Delegate).IsAssignableFrom(field.FieldType))
+                    .Select(field => type.Name + "." + field.Name))
+                .ToList();
             Assert.That(wrong, Is.Empty);
         }
 

@@ -1,5 +1,7 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Serialization;
 
 namespace Game.Gameplay.Level
 {
@@ -9,33 +11,49 @@ namespace Game.Gameplay.Level
     {
         const int Batch = 500;
 
+        [SerializeField, FormerlySerializedAs("range")] float _range;
+        [SerializeField, FormerlySerializedAs("solid")] Renderer _solid;
+        [SerializeField, FormerlySerializedAs("mesh")] Mesh _mesh;
+        [SerializeField, FormerlySerializedAs("material")] Material _material;
+        [SerializeField, FormerlySerializedAs("places")] Matrix4x4[] _places = new Matrix4x4[0];
+
         /// <summary>Metres from the camera; 0 draws it at any distance.</summary>
-        public float range;
+        public float Range => _range;
         /// <summary>Set for a mesh of its own.</summary>
-        public Renderer solid;
+        public Renderer Solid => _solid;
         /// <summary>Set, with the places, for a model drawn many times.</summary>
-        public Mesh mesh;
-        public Material material;
-        public Matrix4x4[] places = new Matrix4x4[0];
+        public Mesh Mesh => _mesh;
+        public Material Material => _material;
+        public IReadOnlyList<Matrix4x4> Places => _places;
+
+        /// <summary>For the importer: a mesh of its own, or a model drawn at many places.</summary>
+        public void Define(float range, Renderer solid, Mesh mesh, Material material, Matrix4x4[] places)
+        {
+            _range = range;
+            _solid = solid;
+            _mesh = mesh;
+            _material = material;
+            _places = places ?? new Matrix4x4[0];
+        }
 
         Matrix4x4[] _world;
         RenderParams _params;
 
         public bool Near(Vector3 eye) =>
-            range <= 0f || (eye - transform.position).sqrMagnitude < range * range;
+            _range <= 0f || (eye - transform.position).sqrMagnitude < _range * _range;
 
         void Start()
         {
-            if (mesh == null || places.Length == 0) return;
-            _world = new Matrix4x4[places.Length];
+            if (_mesh == null || _places.Length == 0) return;
+            _world = new Matrix4x4[_places.Length];
             var bounds = new Bounds(transform.position, Vector3.zero);
-            for (var index = 0; index < places.Length; index++)
+            for (var index = 0; index < _places.Length; index++)
             {
-                _world[index] = transform.localToWorldMatrix * places[index];
+                _world[index] = transform.localToWorldMatrix * _places[index];
                 bounds.Encapsulate((Vector3)_world[index].GetColumn(3));
             }
             bounds.Expand(20f); // the models stand around their places
-            _params = new RenderParams(material)
+            _params = new RenderParams(_material)
             {
                 worldBounds = bounds,
                 shadowCastingMode = ShadowCastingMode.Off,
@@ -51,10 +69,10 @@ namespace Game.Gameplay.Level
             var eye = Camera.main;
             if (eye == null) return;
             var near = Near(eye.transform.position);
-            if (solid != null) solid.enabled = near;
+            if (_solid != null) _solid.enabled = near;
             if (!near || _world == null) return;
             for (var from = 0; from < _world.Length; from += Batch)
-                Graphics.RenderMeshInstanced(_params, mesh, 0, _world, Mathf.Min(Batch, _world.Length - from), from);
+                Graphics.RenderMeshInstanced(_params, _mesh, 0, _world, Mathf.Min(Batch, _world.Length - from), from);
         }
     }
 }

@@ -26,7 +26,7 @@ namespace Game.Gameplay.Vehicle
         /// <summary>Whether thrust was applied this tick. Effects read this, not the touch.</summary>
         public bool GrantedThrust { get; private set; }
         /// <summary>How much of the first rider's push each other rider gives. 1 unless the run says less.</summary>
-        public float CrewShare = 1f;
+        public float CrewShare { get; set; } = 1f;
         /// <summary>How fast the raft is turning after a hit, radians a second, and how far it has
         /// turned. The body never turns: the tube is drawn turned and riders are carried round.</summary>
         public float Spin { get; private set; }

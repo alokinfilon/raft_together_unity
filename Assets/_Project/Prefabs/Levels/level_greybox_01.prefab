@@ -288,7 +288,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
 --- !u!1 &11426737563373317
 GameObject:
   m_ObjectHideFlags: 0
@@ -4101,7 +4101,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &54911522904768891
 GameObject:
   m_ObjectHideFlags: 0
@@ -4285,6 +4285,7 @@ GameObject:
   - component: {fileID: 7471204313534276196}
   - component: {fileID: 3898531172087851312}
   - component: {fileID: 378377320851658341}
+  - component: {fileID: 835665088825652631}
   m_Layer: 0
   m_Name: Visual
   m_TagString: Untagged
@@ -4381,6 +4382,33 @@ MonoBehaviour:
   mesh: {fileID: 0}
   material: {fileID: 0}
   places: []
+--- !u!54 &835665088825652631
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 77335425145958773}
+  serializedVersion: 5
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 0
+  m_IsKinematic: 1
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 0
 --- !u!1 &79770013811748007
 GameObject:
   m_ObjectHideFlags: 0
@@ -4511,7 +4539,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
 --- !u!1 &97906416060076397
 GameObject:
   m_ObjectHideFlags: 0
@@ -5148,7 +5176,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
 --- !u!1 &137977928558101707
 GameObject:
   m_ObjectHideFlags: 0
@@ -5966,7 +5994,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
 --- !u!1 &193598685414470035
 GameObject:
   m_ObjectHideFlags: 0
@@ -7084,7 +7112,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &256953958834156487
 GameObject:
   m_ObjectHideFlags: 0
@@ -7346,7 +7374,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
 --- !u!1 &268366809719224253
 GameObject:
   m_ObjectHideFlags: 0
@@ -7628,7 +7656,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &281526197798328967
 GameObject:
   m_ObjectHideFlags: 0
@@ -8561,7 +8589,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
 --- !u!1 &327068284253909079
 GameObject:
   m_ObjectHideFlags: 0
@@ -9323,7 +9351,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &378657849500785121
 GameObject:
   m_ObjectHideFlags: 0
@@ -10473,7 +10501,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &455389134360648710
 GameObject:
   m_ObjectHideFlags: 0
@@ -10519,7 +10547,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &457210682610310914
 GameObject:
   m_ObjectHideFlags: 0
@@ -10801,7 +10829,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &476124096645256990
 GameObject:
   m_ObjectHideFlags: 0
@@ -11099,7 +11127,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &482640989852892042
 GameObject:
   m_ObjectHideFlags: 0
@@ -11172,6 +11200,7 @@ GameObject:
   m_Component:
   - component: {fileID: 8099133796438211447}
   - component: {fileID: 1885717720507482036}
+  - component: {fileID: 5318635988249177620}
   m_Layer: 0
   m_Name: Spinner11
   m_TagString: Untagged
@@ -11207,10 +11236,37 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 406c3216ff14a9f479787d4d6e061467, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.TurnMover
-  periodSeconds: 8
-  phase: 0.07
-  reach: 2.4
-  turns: {fileID: 0}
+  _periodSeconds: 8
+  _phase: 0.07
+  _reach: 2.4
+  _turns: {fileID: 0}
+--- !u!54 &5318635988249177620
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 497684563103177484}
+  serializedVersion: 5
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 0
+  m_IsKinematic: 1
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 0
 --- !u!1 &498195167227601845
 GameObject:
   m_ObjectHideFlags: 0
@@ -11729,6 +11785,7 @@ GameObject:
   - component: {fileID: 8606748534811602332}
   - component: {fileID: 7444384157598712214}
   - component: {fileID: 8699452380246214815}
+  - component: {fileID: 3994599863107030185}
   m_Layer: 0
   m_Name: Visual
   m_TagString: Untagged
@@ -11825,6 +11882,33 @@ MonoBehaviour:
   mesh: {fileID: 0}
   material: {fileID: 0}
   places: []
+--- !u!54 &3994599863107030185
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 540106869733655049}
+  serializedVersion: 5
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 0
+  m_IsKinematic: 1
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 0
 --- !u!1 &542561038506864008
 GameObject:
   m_ObjectHideFlags: 0
@@ -13228,7 +13312,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &644726271689461652
 GameObject:
   m_ObjectHideFlags: 0
@@ -14205,6 +14289,7 @@ GameObject:
   m_Component:
   - component: {fileID: 3105555912854428493}
   - component: {fileID: 965105996949442910}
+  - component: {fileID: 2310968400683330765}
   m_Layer: 0
   m_Name: Spinner1
   m_TagString: Untagged
@@ -14240,10 +14325,37 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 406c3216ff14a9f479787d4d6e061467, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.TurnMover
-  periodSeconds: 8
-  phase: 0.37
-  reach: 2.4
-  turns: {fileID: 0}
+  _periodSeconds: 8
+  _phase: 0.37
+  _reach: 2.4
+  _turns: {fileID: 0}
+--- !u!54 &2310968400683330765
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 761675868257539084}
+  serializedVersion: 5
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 0
+  m_IsKinematic: 1
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 0
 --- !u!1 &766827534308483409
 GameObject:
   m_ObjectHideFlags: 0
@@ -14431,7 +14543,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
 --- !u!1 &775016948221520143
 GameObject:
   m_ObjectHideFlags: 0
@@ -15194,7 +15306,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
 --- !u!1 &841452688198529435
 GameObject:
   m_ObjectHideFlags: 0
@@ -15864,7 +15976,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
 --- !u!1 &854314188716519764
 GameObject:
   m_ObjectHideFlags: 0
@@ -16100,7 +16212,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &879297882035119714
 GameObject:
   m_ObjectHideFlags: 0
@@ -17037,7 +17149,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &993077243789105159
 GameObject:
   m_ObjectHideFlags: 0
@@ -17149,7 +17261,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &1005269580221062413
 GameObject:
   m_ObjectHideFlags: 0
@@ -17575,7 +17687,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &1071164118367889260
 GameObject:
   m_ObjectHideFlags: 0
@@ -22470,7 +22582,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
 --- !u!1 &1168337788390559184
 GameObject:
   m_ObjectHideFlags: 0
@@ -22680,7 +22792,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
 --- !u!1 &1187570937107940819
 GameObject:
   m_ObjectHideFlags: 0
@@ -23169,7 +23281,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &1199267022772722925
 GameObject:
   m_ObjectHideFlags: 0
@@ -23770,7 +23882,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 270fa64af4de4774a966f79a4b5135fd, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.CheckpointMarker
-  index: 2
+  _index: 2
 --- !u!1 &1266560772096904741
 GameObject:
   m_ObjectHideFlags: 0
@@ -29407,7 +29519,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
 --- !u!1 &1414287903511657806
 GameObject:
   m_ObjectHideFlags: 0
@@ -29638,7 +29750,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
 --- !u!1 &1432119061538227886
 GameObject:
   m_ObjectHideFlags: 0
@@ -30691,7 +30803,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &1479513725823245953
 GameObject:
   m_ObjectHideFlags: 0
@@ -31200,7 +31312,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
 --- !u!1 &1503246080811369881
 GameObject:
   m_ObjectHideFlags: 0
@@ -31249,7 +31361,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
 --- !u!1 &1507749181192181216
 GameObject:
   m_ObjectHideFlags: 0
@@ -33491,7 +33603,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &1612284679187543520
 GameObject:
   m_ObjectHideFlags: 0
@@ -33537,7 +33649,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &1618944921354770879
 GameObject:
   m_ObjectHideFlags: 0
@@ -34947,7 +35059,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &1716789486938182974
 GameObject:
   m_ObjectHideFlags: 0
@@ -35282,7 +35394,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
 --- !u!1 &1752024937456138164
 GameObject:
   m_ObjectHideFlags: 0
@@ -36853,11 +36965,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 487a2039c75d18a4fa597b1a3629c1c5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.SwingMover
-  periodSeconds: 7.5
-  phase: 0.34
-  swings: {fileID: 1379258628760306708}
-  amplitude: 80
-  reach: 7.756
+  _periodSeconds: 7.5
+  _phase: 0.34
+  _swings: {fileID: 1379258628760306708}
+  _amplitude: 80
+  _reach: 7.756
 --- !u!1 &1878998456958640714
 GameObject:
   m_ObjectHideFlags: 0
@@ -37803,7 +37915,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &1930014467534843337
 GameObject:
   m_ObjectHideFlags: 0
@@ -38741,7 +38853,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &1968135355094556506
 GameObject:
   m_ObjectHideFlags: 0
@@ -39013,7 +39125,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &1991873984073369638
 GameObject:
   m_ObjectHideFlags: 0
@@ -39692,7 +39804,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
 --- !u!1 &2019898018839722864
 GameObject:
   m_ObjectHideFlags: 0
@@ -40150,7 +40262,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &2035321120421866991
 GameObject:
   m_ObjectHideFlags: 0
@@ -42316,6 +42428,7 @@ GameObject:
   - component: {fileID: 6466766979117226897}
   - component: {fileID: 2925643872320135710}
   - component: {fileID: 5328163171702449168}
+  - component: {fileID: 8896994438614479169}
   m_Layer: 0
   m_Name: Visual
   m_TagString: Untagged
@@ -42412,6 +42525,33 @@ MonoBehaviour:
   mesh: {fileID: 0}
   material: {fileID: 0}
   places: []
+--- !u!54 &8896994438614479169
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2170734750088187012}
+  serializedVersion: 5
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 0
+  m_IsKinematic: 1
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 0
 --- !u!1 &2174598686441868228
 GameObject:
   m_ObjectHideFlags: 0
@@ -42744,7 +42884,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &2182721221994624701
 GameObject:
   m_ObjectHideFlags: 0
@@ -43020,7 +43160,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &2185027575469071424
 GameObject:
   m_ObjectHideFlags: 0
@@ -43593,7 +43733,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
 --- !u!1 &2244321186110534185
 GameObject:
   m_ObjectHideFlags: 0
@@ -43692,10 +43832,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 406c3216ff14a9f479787d4d6e061467, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.TurnMover
-  periodSeconds: 10
-  phase: 0.33
-  reach: 2.3
-  turns: {fileID: 4048724054243054808}
+  _periodSeconds: 10
+  _phase: 0.33
+  _reach: 2.3
+  _turns: {fileID: 4048724054243054808}
 --- !u!1 &2248987021073773593
 GameObject:
   m_ObjectHideFlags: 0
@@ -43744,7 +43884,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
 --- !u!1 &2268316967888287805
 GameObject:
   m_ObjectHideFlags: 0
@@ -44160,7 +44300,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &2305674985518140181
 GameObject:
   m_ObjectHideFlags: 0
@@ -44299,7 +44439,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
 --- !u!1 &2315883788651122739
 GameObject:
   m_ObjectHideFlags: 0
@@ -44398,7 +44538,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &2325928564238507785
 GameObject:
   m_ObjectHideFlags: 0
@@ -44851,7 +44991,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &2347960852182266280
 GameObject:
   m_ObjectHideFlags: 0
@@ -45700,11 +45840,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 487a2039c75d18a4fa597b1a3629c1c5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.SwingMover
-  periodSeconds: 7.5
-  phase: 0.6
-  swings: {fileID: 6896032467417637229}
-  amplitude: 80
-  reach: 7.756
+  _periodSeconds: 7.5
+  _phase: 0.6
+  _swings: {fileID: 6896032467417637229}
+  _amplitude: 80
+  _reach: 7.756
 --- !u!1 &2457553012949641571
 GameObject:
   m_ObjectHideFlags: 0
@@ -52818,7 +52958,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
 --- !u!1 &2480045719789471989
 GameObject:
   m_ObjectHideFlags: 0
@@ -52957,7 +53097,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
 --- !u!1 &2499194030411775007
 GameObject:
   m_ObjectHideFlags: 0
@@ -54077,7 +54217,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &2541740264791773172
 GameObject:
   m_ObjectHideFlags: 0
@@ -54429,7 +54569,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &2569685499681018615
 GameObject:
   m_ObjectHideFlags: 0
@@ -54559,7 +54699,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &2598439830128947264
 GameObject:
   m_ObjectHideFlags: 0
@@ -54767,7 +54907,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &2614918191889512334
 GameObject:
   m_ObjectHideFlags: 0
@@ -54861,6 +55001,7 @@ GameObject:
   - component: {fileID: 5428503365881164359}
   - component: {fileID: 1123830253159990892}
   - component: {fileID: 6312294630646800379}
+  - component: {fileID: 5289912114399445358}
   m_Layer: 0
   m_Name: Visual
   m_TagString: Untagged
@@ -54957,6 +55098,33 @@ MonoBehaviour:
   mesh: {fileID: 0}
   material: {fileID: 0}
   places: []
+--- !u!54 &5289912114399445358
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2614991772381691061}
+  serializedVersion: 5
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 0
+  m_IsKinematic: 1
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 0
 --- !u!1 &2615031080001941077
 GameObject:
   m_ObjectHideFlags: 0
@@ -55004,7 +55172,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
 --- !u!1 &2618882801367928668
 GameObject:
   m_ObjectHideFlags: 0
@@ -56904,7 +57072,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
 --- !u!1 &2720797220316318930
 GameObject:
   m_ObjectHideFlags: 0
@@ -57220,7 +57388,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
 --- !u!1 &2739677092953849473
 GameObject:
   m_ObjectHideFlags: 0
@@ -58240,7 +58408,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &2758793426527574443
 GameObject:
   m_ObjectHideFlags: 0
@@ -61927,7 +62095,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &2803360391117112242
 GameObject:
   m_ObjectHideFlags: 0
@@ -62187,7 +62355,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
 --- !u!1 &2813566646980853118
 GameObject:
   m_ObjectHideFlags: 0
@@ -69352,7 +69520,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
 --- !u!1 &2994365110052585588
 GameObject:
   m_ObjectHideFlags: 0
@@ -69516,7 +69684,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &3007196118892186486
 GameObject:
   m_ObjectHideFlags: 0
@@ -69707,7 +69875,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
 --- !u!1 &3025228500679562761
 GameObject:
   m_ObjectHideFlags: 0
@@ -70076,7 +70244,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
 --- !u!1 &3052805231405911127
 GameObject:
   m_ObjectHideFlags: 0
@@ -70589,7 +70757,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &3075155474476948264
 GameObject:
   m_ObjectHideFlags: 0
@@ -72145,7 +72313,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &3168763455346398441
 GameObject:
   m_ObjectHideFlags: 0
@@ -72191,7 +72359,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &3179155717522773403
 GameObject:
   m_ObjectHideFlags: 0
@@ -72291,7 +72459,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &3187252539481931650
 GameObject:
   m_ObjectHideFlags: 0
@@ -72567,7 +72735,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &3242193772935765424
 GameObject:
   m_ObjectHideFlags: 0
@@ -72809,7 +72977,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &3263362326704045433
 GameObject:
   m_ObjectHideFlags: 0
@@ -72855,7 +73023,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &3267590919275202565
 GameObject:
   m_ObjectHideFlags: 0
@@ -73385,7 +73553,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
 --- !u!1 &3307862835349664075
 GameObject:
   m_ObjectHideFlags: 0
@@ -74127,7 +74295,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &3350129494906072862
 GameObject:
   m_ObjectHideFlags: 0
@@ -74904,7 +75072,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &3424192589852134497
 GameObject:
   m_ObjectHideFlags: 0
@@ -80046,7 +80214,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d5ae3ccd0bfe8db4e91864b978cc6ca8, type: 2}
+  _definition: {fileID: 11400000, guid: d5ae3ccd0bfe8db4e91864b978cc6ca8, type: 2}
 --- !u!1 &3546124773392043353
 GameObject:
   m_ObjectHideFlags: 0
@@ -80352,7 +80520,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
 --- !u!1 &3595674892677968857
 GameObject:
   m_ObjectHideFlags: 0
@@ -80981,7 +81149,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
 --- !u!1 &3687720981094935898
 GameObject:
   m_ObjectHideFlags: 0
@@ -84303,7 +84471,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &3908216282633891244
 GameObject:
   m_ObjectHideFlags: 0
@@ -84824,7 +84992,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &3942604081427225466
 GameObject:
   m_ObjectHideFlags: 0
@@ -84870,7 +85038,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &3970473923344071657
 GameObject:
   m_ObjectHideFlags: 0
@@ -85055,7 +85223,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &3982068166196148187
 GameObject:
   m_ObjectHideFlags: 0
@@ -89792,7 +89960,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &4068764847548953772
 GameObject:
   m_ObjectHideFlags: 0
@@ -89894,7 +90062,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
 --- !u!1 &4071591982394300057
 GameObject:
   m_ObjectHideFlags: 0
@@ -90657,7 +90825,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 270fa64af4de4774a966f79a4b5135fd, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.CheckpointMarker
-  index: 3
+  _index: 3
 --- !u!1 &4090688596836779853
 GameObject:
   m_ObjectHideFlags: 0
@@ -90703,7 +90871,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &4091053173264085151
 GameObject:
   m_ObjectHideFlags: 0
@@ -90809,14 +90977,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 05f3167f410cd6a4d8ba302c7b1c305a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.LevelRoot
-  start: {fileID: 5019669201502616692}
-  finish: {fileID: 821063298590816759}
-  checkpoints:
+  _start: {fileID: 5019669201502616692}
+  _finish: {fileID: 821063298590816759}
+  _checkpoints:
   - {fileID: 8351523815801184729}
   - {fileID: 2235592124864319728}
   - {fileID: 8817850570418067251}
   - {fileID: 8704251220006079678}
-  hazards:
+  _hazards:
   - {fileID: 8300421184849262951}
   - {fileID: 7385222059479277999}
   - {fileID: 846555296586696661}
@@ -90886,7 +91054,7 @@ MonoBehaviour:
   - {fileID: 1134731620730964573}
   - {fileID: 2787021228120068525}
   - {fileID: 1263130224662807427}
-  pickups:
+  _pickups:
   - {fileID: 3697118349369807788}
   - {fileID: 3278897951542638434}
   - {fileID: 366587313922199085}
@@ -90952,8 +91120,8 @@ MonoBehaviour:
   - {fileID: 1036828469685953227}
   - {fileID: 12981651051926007}
   - {fileID: 6804052774094002849}
-  spawners: []
-  movers:
+  _spawners: []
+  _movers:
   - {fileID: 3904418328856069025}
   - {fileID: 7577938893871553061}
   - {fileID: 223590750973805689}
@@ -90969,7 +91137,7 @@ MonoBehaviour:
   - {fileID: 4061544551158219154}
   - {fileID: 1885717720507482036}
   - {fileID: 4784698344956352354}
-  waypoints:
+  _waypoints:
   - {fileID: 4892052337406591572}
   - {fileID: 6605198115482777203}
   - {fileID: 2078527505106737542}
@@ -91096,7 +91264,7 @@ MonoBehaviour:
   - {fileID: 4231948108746823588}
   - {fileID: 2403409942437893027}
   - {fileID: 5413932839361847287}
-  playBounds:
+  _playBounds:
     m_Center: {x: 0.07509422, y: 0, z: 476.25}
     m_Extent: {x: 27.291466, y: 2, z: 498.25}
 --- !u!1 &4111599648751667973
@@ -91198,7 +91366,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &4119350118534354170
 GameObject:
   m_ObjectHideFlags: 0
@@ -91421,7 +91589,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &4130435076117545516
 GameObject:
   m_ObjectHideFlags: 0
@@ -91522,7 +91690,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
 --- !u!1 &4135874910291345457
 GameObject:
   m_ObjectHideFlags: 0
@@ -92710,7 +92878,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &4196770442940701774
 GameObject:
   m_ObjectHideFlags: 0
@@ -92983,7 +93151,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &4208680326001167110
 GameObject:
   m_ObjectHideFlags: 0
@@ -94103,7 +94271,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &4259735940392479723
 GameObject:
   m_ObjectHideFlags: 0
@@ -94149,7 +94317,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &4265632168663733829
 GameObject:
   m_ObjectHideFlags: 0
@@ -94295,7 +94463,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
 --- !u!1 &4294728032254000950
 GameObject:
   m_ObjectHideFlags: 0
@@ -94769,7 +94937,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
 --- !u!1 &4351089233670616222
 GameObject:
   m_ObjectHideFlags: 0
@@ -99339,7 +99507,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
 --- !u!1 &4411252278139857842
 GameObject:
   m_ObjectHideFlags: 0
@@ -99782,7 +99950,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
 --- !u!1 &4426597737341452680
 GameObject:
   m_ObjectHideFlags: 0
@@ -100361,7 +100529,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &4458158681302732779
 GameObject:
   m_ObjectHideFlags: 0
@@ -101111,7 +101279,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
 --- !u!1 &4492357620737011709
 GameObject:
   m_ObjectHideFlags: 0
@@ -101412,7 +101580,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &4533049466393959840
 GameObject:
   m_ObjectHideFlags: 0
@@ -102628,7 +102796,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
 --- !u!1 &4658979166794104656
 GameObject:
   m_ObjectHideFlags: 0
@@ -102825,7 +102993,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &4673098142759262369
 GameObject:
   m_ObjectHideFlags: 0
@@ -103167,7 +103335,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &4689346114094096769
 GameObject:
   m_ObjectHideFlags: 0
@@ -103269,7 +103437,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
 --- !u!1 &4698519734808363365
 GameObject:
   m_ObjectHideFlags: 0
@@ -106771,7 +106939,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &4719812675603850197
 GameObject:
   m_ObjectHideFlags: 0
@@ -107208,7 +107376,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
 --- !u!1 &4757953270779651442
 GameObject:
   m_ObjectHideFlags: 0
@@ -108897,7 +109065,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &4847333050586864239
 GameObject:
   m_ObjectHideFlags: 0
@@ -108996,7 +109164,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &4870739851090743235
 GameObject:
   m_ObjectHideFlags: 0
@@ -110227,7 +110395,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
 --- !u!1 &4957227568787160732
 GameObject:
   m_ObjectHideFlags: 0
@@ -111098,7 +111266,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
 --- !u!1 &5028536773700481488
 GameObject:
   m_ObjectHideFlags: 0
@@ -111109,6 +111277,7 @@ GameObject:
   m_Component:
   - component: {fileID: 6896032467417637229}
   - component: {fileID: 696913370482570896}
+  - component: {fileID: 16795912655762848}
   m_Layer: 0
   m_Name: Hazard
   m_TagString: Untagged
@@ -111145,7 +111314,34 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+--- !u!54 &16795912655762848
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5028536773700481488}
+  serializedVersion: 5
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 0
+  m_IsKinematic: 1
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 0
 --- !u!1 &5033816606016362055
 GameObject:
   m_ObjectHideFlags: 0
@@ -111404,7 +111600,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &5074800726472230740
 GameObject:
   m_ObjectHideFlags: 0
@@ -112128,7 +112324,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
 --- !u!1 &5125185465600688751
 GameObject:
   m_ObjectHideFlags: 0
@@ -112177,7 +112373,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
 --- !u!1 &5137731569026387147
 GameObject:
   m_ObjectHideFlags: 0
@@ -112881,7 +113077,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &5183229954893505132
 GameObject:
   m_ObjectHideFlags: 0
@@ -113406,7 +113602,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &5259929845279991233
 GameObject:
   m_ObjectHideFlags: 0
@@ -113956,7 +114152,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
 --- !u!1 &5283997422632119866
 GameObject:
   m_ObjectHideFlags: 0
@@ -114003,7 +114199,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &5293741447086711193
 GameObject:
   m_ObjectHideFlags: 0
@@ -115035,6 +115231,7 @@ GameObject:
   m_Component:
   - component: {fileID: 7920447702670603555}
   - component: {fileID: 2065837402242745902}
+  - component: {fileID: 6422523867846108225}
   m_Layer: 0
   m_Name: Spinner7
   m_TagString: Untagged
@@ -115070,10 +115267,37 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 406c3216ff14a9f479787d4d6e061467, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.TurnMover
-  periodSeconds: 8
-  phase: 0.59
-  reach: 2.4
-  turns: {fileID: 0}
+  _periodSeconds: 8
+  _phase: 0.59
+  _reach: 2.4
+  _turns: {fileID: 0}
+--- !u!54 &6422523867846108225
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5354424695009988376}
+  serializedVersion: 5
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 0
+  m_IsKinematic: 1
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 0
 --- !u!1 &5364373492332275168
 GameObject:
   m_ObjectHideFlags: 0
@@ -117028,7 +117252,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
 --- !u!1 &5472711721381601522
 GameObject:
   m_ObjectHideFlags: 0
@@ -118444,7 +118668,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d5ae3ccd0bfe8db4e91864b978cc6ca8, type: 2}
+  _definition: {fileID: 11400000, guid: d5ae3ccd0bfe8db4e91864b978cc6ca8, type: 2}
 --- !u!1 &5594284137429024993
 GameObject:
   m_ObjectHideFlags: 0
@@ -120885,7 +121109,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
 --- !u!1 &5759996263242479560
 GameObject:
   m_ObjectHideFlags: 0
@@ -120983,7 +121207,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &5761917801173884759
 GameObject:
   m_ObjectHideFlags: 0
@@ -121031,7 +121255,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
 --- !u!1 &5765555364096137909
 GameObject:
   m_ObjectHideFlags: 0
@@ -121275,6 +121499,7 @@ GameObject:
   m_Component:
   - component: {fileID: 3427038520400459937}
   - component: {fileID: 4061544551158219154}
+  - component: {fileID: 6528556401167515836}
   m_Layer: 0
   m_Name: Spinner10
   m_TagString: Untagged
@@ -121310,10 +121535,37 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 406c3216ff14a9f479787d4d6e061467, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.TurnMover
-  periodSeconds: 8
-  phase: 0.7
-  reach: 2.4
-  turns: {fileID: 0}
+  _periodSeconds: 8
+  _phase: 0.7
+  _reach: 2.4
+  _turns: {fileID: 0}
+--- !u!54 &6528556401167515836
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5795008648935881741}
+  serializedVersion: 5
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 0
+  m_IsKinematic: 1
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 0
 --- !u!1 &5798524084218169003
 GameObject:
   m_ObjectHideFlags: 0
@@ -121534,7 +121786,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &5807666069780758020
 GameObject:
   m_ObjectHideFlags: 0
@@ -121580,7 +121832,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &5813562139209511345
 GameObject:
   m_ObjectHideFlags: 0
@@ -123176,7 +123428,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &5883967356215442659
 GameObject:
   m_ObjectHideFlags: 0
@@ -123899,7 +124151,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &5927993385014689091
 GameObject:
   m_ObjectHideFlags: 0
@@ -124001,7 +124253,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 270fa64af4de4774a966f79a4b5135fd, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.CheckpointMarker
-  index: 0
+  _index: 0
 --- !u!1 &5945552447535688529
 GameObject:
   m_ObjectHideFlags: 0
@@ -125171,10 +125423,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 406c3216ff14a9f479787d4d6e061467, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.TurnMover
-  periodSeconds: 10
-  phase: 0.22
-  reach: 2.3
-  turns: {fileID: 1811926654503519087}
+  _periodSeconds: 10
+  _phase: 0.22
+  _reach: 2.3
+  _turns: {fileID: 1811926654503519087}
 --- !u!1 &6059410769675343030
 GameObject:
   m_ObjectHideFlags: 0
@@ -125742,7 +125994,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &6114696787412351081
 GameObject:
   m_ObjectHideFlags: 0
@@ -126038,7 +126290,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &6156842450464489889
 GameObject:
   m_ObjectHideFlags: 0
@@ -126087,7 +126339,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
 --- !u!1 &6157387993960489387
 GameObject:
   m_ObjectHideFlags: 0
@@ -127603,7 +127855,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &6225066596341699460
 GameObject:
   m_ObjectHideFlags: 0
@@ -128195,7 +128447,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &6267746607907825755
 GameObject:
   m_ObjectHideFlags: 0
@@ -128408,7 +128660,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &6275688497324557448
 GameObject:
   m_ObjectHideFlags: 0
@@ -128545,7 +128797,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &6300591292686779287
 GameObject:
   m_ObjectHideFlags: 0
@@ -128682,7 +128934,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &6307649574442981588
 GameObject:
   m_ObjectHideFlags: 0
@@ -129337,7 +129589,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
 --- !u!1 &6373018504412262952
 GameObject:
   m_ObjectHideFlags: 0
@@ -129400,6 +129652,7 @@ GameObject:
   m_Component:
   - component: {fileID: 601616038191258570}
   - component: {fileID: 8902659120729171030}
+  - component: {fileID: 5785019310440911856}
   m_Layer: 0
   m_Name: Spinner4
   m_TagString: Untagged
@@ -129435,10 +129688,37 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 406c3216ff14a9f479787d4d6e061467, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.TurnMover
-  periodSeconds: 8
-  phase: 0.48
-  reach: 2.4
-  turns: {fileID: 0}
+  _periodSeconds: 8
+  _phase: 0.48
+  _reach: 2.4
+  _turns: {fileID: 0}
+--- !u!54 &5785019310440911856
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6375020345916182148}
+  serializedVersion: 5
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 0
+  m_IsKinematic: 1
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 0
 --- !u!1 &6377915915289236140
 GameObject:
   m_ObjectHideFlags: 0
@@ -133522,7 +133802,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &6459289469589030697
 GameObject:
   m_ObjectHideFlags: 0
@@ -133599,10 +133879,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 406c3216ff14a9f479787d4d6e061467, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.TurnMover
-  periodSeconds: 10
-  phase: 0.44
-  reach: 2.3
-  turns: {fileID: 4987849780918714624}
+  _periodSeconds: 10
+  _phase: 0.44
+  _reach: 2.3
+  _turns: {fileID: 4987849780918714624}
 --- !u!1 &6463206557884142723
 GameObject:
   m_ObjectHideFlags: 0
@@ -133649,7 +133929,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &6465608545425060220
 GameObject:
   m_ObjectHideFlags: 0
@@ -133891,7 +134171,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &6480808494165187940
 GameObject:
   m_ObjectHideFlags: 0
@@ -134046,7 +134326,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &6490630073464568103
 GameObject:
   m_ObjectHideFlags: 0
@@ -134284,7 +134564,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &6523616093770307268
 GameObject:
   m_ObjectHideFlags: 0
@@ -134582,7 +134862,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &6552034019432241635
 GameObject:
   m_ObjectHideFlags: 0
@@ -141717,7 +141997,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &6745693383652289227
 GameObject:
   m_ObjectHideFlags: 0
@@ -147060,7 +147340,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &6966556373881351357
 GameObject:
   m_ObjectHideFlags: 0
@@ -147159,7 +147439,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &6982203282127087845
 GameObject:
   m_ObjectHideFlags: 0
@@ -147366,7 +147646,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &7021781277648207341
 GameObject:
   m_ObjectHideFlags: 0
@@ -150870,7 +151150,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &7039867117086670285
 GameObject:
   m_ObjectHideFlags: 0
@@ -151189,7 +151469,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &7066582642087648607
 GameObject:
   m_ObjectHideFlags: 0
@@ -152250,11 +152530,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 487a2039c75d18a4fa597b1a3629c1c5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.SwingMover
-  periodSeconds: 7
-  phase: 0.64
-  swings: {fileID: 343829190997027067}
-  amplitude: 80
-  reach: 7.496001
+  _periodSeconds: 7
+  _phase: 0.64
+  _swings: {fileID: 343829190997027067}
+  _amplitude: 80
+  _reach: 7.496001
 --- !u!1 &7129484040170520858
 GameObject:
   m_ObjectHideFlags: 0
@@ -152998,7 +153278,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
 --- !u!1 &7192063261476914098
 GameObject:
   m_ObjectHideFlags: 0
@@ -153150,7 +153430,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &7208352686636256486
 GameObject:
   m_ObjectHideFlags: 0
@@ -154042,7 +154322,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &7280183718026558411
 GameObject:
   m_ObjectHideFlags: 0
@@ -154909,7 +155189,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d5ae3ccd0bfe8db4e91864b978cc6ca8, type: 2}
+  _definition: {fileID: 11400000, guid: d5ae3ccd0bfe8db4e91864b978cc6ca8, type: 2}
 --- !u!1 &7340538205293331065
 GameObject:
   m_ObjectHideFlags: 0
@@ -155891,6 +156171,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1379258628760306708}
   - component: {fileID: 107763510548213635}
+  - component: {fileID: 4420301160632489144}
   m_Layer: 0
   m_Name: Hazard
   m_TagString: Untagged
@@ -155927,7 +156208,34 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+--- !u!54 &4420301160632489144
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7405441801730334349}
+  serializedVersion: 5
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 0
+  m_IsKinematic: 1
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 0
 --- !u!1 &7408696915550790193
 GameObject:
   m_ObjectHideFlags: 0
@@ -156544,7 +156852,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &7495090026061842547
 GameObject:
   m_ObjectHideFlags: 0
@@ -156920,7 +157228,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &7514314113303317204
 GameObject:
   m_ObjectHideFlags: 0
@@ -157037,6 +157345,7 @@ GameObject:
   m_Component:
   - component: {fileID: 343829190997027067}
   - component: {fileID: 5812364946459617974}
+  - component: {fileID: 9038530403314274276}
   m_Layer: 0
   m_Name: Hazard
   m_TagString: Untagged
@@ -157074,7 +157383,34 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+--- !u!54 &9038530403314274276
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7542430473737406484}
+  serializedVersion: 5
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 0
+  m_IsKinematic: 1
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 0
 --- !u!1 &7542996856326331483
 GameObject:
   m_ObjectHideFlags: 0
@@ -157857,6 +158193,7 @@ GameObject:
   m_Component:
   - component: {fileID: 6088329597909897296}
   - component: {fileID: 915489668435525581}
+  - component: {fileID: 3523440057204051636}
   m_Layer: 0
   m_Name: Spinner8
   m_TagString: Untagged
@@ -157892,10 +158229,37 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 406c3216ff14a9f479787d4d6e061467, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.TurnMover
-  periodSeconds: 8
-  phase: 0.96
-  reach: 2.4
-  turns: {fileID: 0}
+  _periodSeconds: 8
+  _phase: 0.96
+  _reach: 2.4
+  _turns: {fileID: 0}
+--- !u!54 &3523440057204051636
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7619382731376113221}
+  serializedVersion: 5
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 0
+  m_IsKinematic: 1
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 0
 --- !u!1 &7620391326111206588
 GameObject:
   m_ObjectHideFlags: 0
@@ -159015,7 +159379,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &7668151987925564144
 GameObject:
   m_ObjectHideFlags: 0
@@ -159563,10 +159927,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 406c3216ff14a9f479787d4d6e061467, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.TurnMover
-  periodSeconds: 10
-  phase: 0.11
-  reach: 2.3
-  turns: {fileID: 2404352687234623120}
+  _periodSeconds: 10
+  _phase: 0.11
+  _reach: 2.3
+  _turns: {fileID: 2404352687234623120}
 --- !u!1 &7682894887355976168
 GameObject:
   m_ObjectHideFlags: 0
@@ -159613,7 +159977,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &7690607591337040535
 GameObject:
   m_ObjectHideFlags: 0
@@ -159712,7 +160076,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &7708540561001033160
 GameObject:
   m_ObjectHideFlags: 0
@@ -159759,7 +160123,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &7719012873915461752
 GameObject:
   m_ObjectHideFlags: 0
@@ -160035,7 +160399,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &7753606982544179493
 GameObject:
   m_ObjectHideFlags: 0
@@ -160946,7 +161310,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &7866082692665903389
 GameObject:
   m_ObjectHideFlags: 0
@@ -162095,7 +162459,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
 --- !u!1 &7939462124918085436
 GameObject:
   m_ObjectHideFlags: 0
@@ -162882,7 +163246,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &8006253315543112224
 GameObject:
   m_ObjectHideFlags: 0
@@ -163286,7 +163650,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
 --- !u!1 &8029517875688021748
 GameObject:
   m_ObjectHideFlags: 0
@@ -163334,7 +163698,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
 --- !u!1 &8030937127083447406
 GameObject:
   m_ObjectHideFlags: 0
@@ -163566,7 +163930,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &8048794016739048691
 GameObject:
   m_ObjectHideFlags: 0
@@ -164030,7 +164394,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &8060683531289627573
 GameObject:
   m_ObjectHideFlags: 0
@@ -165051,7 +165415,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &8125547919452544193
 GameObject:
   m_ObjectHideFlags: 0
@@ -165300,7 +165664,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &8164193495216899743
 GameObject:
   m_ObjectHideFlags: 0
@@ -165547,7 +165911,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
 --- !u!1 &8171249246097424383
 GameObject:
   m_ObjectHideFlags: 0
@@ -165594,7 +165958,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &8179762979231009540
 GameObject:
   m_ObjectHideFlags: 0
@@ -165640,7 +166004,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &8180610499308151182
 GameObject:
   m_ObjectHideFlags: 0
@@ -166201,7 +166565,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d5ae3ccd0bfe8db4e91864b978cc6ca8, type: 2}
+  _definition: {fileID: 11400000, guid: d5ae3ccd0bfe8db4e91864b978cc6ca8, type: 2}
 --- !u!1 &8214922705542703575
 GameObject:
   m_ObjectHideFlags: 0
@@ -166248,7 +166612,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &8218333452519102056
 GameObject:
   m_ObjectHideFlags: 0
@@ -166890,7 +167254,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &8238369225697493643
 GameObject:
   m_ObjectHideFlags: 0
@@ -167654,7 +168018,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &8305170555877019202
 GameObject:
   m_ObjectHideFlags: 0
@@ -168164,7 +168528,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &8334155927977480976
 GameObject:
   m_ObjectHideFlags: 0
@@ -168266,7 +168630,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
 --- !u!1 &8335257393558379879
 GameObject:
   m_ObjectHideFlags: 0
@@ -168508,7 +168872,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &8345345776742091779
 GameObject:
   m_ObjectHideFlags: 0
@@ -168683,7 +169047,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &8359646329245785206
 GameObject:
   m_ObjectHideFlags: 0
@@ -168878,7 +169242,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &8381846905717688045
 GameObject:
   m_ObjectHideFlags: 0
@@ -169453,7 +169817,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
 --- !u!1 &8405130311016712231
 GameObject:
   m_ObjectHideFlags: 0
@@ -169773,7 +170137,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &8416766347550199227
 GameObject:
   m_ObjectHideFlags: 0
@@ -170264,7 +170628,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &8448203040639671150
 GameObject:
   m_ObjectHideFlags: 0
@@ -173528,7 +173892,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &8448622716102476342
 GameObject:
   m_ObjectHideFlags: 0
@@ -173718,7 +174082,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &8459080899037525193
 GameObject:
   m_ObjectHideFlags: 0
@@ -174045,7 +174409,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &8500353890372460828
 GameObject:
   m_ObjectHideFlags: 0
@@ -175569,7 +175933,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d5ae3ccd0bfe8db4e91864b978cc6ca8, type: 2}
+  _definition: {fileID: 11400000, guid: d5ae3ccd0bfe8db4e91864b978cc6ca8, type: 2}
 --- !u!1 &8561597796712667492
 GameObject:
   m_ObjectHideFlags: 0
@@ -176121,6 +176485,7 @@ GameObject:
   m_Component:
   - component: {fileID: 7906070348359647995}
   - component: {fileID: 2146305434160552018}
+  - component: {fileID: 2067128118887830296}
   m_Layer: 0
   m_Name: Spinner5
   m_TagString: Untagged
@@ -176156,10 +176521,37 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 406c3216ff14a9f479787d4d6e061467, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.TurnMover
-  periodSeconds: 8
-  phase: 0.85
-  reach: 2.4
-  turns: {fileID: 0}
+  _periodSeconds: 8
+  _phase: 0.85
+  _reach: 2.4
+  _turns: {fileID: 0}
+--- !u!54 &2067128118887830296
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8584483803335939517}
+  serializedVersion: 5
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 0
+  m_IsKinematic: 1
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 0
 --- !u!1 &8586972296951086087
 GameObject:
   m_ObjectHideFlags: 0
@@ -176349,7 +176741,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &8592008744441816217
 GameObject:
   m_ObjectHideFlags: 0
@@ -176675,7 +177067,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &8618983348952274429
 GameObject:
   m_ObjectHideFlags: 0
@@ -176827,7 +177219,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &8621313328139831910
 GameObject:
   m_ObjectHideFlags: 0
@@ -177374,7 +177766,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &8635053852659677590
 GameObject:
   m_ObjectHideFlags: 0
@@ -178311,7 +178703,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &8776703810033731832
 GameObject:
   m_ObjectHideFlags: 0
@@ -178410,7 +178802,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &8787600599800488832
 GameObject:
   m_ObjectHideFlags: 0
@@ -178934,7 +179326,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
 --- !u!1 &8804786859614006093
 GameObject:
   m_ObjectHideFlags: 0
@@ -179489,7 +179881,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &8828969474331008604
 GameObject:
   m_ObjectHideFlags: 0
@@ -180366,7 +180758,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &8937307737638979419
 GameObject:
   m_ObjectHideFlags: 0
@@ -181704,7 +182096,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 270fa64af4de4774a966f79a4b5135fd, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.CheckpointMarker
-  index: 1
+  _index: 1
 --- !u!1 &8989130202145271195
 GameObject:
   m_ObjectHideFlags: 0
@@ -181715,6 +182107,7 @@ GameObject:
   m_Component:
   - component: {fileID: 5659135954750192423}
   - component: {fileID: 6650113659990207300}
+  - component: {fileID: 7843437430801051527}
   m_Layer: 0
   m_Name: Spinner2
   m_TagString: Untagged
@@ -181750,10 +182143,37 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 406c3216ff14a9f479787d4d6e061467, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.TurnMover
-  periodSeconds: 8
-  phase: 0.74
-  reach: 2.4
-  turns: {fileID: 0}
+  _periodSeconds: 8
+  _phase: 0.74
+  _reach: 2.4
+  _turns: {fileID: 0}
+--- !u!54 &7843437430801051527
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8989130202145271195}
+  serializedVersion: 5
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 0
+  m_IsKinematic: 1
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 0
 --- !u!1 &8992937888566840738
 GameObject:
   m_ObjectHideFlags: 0
@@ -182160,7 +182580,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 23e88e68ca48c3a42ae0a17a4d890422, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.HazardZone
-  definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
+  _definition: {fileID: 11400000, guid: d210b0c432436874e859339b587e589e, type: 2}
 --- !u!1 &9024783758920074000
 GameObject:
   m_ObjectHideFlags: 0
@@ -183642,7 +184062,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &9080071317898199414
 GameObject:
   m_ObjectHideFlags: 0
@@ -184336,7 +184756,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f89587a43032e284d86b041f31b3adb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Contacts.PickupZone
-  definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
+  _definition: {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
 --- !u!1 &9128922434401398534
 GameObject:
   m_ObjectHideFlags: 0
@@ -184809,7 +185229,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a69ba473b3b8def4cafc4a05c3ff01f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.Spinner
-  speed: 3
+  _speed: 3
 --- !u!1 &9167230147474314677
 GameObject:
   m_ObjectHideFlags: 0

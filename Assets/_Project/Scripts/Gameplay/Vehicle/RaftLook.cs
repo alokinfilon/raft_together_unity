@@ -44,11 +44,11 @@ namespace Game.Gameplay.Vehicle
         public static void Apply(RaftMotor motor, RaftLook look)
         {
             var bob = motor.GetComponentInChildren<RaftBob>(true);
-            if (bob != null && bob.tube != null) Tint(bob.tube, look.Tube);
+            if (bob != null && bob.Tube != null) Tint(bob.Tube, look.Tube);
             foreach (var rider in motor.GetComponentsInChildren<RiderMotion>(true))
             {
-                Tint(rider.transform, rider.riderIndex == 0 ? look.Fur : CrewFur[Mathf.Clamp(rider.riderIndex - 1, 0, 2)]);
-                if (rider.riderIndex == 0) Hat(rider.transform, look);
+                Tint(rider.transform, rider.RiderIndex == 0 ? look.Fur : CrewFur[Mathf.Clamp(rider.RiderIndex - 1, 0, 2)]);
+                if (rider.RiderIndex == 0) Hat(rider.transform, look);
             }
         }
 

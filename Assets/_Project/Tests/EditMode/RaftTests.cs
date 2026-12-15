@@ -1,3 +1,4 @@
+using Game.Editor.Build;
 using Game.Gameplay.Cameras;
 using Game.Gameplay.Vehicle;
 using Game.Systems.Input;
@@ -69,7 +70,7 @@ namespace Game.Tests.EditMode
             for (var frame = 0; frame < 240; frame++) bob.Step(1f / 60f, new Vector2(0f, -9f), 0f);
             Assert.Less(bob.Lean.y, -5f * Mathf.Deg2Rad);
             // a raised front is a point ahead lifted by the rotation
-            bob.swellDegrees = 0f;
+            Serialized.Set(bob, "_swellDegrees", 0f);
             bob.Step(1f / 60f, new Vector2(0f, -9f), 0f);
             Assert.Greater((bob.transform.localRotation * Vector3.forward).y, 0f);
         }
@@ -90,14 +91,14 @@ namespace Game.Tests.EditMode
             foreach (var wanted in new[] { 0f, Mathf.PI * 0.5f, -Mathf.PI * 0.5f, Mathf.PI })
             {
                 for (var step = 0; step < 100; step++) rider.Step(0.02f, wanted);
-                var at = new Vector3(Mathf.Sin(wanted), 0f, -Mathf.Cos(wanted)) * rider.ringRadius
-                    + Vector3.up * rider.ringHeight;
+                var at = new Vector3(Mathf.Sin(wanted), 0f, -Mathf.Cos(wanted)) * rider.RingRadius
+                    + Vector3.up * rider.RingHeight;
                 Assert.Less(Vector3.Distance(rider.transform.localPosition, at), 0.01f, "at " + wanted);
                 var facing = rider.transform.localRotation * Vector3.forward;
                 var inward = -new Vector3(at.x, 0f, at.z).normalized;
                 Assert.Greater(Vector3.Dot(facing, inward), 0.99f, "faces the tube at " + wanted);
             }
-            Assert.That(rider.ringRadius, Is.InRange(1.95f, 2.15f), "against the tube");
+            Assert.That(rider.RingRadius, Is.InRange(1.95f, 2.15f), "against the tube");
         }
 
         [Test]

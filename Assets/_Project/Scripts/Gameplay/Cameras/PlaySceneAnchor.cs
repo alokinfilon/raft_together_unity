@@ -6,8 +6,11 @@ namespace Game.Gameplay.Cameras
     /// where a level goes. The scene has exactly one.</summary>
     public sealed class PlaySceneAnchor : MonoBehaviour
     {
-        public FollowCamera follow;
+        [SerializeField] FollowCamera _follow;
+        [SerializeField] Transform _levelSlot;
+
+        public FollowCamera Follow => _follow;
         /// <summary>Empty, at the origin; a level is made as its child.</summary>
-        public Transform levelSlot;
+        public Transform LevelSlot => _levelSlot;
     }
 }

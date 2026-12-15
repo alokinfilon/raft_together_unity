@@ -70,13 +70,13 @@ namespace Game.Editor.Build
             var tubeModel = Model("raft", tube);
             tubeModel.localScale = Vector3.one * 4f;
             tubeModel.localPosition = new Vector3(0f, 0.12f, 0f);
-            visual.tube = tube;
+            Serialized.Set(visual, "_tube", tube);
 
             // four seats: the player's, and one for each crew mate; the run shows as many as it carries
             for (var seat = 0; seat < 4; seat++)
             {
                 var rider = Child(visual.transform, seat == 0 ? "Bear" : "Crew" + seat).AddComponent<RiderMotion>();
-                rider.riderIndex = seat;
+                Serialized.Set(rider, "_riderIndex", seat);
                 var bear = Model("bear", rider.transform);
                 bear.localScale = Vector3.one * 1.72f;
                 bear.localPosition = new Vector3(0f, 0.86f, 0f);
@@ -161,8 +161,8 @@ namespace Game.Editor.Build
 
             var slot = new GameObject("LevelSlot").transform;
             var anchor = new GameObject("PlayAnchor").AddComponent<PlaySceneAnchor>();
-            anchor.follow = follow;
-            anchor.levelSlot = slot;
+            Serialized.Set(anchor, "_follow", follow);
+            Serialized.Set(anchor, "_levelSlot", slot);
             EditorSceneManager.SaveScene(scene, PlayScene);
         }
 
@@ -310,8 +310,8 @@ namespace Game.Editor.Build
             EditorSceneManager.OpenScene(PlayScene);
             var level = UnityEngine.Object.Instantiate(
                 AssetDatabase.LoadAssetAtPath<Game.Gameplay.Level.LevelRoot>(ContentPaths.LevelPrefab(file)));
-            var at = waypoint == 0 ? level.start.position : level.waypoints[waypoint].position;
-            var next = level.waypoints[Mathf.Min(waypoint + 1, level.waypoints.Count - 1)].position;
+            var at = waypoint == 0 ? level.StartPoint.position : level.Waypoints[waypoint].position;
+            var next = level.Waypoints[Mathf.Min(waypoint + 1, level.Waypoints.Count - 1)].position;
             var raft = UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(RaftPrefab));
             var ahead = next - at;
             ahead.y = 0f;

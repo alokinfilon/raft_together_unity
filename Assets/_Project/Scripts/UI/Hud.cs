@@ -147,7 +147,7 @@ namespace Game.UI
                 old.transform.SetParent(null, false);
                 Destroy(old);
             }
-            for (var index = 0; index < run.Level.checkpoints.Count; index++)
+            for (var index = 0; index < run.Level.Checkpoints.Count; index++)
             {
                 var pip = Ui.Node(_pips, "Pip").gameObject.AddComponent<Image>();
                 pip.raycastTarget = false;
@@ -222,7 +222,7 @@ namespace Game.UI
         /// <summary>Only a level with coins counts them.</summary>
         void ShowCoins()
         {
-            var any = _run.Level.pickups.Any(one => one.definition.id == "pickup.coin");
+            var any = _run.Level.Pickups.Any(one => one.Definition.id == "pickup.coin");
             _coins.text = any ? $"{_texts.Text("hud.coins")} {_coinCount}" : "";
         }
 

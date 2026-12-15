@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace Game.Gameplay.Level
 {
@@ -6,8 +7,10 @@ namespace Game.Gameplay.Level
     /// travel.</summary>
     public sealed class LinearMover : RunMover
     {
-        public Vector3 travel = new Vector3(8f, 0f, 0f);
+        [SerializeField, FormerlySerializedAs("travel")] Vector3 _travel = new Vector3(8f, 0f, 0f);
         Vector3 _origin;
+
+        public Vector3 Travel => _travel;
 
         public override void Construct()
         {
@@ -17,10 +20,12 @@ namespace Game.Gameplay.Level
 
         public override void PoseAt(float runTime)
         {
-            var turn = Mathf.Repeat(runTime / periodSeconds + phase, 1f);
-            transform.localPosition = _origin + travel * (1f - Mathf.Abs(2f * turn - 1f));
+            var turn = Mathf.Repeat(runTime / PeriodSeconds + Phase, 1f);
+            transform.localPosition = _origin + _travel * (1f - Mathf.Abs(2f * turn - 1f));
         }
 
-        public override float Speed() => periodSeconds > 0f ? 2f * travel.magnitude / periodSeconds : 0f;
+        public override float Speed() => PeriodSeconds > 0f ? 2f * _travel.magnitude / PeriodSeconds : 0f;
+
+        public override Transform Moving => transform;
     }
 }

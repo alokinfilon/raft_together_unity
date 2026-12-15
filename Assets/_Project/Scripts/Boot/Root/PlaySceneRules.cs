@@ -31,9 +31,9 @@ namespace Game.Boot.Root
             {
                 var anchor = root.GetComponentInChildren<PlaySceneAnchor>(true);
                 if (anchor == null) continue;
-                if (anchor.follow == null) found.Add("the anchor has no camera");
-                if (anchor.levelSlot == null) found.Add("the anchor has no level slot");
-                else if (anchor.levelSlot.childCount != 0) found.Add("the level slot is not empty");
+                if (anchor.Follow == null) found.Add("the anchor has no camera");
+                if (anchor.LevelSlot == null) found.Add("the anchor has no level slot");
+                else if (anchor.LevelSlot.childCount != 0) found.Add("the level slot is not empty");
             }
             return found;
         }

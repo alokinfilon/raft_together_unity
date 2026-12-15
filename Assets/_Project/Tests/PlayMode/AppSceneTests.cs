@@ -124,7 +124,7 @@ namespace Game.Tests.PlayMode
         /// <summary>Puts the raft on the finish and waits for the result screen.</summary>
         IEnumerator Win()
         {
-            var at = _app.Host.Current.Level.finish.GetComponentInChildren<Collider>().bounds.center;
+            var at = _app.Host.Current.Level.Finish.GetComponentInChildren<Collider>().bounds.center;
             at.y = 0f;
             _app.Host.Current.Motor.Teleport(at);
             yield return Until(() => _app.Router.Holds(ScreenId.Result), "the result screen");
@@ -205,7 +205,7 @@ namespace Game.Tests.PlayMode
             Press(First);
             yield return Playing();
             var block = new MaterialPropertyBlock();
-            var tube = _app.Host.Current.Motor.GetComponentInChildren<Game.Gameplay.Vehicle.RaftBob>().tube.GetComponentInChildren<Renderer>();
+            var tube = _app.Host.Current.Motor.GetComponentInChildren<Game.Gameplay.Vehicle.RaftBob>().Tube.GetComponentInChildren<Renderer>();
             tube.GetPropertyBlock(block);
             var wanted = _app.Catalogue.Cosmetic("tube.sunset").tint;
             Assert.That(block.GetColor("_BaseColor").g, Is.EqualTo(wanted.g).Within(0.001f));
@@ -274,11 +274,11 @@ namespace Game.Tests.PlayMode
 
             var run = _app.Host.Current;
             heard.Clear();
-            run.Events.PickupCollected.Publish(new PickupCollected(run.Level.pickups[0].EntityId, 0, 1));
-            run.Events.HazardHit.Publish(new HazardHit(run.Level.hazards[0].EntityId, 1, 0));
+            run.Events.PickupCollected.Publish(new PickupCollected(run.Level.Pickups[0].EntityId, 0, 1));
+            run.Events.HazardHit.Publish(new HazardHit(run.Level.Hazards[0].EntityId, 1, 0));
             run.Events.ActionUsed.Publish(1);
             Assert.That(heard, Is.EqualTo(new[]
-                { run.Level.pickups[0].definition.cue, run.Level.hazards[0].definition.cue, AudioCues.Go }));
+                { run.Level.Pickups[0].Definition.cue, run.Level.Hazards[0].Definition.cue, AudioCues.Go }));
 
             heard.Clear();
             yield return Win();

@@ -44,6 +44,7 @@ namespace Game.Boot.Root
         Deadline _deadline;
         Action<OpStatus> _done;
         bool _loading;
+        float _loadStarted;
         /// <summary>Every request takes the next number; an answer for an older one is dropped.</summary>
         int _ticket;
 
@@ -67,6 +68,7 @@ namespace Game.Boot.Root
         {
             _deadline = new Deadline(loadDeadlineSeconds);
             _loading = true;
+            _loadStarted = Time.realtimeSinceStartup;
             _ = LoadThenCompose(++_ticket, again);
         }
 
@@ -172,8 +174,8 @@ namespace Game.Boot.Root
                     Intent = Intent,
                     CrewSize = CrewSize != null ? CrewSize() : 0,
                     Look = Look != null ? Look() : RaftLook.Plain,
-                    Camera = anchor.follow,
-                    LevelSlot = anchor.levelSlot,
+                    Camera = anchor.Follow,
+                    LevelSlot = anchor.LevelSlot,
                     Log = Log,
                     OnFinished = OnFinished,
                 });
@@ -188,6 +190,9 @@ namespace Game.Boot.Root
 
         void Finish(OpStatus status)
         {
+            if (_loading) Log.Write(LogCategory.Perf, LogLevel.Info,
+                (_level != null ? _level.id : "level") + " load " + status + " in "
+                + ((Time.realtimeSinceStartup - _loadStarted) * 1000f).ToString("F0") + " ms");
             _loading = false;
             _deadline = null;
             var done = _done;

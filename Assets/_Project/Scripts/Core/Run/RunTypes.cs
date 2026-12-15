@@ -90,24 +90,25 @@ namespace Game.Core.Run
         public int Stars;
     }
 
-    /// <summary>The values of one run. Filled once by whoever builds it, then only read.</summary>
-    public sealed class RunRules
+    /// <summary>The values of one run. Set when it is built and never changed afterwards; a test that needs
+    /// a variation makes a copy with <c>with</c>.</summary>
+    public sealed record RunRules
     {
-        public double CountdownSeconds = 3.0;
-        public double RecoverySeconds = 1.5;
+        public double CountdownSeconds { get; init; } = 3.0;
+        public double RecoverySeconds { get; init; } = 1.5;
         /// <summary>Hits that lose the run. 0 means unlimited.</summary>
-        public int AttemptLimit;
-        public bool WinBeatsFail = true;
-        public double EnergyMax = 100;
-        public double EnergyStart = 100;
-        public double ThrustDrainPerSecond = 12;
-        public double PassiveRegenPerSecond = 8;
-        public double RegenDelaySeconds = 0.75;
+        public int AttemptLimit { get; init; }
+        public bool WinBeatsFail { get; init; } = true;
+        public double EnergyMax { get; init; } = 100;
+        public double EnergyStart { get; init; } = 100;
+        public double ThrustDrainPerSecond { get; init; } = 12;
+        public double PassiveRegenPerSecond { get; init; } = 8;
+        public double RegenDelaySeconds { get; init; } = 0.75;
         /// <summary>After running empty, thrust stays off until energy is back to this.</summary>
-        public double MinEnergyToThrust = 10;
-        public bool EmptyEnergyEndsRun;
+        public double MinEnergyToThrust { get; init; } = 10;
+        public bool EmptyEnergyEndsRun { get; init; }
         /// <summary>What this level asks for its stars.</summary>
-        public StarTargets Stars = new StarTargets();
+        public StarTargets Stars { get; init; } = new StarTargets();
 
         /// <summary>Empty when the values make sense.</summary>
         public List<string> Problems()

@@ -58,7 +58,7 @@ namespace Game.Gameplay.Vfx
             {
                 if (follow != null) follow.AddShake(0.5f, 0.35f);
                 var here = run.Motor.Position;
-                if (run.Entity(hit.EntityId) is HazardZone zone && zone.definition.blasts)
+                if (run.Entity(hit.EntityId) is HazardZone zone && zone.Definition.blasts)
                 {
                     run.Ticker.HoldTicks = RunComposer.BlastHoldTicks;
                     Burst(_blast, 90, here + Vector3.up * 0.8f, 130f, 6f, 15f, 0.7f, 0.7f, 2f, new Color(1f, 0.62f, 0.08f));

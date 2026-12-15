@@ -1,5 +1,6 @@
 using Game.Gameplay.Vehicle;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace Game.Gameplay.Cameras
 {
@@ -7,17 +8,17 @@ namespace Game.Gameplay.Cameras
     [RequireComponent(typeof(Camera))]
     public sealed class FollowCamera : MonoBehaviour
     {
-        public float distance = 9f;
-        public float height = 6.1f;
+        [SerializeField, FormerlySerializedAs("distance")] float _distance = 9f;
+        [SerializeField, FormerlySerializedAs("height")] float _height = 6.1f;
         /// <summary>How far ahead of the raft it looks, so the way forward is visible.</summary>
-        public float lookAhead = 4f;
+        [SerializeField, FormerlySerializedAs("lookAhead")] float _lookAhead = 4f;
         /// <summary>Higher follows more tightly.</summary>
-        public float tightness = 5f;
-        public float speedPullback = 1.5f;
-        public float lookAheadBoost = 1.5f;
-        public float fovBoost = 7f;
-        public float maxSpeedHint = 12f;
-        public float baseFov = 75f;
+        [SerializeField, FormerlySerializedAs("tightness")] float _tightness = 5f;
+        [SerializeField, FormerlySerializedAs("speedPullback")] float _speedPullback = 1.5f;
+        [SerializeField, FormerlySerializedAs("lookAheadBoost")] float _lookAheadBoost = 1.5f;
+        [SerializeField, FormerlySerializedAs("fovBoost")] float _fovBoost = 7f;
+        [SerializeField, FormerlySerializedAs("maxSpeedHint")] float _maxSpeedHint = 12f;
+        [SerializeField, FormerlySerializedAs("baseFov")] float _baseFov = 75f;
 
         public bool IsBound => _target != null;
 
@@ -37,7 +38,7 @@ namespace Game.Gameplay.Cameras
             _yaw = target.eulerAngles.y;
             _focus = target.position;
             _speedRatio = _shakeTime = _shakeStrength = 0f;
-            Lens.fieldOfView = baseFov;
+            Lens.fieldOfView = _baseFov;
             Place();
         }
 
@@ -47,7 +48,7 @@ namespace Game.Gameplay.Cameras
             _motor = null;
             _speedRatio = _shakeTime = _shakeStrength = 0f;
             // when the whole scene closes, the camera can go before the run is disposed
-            if (this != null) Lens.fieldOfView = baseFov;
+            if (this != null) Lens.fieldOfView = _baseFov;
         }
 
         public void AddShake(float strength = 0.45f, float duration = 0.35f)
@@ -63,13 +64,13 @@ namespace Game.Gameplay.Cameras
         public void Step(float delta)
         {
             if (_target == null) return;
-            var weight = 1f - Mathf.Exp(-tightness * delta);
+            var weight = 1f - Mathf.Exp(-_tightness * delta);
             _yaw = Mathf.LerpAngle(_yaw, _target.eulerAngles.y, weight);
             _focus = Vector3.Lerp(_focus, _target.position, weight);
-            var wanted = _motor != null && maxSpeedHint > 0f
-                ? Mathf.Clamp01(_motor.Velocity.magnitude / maxSpeedHint) : 0f;
+            var wanted = _motor != null && _maxSpeedHint > 0f
+                ? Mathf.Clamp01(_motor.Velocity.magnitude / _maxSpeedHint) : 0f;
             _speedRatio = Mathf.Lerp(_speedRatio, wanted, weight);
-            Lens.fieldOfView = baseFov + fovBoost * _speedRatio;
+            Lens.fieldOfView = _baseFov + _fovBoost * _speedRatio;
             if (_shakeTime > 0f)
             {
                 _shakeTime = Mathf.Max(0f, _shakeTime - delta);
@@ -83,8 +84,8 @@ namespace Game.Gameplay.Cameras
         {
             var turn = Quaternion.Euler(0f, _yaw, 0f);
             var ahead = turn * Vector3.forward;
-            var eye = _focus - ahead * (distance + speedPullback * _speedRatio) + Vector3.up * height;
-            var aim = _focus + ahead * (lookAhead + lookAheadBoost * _speedRatio);
+            var eye = _focus - ahead * (_distance + _speedPullback * _speedRatio) + Vector3.up * _height;
+            var aim = _focus + ahead * (_lookAhead + _lookAheadBoost * _speedRatio);
             if (_shakeTime > 0f && _shakeDuration > 0f)
             {
                 var decay = _shakeTime / _shakeDuration;

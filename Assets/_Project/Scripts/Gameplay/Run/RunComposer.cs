@@ -65,8 +65,7 @@ namespace Game.Gameplay.Run
             var scope = new RunScope(events, machine, log);
             // first, so that no one else reacts to a result before it is applied
             if (request.OnFinished != null) scope.Bag.Add(events.RunFinished.Subscribe(request.OnFinished));
-            var rules = definition.tuning.ToRules();
-            rules.Stars = definition.StarTargets();
+            var rules = definition.tuning.ToRules(definition.StarTargets());
             scope.Energy = new EnergyModel(rules);
             scope.Referee = new RunReferee(rules, scope.Energy, machine, events,
                 new RunId(Guid.NewGuid().ToByteArray()), definition.id, log);
@@ -83,10 +82,10 @@ namespace Game.Gameplay.Run
             var level = request.LevelSlot != null ? Object.Instantiate(prefab, request.LevelSlot) : Object.Instantiate(prefab);
             scope.Own(() => Remove(level.gameObject));
             scope.Level = level;
-            scope.Register(level.finish);
-            foreach (var zone in level.checkpoints) scope.Register(zone);
-            foreach (var zone in level.hazards) scope.Register(zone);
-            foreach (var zone in level.pickups) scope.Register(zone);
+            scope.Register(level.Finish);
+            foreach (var zone in level.Checkpoints) scope.Register(zone);
+            foreach (var zone in level.Hazards) scope.Register(zone);
+            foreach (var zone in level.Pickups) scope.Register(zone);
             // a pickup leaves only once the referee has granted it
             scope.Bag.Add(events.PickupCollected.Subscribe(info =>
             {
@@ -96,14 +95,14 @@ namespace Game.Gameplay.Run
             var motor = Object.Instantiate(definition.raft.prefab);
             scope.Own(() => Remove(motor.gameObject));
             GameLayers.Put(motor.gameObject, GameLayers.Raft);
-            var bounds = level.playBounds;
+            var bounds = level.PlayBounds;
             bounds.center += level.transform.position;
             // the player in the first seat, each crew mate in one beside
             var crew = Mathf.Clamp(request.CrewSize, 0, 3);
             var seats = new float[1 + crew];
             for (var mate = 1; mate <= crew; mate++) seats[mate] = CrewIntentSource.SeatOf(mate);
-            motor.Construct(definition.raft, level.start.position, log, scope.Contacts, bounds, seats,
-                level.start.eulerAngles.y);
+            motor.Construct(definition.raft, level.StartPoint.position, log, scope.Contacts, bounds, seats,
+                level.StartPoint.eulerAngles.y);
             motor.CrewShare = definition.raft.crewShare;
             RaftDresser.Apply(motor, request.Look);
             scope.Motor = motor;
@@ -114,12 +113,12 @@ namespace Game.Gameplay.Run
             }
 
             var checkpoints = new List<Pose>();
-            foreach (var marker in level.checkpoints)
+            foreach (var marker in level.Checkpoints)
                 checkpoints.Add(new Pose(marker.transform.position, marker.transform.rotation));
-            foreach (var mover in level.movers) mover.Construct();
-            for (var index = 0; index < level.spawners.Count; index++)
+            foreach (var mover in level.Movers) mover.Construct();
+            for (var index = 0; index < level.Spawners.Count; index++)
             {
-                var spawner = level.spawners[index];
+                var spawner = level.Spawners[index];
                 // the same choices on every attempt at a level
                 spawner.Construct(scope.Register, scope.Release, Seed(definition.id + "/" + index));
                 scope.Own(spawner.ReturnAll);
@@ -127,7 +126,7 @@ namespace Game.Gameplay.Run
             if (source is BotIntentSource bot)
             {
                 var path = new List<Vector3>();
-                foreach (var point in level.waypoints) path.Add(point.position);
+                foreach (var point in level.Waypoints) path.Add(point.position);
                 bot.Bind(path, motor);
                 scope.Own(bot.Unbind);
             }
@@ -140,11 +139,11 @@ namespace Game.Gameplay.Run
             for (var mate = 1; mate <= crew; mate++)
                 sources.Add(new CrewIntentSource(leader, motor, mate, Seed(definition.id + "/crew/" + mate)));
             ticker.Construct(machine, scope.Referee, motor, scope.Contacts, sources, checkpoints,
-                level.movers, level.spawners);
+                level.Movers, level.Spawners);
             ticker.Respawned = () =>
             {
-                foreach (var spawner in level.spawners)
-                    if (spawner.resetOnRespawn) spawner.ReturnAll();
+                foreach (var spawner in level.Spawners)
+                    if (spawner.ResetOnRespawn) spawner.ReturnAll();
             };
             scope.Ticker = ticker;
             var vfx = runRoot.AddComponent<VfxDirector>();

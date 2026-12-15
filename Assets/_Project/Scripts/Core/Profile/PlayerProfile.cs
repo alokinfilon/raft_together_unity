@@ -11,16 +11,16 @@ namespace Game.Core.Profile
         public const string FtueSeen = "milestone.ftue.seen";
     }
 
-    /// <summary>What the profile holds about one level. A copy.</summary>
-    public sealed class LevelRecord
+    /// <summary>What the profile holds about one level. A copy, and a value: it cannot be changed.</summary>
+    public sealed record LevelRecord
     {
-        public string LevelId;
-        public bool Completed;
+        public string LevelId { get; init; }
+        public bool Completed { get; init; }
         /// <summary>-1 until the level has been won.</summary>
-        public long BestTimeMs;
-        public long Attempts;
+        public long BestTimeMs { get; init; }
+        public long Attempts { get; init; }
         /// <summary>The most stars any run of this level has earned, 0 to 3.</summary>
-        public int Stars;
+        public int Stars { get; init; }
     }
 
     /// <summary>What screens may know about progress.</summary>

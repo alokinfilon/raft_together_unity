@@ -1,12 +1,12 @@
 namespace Game.Core.Run
 {
     /// <summary>What a level asks for each star. Filled once by whoever builds the run.</summary>
-    public sealed class StarTargets
+    public sealed record StarTargets
     {
         /// <summary>The second star: finish with no more hits than this.</summary>
-        public int MaxHits = 5;
+        public int MaxHits { get; init; } = 5;
         /// <summary>The third star: finish within this many seconds of play. 0 means there is no such star.</summary>
-        public double ParSeconds;
+        public double ParSeconds { get; init; }
     }
 
     /// <summary>Stars for one run. Pure: the same run always earns the same stars.</summary>

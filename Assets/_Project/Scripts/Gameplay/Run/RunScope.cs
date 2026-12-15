@@ -37,7 +37,21 @@ namespace Game.Gameplay.Run
             Contacts = new ContactResolver(log);
         }
 
-        public void Begin() => Machine.TryMove(RunPhase.Countdown);
+        /// <summary>Starts the countdown. Everything that steps or judges the run must exist by now;
+        /// a half-built run fails here and says what is missing, not later as a null.</summary>
+        public void Begin()
+        {
+            var missing = new List<string>();
+            if (Ticker == null) missing.Add(nameof(Ticker));
+            if (Intent == null) missing.Add(nameof(Intent));
+            if (Motor == null) missing.Add(nameof(Motor));
+            if (Level == null) missing.Add(nameof(Level));
+            if (Energy == null) missing.Add(nameof(Energy));
+            if (Referee == null) missing.Add(nameof(Referee));
+            if (missing.Count > 0)
+                throw new InvalidOperationException("The run began before it was built: " + string.Join(", ", missing));
+            Machine.TryMove(RunPhase.Countdown);
+        }
 
         public void Register(ContactZone zone)
         {

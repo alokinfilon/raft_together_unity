@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace Game.Gameplay.Level
 {
@@ -6,10 +7,17 @@ namespace Game.Gameplay.Level
     /// on run time alone, so a pause holds it and a retry repeats it.</summary>
     public abstract class RunMover : MonoBehaviour
     {
+        [SerializeField, FormerlySerializedAs("periodSeconds")] float _periodSeconds = 4f;
+        [SerializeField, FormerlySerializedAs("phase")] float _phase;
+
         /// <summary>For movers, the time there and back or once round.</summary>
-        public float periodSeconds = 4f;
+        public float PeriodSeconds => _periodSeconds;
         /// <summary>Where in the period it starts, 0 to 1.</summary>
-        public float phase;
+        public float Phase => _phase;
+
+        /// <summary>The part that moves, and so the one that carries the kinematic body: colliders
+        /// below it move with it, and the physics engine is told they are moving.</summary>
+        public abstract Transform Moving { get; }
 
         public virtual void Construct() => PoseAt(0f);
         public abstract void PoseAt(float runTime);

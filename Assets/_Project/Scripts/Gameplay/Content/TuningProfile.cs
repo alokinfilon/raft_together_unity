@@ -21,8 +21,9 @@ namespace Game.Gameplay.Content
         public float minEnergyToThrust = 10f;
         public bool emptyEnergyEndsRun;
 
-        public RunRules ToRules() => new RunRules
+        public RunRules ToRules(StarTargets stars = null) => new RunRules
         {
+            Stars = stars ?? new StarTargets(),
             CountdownSeconds = countdownSeconds,
             RecoverySeconds = recoverySeconds,
             AttemptLimit = attemptLimit,

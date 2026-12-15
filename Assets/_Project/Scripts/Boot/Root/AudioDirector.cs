@@ -39,9 +39,9 @@ namespace Game.Boot.Root
             _run = run;
             _bag = new SubscriptionBag();
             _bag.Add(run.Events.HazardHit.Subscribe(hit => _audio.PlaySfx(
-                Cue((run.Entity(hit.EntityId) as HazardZone)?.definition?.cue, AudioCues.HazardBlock))));
+                Cue((run.Entity(hit.EntityId) as HazardZone)?.Definition?.cue, AudioCues.HazardBlock))));
             _bag.Add(run.Events.PickupCollected.Subscribe(info => _audio.PlaySfx(
-                Cue((run.Entity(info.EntityId) as PickupZone)?.definition?.cue, AudioCues.PickupEnergy))));
+                Cue((run.Entity(info.EntityId) as PickupZone)?.Definition?.cue, AudioCues.PickupEnergy))));
             _bag.Add(run.Events.CheckpointReached.Subscribe(_ => _audio.PlaySfx(AudioCues.Checkpoint)));
             _bag.Add(run.Events.ActionUsed.Subscribe(_ => _audio.PlaySfx(AudioCues.Go)));
             _bag.Add(run.Events.PhaseChanged.Subscribe(OnPhase));

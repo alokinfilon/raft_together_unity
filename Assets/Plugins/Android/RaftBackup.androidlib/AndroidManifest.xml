@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Merged into the app. The saved profile and the settings travel to a new phone with the
+     account's backup; the consent answer does not (it is a choice made on each install), and
+     neither do temporary files or the quarantine folder. See docs/decisions/0008. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.raft.backup">
+  <application
+      android:allowBackup="true"
+      android:fullBackupContent="@xml/raft_backup_rules"
+      android:dataExtractionRules="@xml/raft_data_extraction_rules" />
+</manifest>

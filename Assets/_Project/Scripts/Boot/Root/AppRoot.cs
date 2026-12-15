@@ -86,16 +86,17 @@ namespace Game.Boot.Root
         DeviceControls _controls;
         TextTable _texts;
         LevelOrder _order;
-        ProfileNotices _notices;
         SuspendHandler _suspend;
         LifecycleRelay _lifecycle;
         PlatformPolicy _policy;
+        AppPresenter _presenter;
         LoadingCover _cover;
         Hud _hud;
         PauseScreen _pauseScreen;
         ResultScreen _resultScreen;
+        ProfileNotices _notices;
         GameObject _bootError;
-        bool _returnToLevels, _leftWhileLoading, _started, _shellBuilt, _booting;
+        bool _started, _shellBuilt, _booting;
         AppScope _scope;
         BootSequence _boot;
 
@@ -143,18 +144,16 @@ namespace Game.Boot.Root
             Host.Look = WornLook;
             Host.Log = _log;
             Flow = new AppFlow(Host, Pause, _events, _order.Following, _log) { Profile = Profile };
-            Flow.PresentResult = PresentResult;
+            _presenter = new AppPresenter(Flow, Pause, Host, Profile, Settings, _order, _events,
+                resultDelaySeconds, routine => StartCoroutine(routine));
+            Flow.PresentResult = _presenter.PresentResult;
             Host.OnFinished = Flow.ApplyResult;
 
             _lifecycle = gameObject.AddComponent<LifecycleRelay>();
-            _suspend = new SuspendHandler(Pause, () => Flow.State == AppState.InRun, OpenPause, ReleaseInput,
+            _suspend = new SuspendHandler(Pause, () => Flow.State == AppState.InRun, _presenter.OpenPause, ReleaseInput,
                 () => SaveNow(CommitReason.Suspend));
             _lifecycle.Handler = _suspend.Handle;
 
-            _events.AppStateChanged.Subscribe(OnAppState);
-            _events.PauseChanged.Subscribe(_ => PresentHud());
-            _events.LifecycleChanged.Subscribe(OnLifecycle);
-            _events.ProfileSaved.Subscribe(OnProfileSaved);
             _events.SettingsChanged.Subscribe(OnSettingsChanged);
 
             _boot = new BootSequence(Stages(), _log);
@@ -194,6 +193,7 @@ namespace Game.Boot.Root
             {
                 if (top != null && Flow.State != AppState.Booting) _sounds.OnScreenShown();
             };
+            _presenter.Attach(Router, Prompts, _hud, _cover, _pauseScreen, _resultScreen, _notices, _sounds);
             _shellBuilt = true;
         }
 
@@ -285,17 +285,13 @@ namespace Game.Boot.Root
         }
 
         /// <summary>For looking at a level without the readouts and buttons over it.</summary>
-        public void ToggleHud()
-        {
-            var canvas = _hud.GetComponentInParent<Canvas>(true);
-            canvas.enabled = !canvas.enabled;
-        }
+        public void ToggleHud() => _presenter.ToggleHud();
 
         /// <summary>The system back gesture, and Escape on a computer: the top screen decides.</summary>
         public void Back()
         {
             if (Flow.State == AppState.LoadingLevel) Flow.CancelLoad();
-            else if (!Router.Back()) OpenPause();
+            else if (!Router.Back()) _presenter.OpenPause();
         }
 
         void OnApplicationQuit()
@@ -374,10 +370,10 @@ namespace Game.Boot.Root
             Router.ModalChanged = modal =>
             {
                 if (modal) ReleaseInput();
-                PresentHud();
+                _presenter.PresentHud();
             };
 
-            _hud = Hud.Make(hudLayer, _texts, _controls.Collector, OpenPause);
+            _hud = Hud.Make(hudLayer, _texts, _controls.Collector, _presenter.OpenPause);
             _cover = new LoadingCover(overlay, _texts);
             BuildBootError(overlay);
         }
@@ -449,132 +445,7 @@ namespace Game.Boot.Root
             return tiles;
         }
 
-        // ---- reactions ----
-
-        void OnAppState(AppState state)
-        {
-            _sounds.OnAppState(state);
-            PresentHud();
-            if (state == AppState.InRun) ShowHud();
-            else
-            {
-                Router.Remove(ScreenId.Pause);
-                Router.Remove(ScreenId.Result);
-            }
-            switch (state)
-            {
-                case AppState.Menu:
-                    _leftWhileLoading = false;
-                    _cover.Show(false);
-                    ShowMenu();
-                    break;
-                case AppState.LoadingLevel:
-                case AppState.Unloading:
-                    if (!_cover.IsShown) _cover.Show(true);
-                    LeaveMenu();
-                    break;
-                case AppState.InRun:
-                    _cover.Show(false);
-                    // a run must not go on behind a popup, or start for a player who looked away
-                    if (Prompts.IsAsking || _leftWhileLoading)
-                    {
-                        _leftWhileLoading = false;
-                        OpenPause();
-                    }
-                    break;
-            }
-        }
-
-        /// <summary>Under any popup already up. A run started from the level list returns to it.</summary>
-        void ShowMenu()
-        {
-            if (_returnToLevels) Router.PushUnder(ScreenId.LevelSelect);
-            Router.PushUnder(ScreenId.Home);
-            if (Flow.MenuMessageKey.Length > 0) Prompts.Notice(Flow.MenuMessageKey);
-            _notices.ShowDue();
-        }
-
-        void LeaveMenu()
-        {
-            if (Router.Holds(ScreenId.Home)) _returnToLevels = Router.Holds(ScreenId.LevelSelect);
-            Router.Remove(ScreenId.Privacy);
-            Router.Remove(ScreenId.Settings);
-            Router.Remove(ScreenId.LevelSelect);
-            Router.Remove(ScreenId.Home);
-        }
-
-        void ShowHud()
-        {
-            var run = Host.Current;
-            _hud.ApplyLayout(Settings.Get(SettingKeys.ControlsSwapped), (float)Settings.Get(SettingKeys.ControlsScale));
-            _hud.Bind(run, Profile.Current);
-            run.Own(_hud.Unbind);
-            _sounds.Bind(run);
-            run.Own(_sounds.Unbind);
-            PresentHud();
-        }
-
-        void PresentHud()
-        {
-            if (_hud != null) _hud.Present(Flow.State == AppState.InRun, Pause.IsPaused || Prompts.IsAsking);
-        }
-
         void ReleaseInput() => _controls.Collector.Reset();
-
-        /// <summary>Only a run still being played can be paused; a finished one has its own screen.
-        /// Opening it twice does nothing.</summary>
-        void OpenPause()
-        {
-            if (Flow.State != AppState.InRun || Host.Current == null) return;
-            var phase = Host.Current.Phase;
-            if (phase == RunPhase.Countdown || phase == RunPhase.Active || phase == RunPhase.Recovering)
-                Router.PushUnder(ScreenId.Pause);
-        }
-
-        /// <summary>The result is already applied and written; the screen follows a moment later.</summary>
-        void PresentResult(RunResult result)
-        {
-            var following = _order.Following(result.LevelId);
-            var record = Profile.Current.FindLevel(result.LevelId);
-            var shown = new ShownResult
-            {
-                Result = result,
-                OfferNext = result.Outcome == RunOutcome.Won && following.Length > 0 && _order.IsOpen(following),
-                BestTimeMs = record != null ? record.BestTimeMs : -1,
-                Kept = Profile.Status != ProfileStatus.ReadOnly,
-                Stars = result.Stars,
-                NewStars = Profile.Status != ProfileStatus.ReadOnly ? Profile.LastReward.NewStars : 0,
-                Coins = Profile.Status != ProfileStatus.ReadOnly ? Profile.LastReward.Coins : 0,
-                TotalCoins = Profile.Current.Coins,
-            };
-            StartCoroutine(ShowResult(shown));
-        }
-
-        IEnumerator ShowResult(ShownResult shown)
-        {
-            yield return new WaitForSecondsRealtime(resultDelaySeconds);
-            // not if that run is gone by now
-            var run = Host.Current;
-            if (Flow.State != AppState.InRun || run == null || run.Referee.Result == null
-                || !run.Referee.Result.RunId.Equals(shown.Result.RunId)) yield break;
-            _resultScreen.Shown = shown;
-            Router.Remove(ScreenId.Pause);
-            Router.PushUnder(ScreenId.Result);
-        }
-
-        /// <summary>A player who left during a load may come back before it ends: the run waits.</summary>
-        void OnLifecycle(LifecycleState state)
-        {
-            if (state == LifecycleState.Foreground) return;
-            if (Flow.State == AppState.LoadingLevel || Flow.State == AppState.Unloading) _leftWhileLoading = true;
-            // a count in progress does not carry on for someone who looked away
-            if (Router.Holds(ScreenId.Pause)) _pauseScreen.ShowButtons();
-        }
-
-        void OnProfileSaved(ProfileSavedInfo info)
-        {
-            if (!info.Success && Profile.FailedInARow == ProfileRepository.TellAfter) Prompts.Notice("save.failed");
-        }
 
         void OnSettingsChanged(SettingChange change)
         {

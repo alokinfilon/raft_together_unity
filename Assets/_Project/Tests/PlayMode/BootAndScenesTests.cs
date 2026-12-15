@@ -187,7 +187,7 @@ namespace Game.Tests.PlayMode
             Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("Play"));
             Assert.That(_app.Scenes.Anchor, Is.Not.Null);
             Assert.That(_app.Host.Current.Level.gameObject.scene.name, Is.EqualTo("Play"), "the level is made in it");
-            Assert.That(_app.Host.Current.Level.transform.parent, Is.SameAs(_app.Scenes.Anchor.levelSlot));
+            Assert.That(_app.Host.Current.Level.transform.parent, Is.SameAs(_app.Scenes.Anchor.LevelSlot));
             Assert.That(menuCamera.enabled, Is.False, "one camera at a time");
             Assert.That(Object.FindObjectsByType<AudioListener>(FindObjectsSortMode.None).Length, Is.EqualTo(1));
             Assert.That(Object.FindObjectsByType<AppRoot>(FindObjectsSortMode.None).Length, Is.EqualTo(1));

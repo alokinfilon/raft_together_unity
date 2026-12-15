@@ -4,6 +4,7 @@ using Game.Core.Run;
 using Game.Gameplay.Content;
 using Game.Gameplay.Vehicle;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace Game.Gameplay.Contacts
 {
@@ -11,10 +12,12 @@ namespace Game.Gameplay.Contacts
     /// referee has granted it.</summary>
     public sealed class PickupZone : ContactZone
     {
-        public PickupDefinition definition;
+        [SerializeField, FormerlySerializedAs("definition")] PickupDefinition _definition;
+
+        public PickupDefinition Definition => _definition;
 
         public override ContactReport MakeReport() =>
-            new ContactReport(ContactKind.Pickup, EntityId, definition.energyDelta);
+            new ContactReport(ContactKind.Pickup, EntityId, _definition.energyDelta);
 
         public void Consume() => gameObject.SetActive(false);
     }

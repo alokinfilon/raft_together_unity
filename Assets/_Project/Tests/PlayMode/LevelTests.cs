@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using Game.Core.Common;
@@ -10,6 +11,7 @@ using Game.Gameplay.Run;
 using Game.Gameplay.Vehicle;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 namespace Game.Tests.PlayMode
 {
@@ -108,10 +110,10 @@ namespace Game.Tests.PlayMode
         {
             Open("greybox_01");
             Assert.That(_run.Motor.gameObject.layer, Is.EqualTo(GameLayers.Raft));
-            Assert.That(_run.Level.finish.gameObject.layer, Is.EqualTo(GameLayers.Finish));
-            Assert.That(_run.Level.checkpoints.All(zone => zone.gameObject.layer == GameLayers.Checkpoint));
-            Assert.That(_run.Level.hazards.All(zone => zone.gameObject.layer == GameLayers.Hazard));
-            Assert.That(_run.Level.pickups.All(zone => zone.gameObject.layer == GameLayers.Pickup));
+            Assert.That(_run.Level.Finish.gameObject.layer, Is.EqualTo(GameLayers.Finish));
+            Assert.That(_run.Level.Checkpoints.All(zone => zone.gameObject.layer == GameLayers.Checkpoint));
+            Assert.That(_run.Level.Hazards.All(zone => zone.gameObject.layer == GameLayers.Hazard));
+            Assert.That(_run.Level.Pickups.All(zone => zone.gameObject.layer == GameLayers.Pickup));
         }
 
         /// <summary>The definitions are shared by every run: a run reads them and never writes them.</summary>
@@ -122,8 +124,8 @@ namespace Game.Tests.PlayMode
             {
                 var level = Level("greybox_01");
                 var parts = new List<string> { JsonUtility.ToJson(level), JsonUtility.ToJson(level.tuning), JsonUtility.ToJson(level.raft) };
-                parts.AddRange(level.prefab.hazards.Select(zone => JsonUtility.ToJson(zone.definition)));
-                parts.AddRange(level.prefab.pickups.Select(zone => JsonUtility.ToJson(zone.definition)));
+                parts.AddRange(level.prefab.Hazards.Select(zone => JsonUtility.ToJson(zone.Definition)));
+                parts.AddRange(level.prefab.Pickups.Select(zone => JsonUtility.ToJson(zone.Definition)));
                 return string.Join("\n", parts);
             }
 
@@ -192,14 +194,14 @@ namespace Game.Tests.PlayMode
                 Game.Gameplay.Content.HatKind.Crown, new Color(1f, 0.8f, 0.1f));
             Open("greybox_01", look: look, dressed: true);
             var block = new MaterialPropertyBlock();
-            var tube = _run.Motor.GetComponentInChildren<RaftBob>().tube.GetComponentInChildren<Renderer>();
+            var tube = _run.Motor.GetComponentInChildren<RaftBob>().Tube.GetComponentInChildren<Renderer>();
             tube.GetPropertyBlock(block);
             var shown = block.GetColor("_BaseColor");
             Assert.That(new[] { shown.r, shown.g, shown.b }, Is.EqualTo(new[] { look.Tube.r, look.Tube.g, look.Tube.b }).Within(0.001f));
-            var player = _run.Motor.GetComponentsInChildren<RiderMotion>().Single(one => one.riderIndex == 0);
+            var player = _run.Motor.GetComponentsInChildren<RiderMotion>().Single(one => one.RiderIndex == 0);
             Assert.That(player.transform.Find(RaftDresser.HatName), Is.Not.Null, "the crown is on");
             Open("greybox_01");
-            player = _run.Motor.GetComponentsInChildren<RiderMotion>().Single(one => one.riderIndex == 0);
+            player = _run.Motor.GetComponentsInChildren<RiderMotion>().Single(one => one.RiderIndex == 0);
             Assert.That(player.transform.Find(RaftDresser.HatName), Is.Null, "plain has no hat");
         }
 
@@ -213,7 +215,7 @@ namespace Game.Tests.PlayMode
             var prefab = Level(id).prefab;
             Assert.That(prefab.Problems(), Is.Empty);
             Assert.That(
-                new[] { prefab.checkpoints.Count, prefab.hazards.Count, prefab.pickups.Count, prefab.movers.Count, prefab.waypoints.Count },
+                new[] { prefab.Checkpoints.Count, prefab.Hazards.Count, prefab.Pickups.Count, prefab.Movers.Count, prefab.Waypoints.Count },
                 Is.EqualTo(new[] { checkpoints, hazards, pickups, movers, waypoints }));
         }
 
@@ -226,10 +228,10 @@ namespace Game.Tests.PlayMode
         {
             var prefab = Level(id).prefab;
             var pieces = prefab.GetComponentsInChildren<SceneryPiece>(true);
-            Assert.That(pieces.Count(piece => piece.solid != null), Is.GreaterThan(5), "land and buildings");
-            Assert.That(pieces.Sum(piece => piece.places.Length), Is.GreaterThan(100), "trees and plants");
-            Assert.That(pieces.Where(piece => piece.places.Length > 0)
-                .All(piece => piece.mesh != null && piece.material != null && piece.material.enableInstancing));
+            Assert.That(pieces.Count(piece => piece.Solid != null), Is.GreaterThan(5), "land and buildings");
+            Assert.That(pieces.Sum(piece => piece.Places.Count), Is.GreaterThan(100), "trees and plants");
+            Assert.That(pieces.Where(piece => piece.Places.Count > 0)
+                .All(piece => piece.Mesh != null && piece.Material != null && piece.Material.enableInstancing));
             Assert.That(prefab.GetComponentsInChildren<Collider>(true)
                 .Where(collider => collider.GetComponentInParent<SceneryPiece>() != null), Is.Empty, "looks only");
         }
@@ -260,12 +262,12 @@ namespace Game.Tests.PlayMode
         {
             Open("greybox_01");
             Play();
-            var coin = _run.Level.pickups[0];
+            var coin = _run.Level.Pickups[0];
             PutOn(coin);
             Tick(3);
             Assert.That(coin.gameObject.activeSelf, Is.False, "it has left the water");
             var taken = _run.Referee.PickupCount;
-            Assert.That(taken, Is.EqualTo(_run.Level.pickups.Count(one => !one.gameObject.activeSelf)));
+            Assert.That(taken, Is.EqualTo(_run.Level.Pickups.Count(one => !one.gameObject.activeSelf)));
             PutOn(coin);
             Tick(3);
             Assert.That(_run.Referee.PickupCount, Is.EqualTo(taken), "and is not taken again");
@@ -276,7 +278,7 @@ namespace Game.Tests.PlayMode
         {
             Open("greybox_01");
             Play();
-            var hazard = _run.Level.hazards.First(one => !one.definition.blasts && one.definition.energyDelta < 0f);
+            var hazard = _run.Level.Hazards.First(one => !one.Definition.blasts && one.Definition.energyDelta < 0f);
             PutOn(hazard);
             Tick(3);
             Assert.That(_run.Referee.HitCount, Is.EqualTo(1));
@@ -288,10 +290,10 @@ namespace Game.Tests.PlayMode
         {
             Open("greybox_01");
             Play();
-            var marker = _run.Level.checkpoints[1];
+            var marker = _run.Level.Checkpoints[1];
             PutOn(marker);
             Tick(3);
-            Assert.That(_run.Referee.CheckpointIndex, Is.EqualTo(marker.index));
+            Assert.That(_run.Referee.CheckpointIndex, Is.EqualTo(marker.Index));
 
             _run.Motor.Teleport(new Vector3(5000f, 0f, 0f));
             Tick(3);
@@ -306,7 +308,7 @@ namespace Game.Tests.PlayMode
         {
             Open("demo_swing");
             Play();
-            PutOn(_run.Level.finish);
+            PutOn(_run.Level.Finish);
             Tick(3);
             Assert.That(_run.Phase, Is.EqualTo(RunPhase.Won));
         }
@@ -318,7 +320,7 @@ namespace Game.Tests.PlayMode
             {
                 Open("greybox_03");
                 Tick(137);
-                return _run.Level.movers.SelectMany(mover => mover.GetComponentsInChildren<Transform>())
+                return _run.Level.Movers.SelectMany(mover => mover.GetComponentsInChildren<Transform>())
                     .Select(part => part.rotation).ToArray();
             }
 
@@ -362,11 +364,13 @@ namespace Game.Tests.PlayMode
             var node = new GameObject("spawner");
             _made.Add(node);
             var spawner = node.AddComponent<Spawner>();
-            spawner.actor = actor;
-            spawner.maxLive = 2;
-            spawner.firstAfterSeconds = 1f;
-            spawner.everySeconds = 1f;
-            spawner.lifetimeSeconds = 10f;
+            var fields = new UnityEditor.SerializedObject(spawner);
+            fields.FindProperty("_actor").objectReferenceValue = actor;
+            fields.FindProperty("_maxLive").intValue = 2;
+            fields.FindProperty("_firstAfterSeconds").floatValue = 1f;
+            fields.FindProperty("_everySeconds").floatValue = 1f;
+            fields.FindProperty("_lifetimeSeconds").floatValue = 10f;
+            fields.ApplyModifiedPropertiesWithoutUndo();
             var lastId = 0;
             var known = new HashSet<ContactZone>();
             spawner.Construct(zone => { zone.EntityId = ++lastId; known.Add(zone); }, zone => known.Remove(zone), 7);
@@ -379,6 +383,130 @@ namespace Game.Tests.PlayMode
             spawner.ReturnAll();
             Assert.That(known, Is.Empty);
             Assert.That(node.transform.childCount, Is.EqualTo(made), "nothing made during play");
+        }
+
+        /// <summary>Ids come from the order of building, never from time or chance, so two runs of
+        /// a level number their zones alike.</summary>
+        [Test]
+        public void EntityIdsAreTheSameInEveryBuildOfALevel()
+        {
+            List<int> Ids()
+            {
+                Open("greybox_02");
+                var zones = new List<ContactZone> { _run.Level.Finish };
+                zones.AddRange(_run.Level.Checkpoints);
+                zones.AddRange(_run.Level.Hazards);
+                zones.AddRange(_run.Level.Pickups);
+                return zones.Select(zone => zone.EntityId).ToList();
+            }
+
+            var first = Ids();
+            var second = Ids();
+            Assert.That(first, Is.Not.Empty);
+            Assert.That(first.All(id => id > 0), "every zone has an id");
+            Assert.That(first.Distinct().Count(), Is.EqualTo(first.Count), "no id twice");
+            Assert.That(second, Is.EqualTo(first));
+        }
+
+        /// <summary>Ten tries in a row must not leave ten of anything behind.</summary>
+        [Test]
+        public void TenRetriesLeaveTheSameNumberOfObjects()
+        {
+            int Live() => Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length;
+
+            Open("greybox_01");
+            Play();
+            var marker = _run.Level.Checkpoints[1];
+            PutOn(marker);
+            Tick(3);
+            var before = Live();
+            for (var attempt = 0; attempt < 10; attempt++)
+            {
+                _run.Motor.Teleport(new Vector3(5000f, 0f, 0f));
+                Tick(5);
+            }
+            Assert.That(Live(), Is.EqualTo(before));
+            Assert.That(_run.Level.Spawners.All(one => one.LiveCount <= one.MaxLive));
+        }
+
+        /// <summary>A pooled actor that comes back is the same object, in its starting state, with
+        /// a new id.</summary>
+        [Test]
+        public void APooledActorComesBackAsNew()
+        {
+            var actor = new GameObject("actor");
+            _made.Add(actor);
+            actor.AddComponent<HazardZone>();
+            var node = new GameObject("spawner");
+            _made.Add(node);
+            var spawner = node.AddComponent<Spawner>();
+            var fields = new UnityEditor.SerializedObject(spawner);
+            fields.FindProperty("_actor").objectReferenceValue = actor;
+            fields.FindProperty("_maxLive").intValue = 1;
+            fields.FindProperty("_firstAfterSeconds").floatValue = 1f;
+            fields.FindProperty("_everySeconds").floatValue = 1f;
+            fields.FindProperty("_lifetimeSeconds").floatValue = 1.5f;
+            fields.ApplyModifiedPropertiesWithoutUndo();
+            var ids = new List<int>();
+            var lastId = 0;
+            spawner.Construct(zone => { zone.EntityId = ++lastId; ids.Add(zone.EntityId); }, zone => { }, 3);
+            var pooled = node.transform.GetChild(0);
+
+            spawner.Tick(1f);
+            Assert.That(pooled.gameObject.activeSelf, Is.True);
+            pooled.localPosition = new Vector3(4f, 5f, 6f); // the actor was moved while out
+            spawner.Tick(2.6f);                              // time is up: it goes back, and the schedule sends it out again
+            Assert.That(pooled.gameObject.activeSelf, Is.True, "reused, not made again");
+            Assert.That(node.transform.childCount, Is.EqualTo(1));
+            Assert.That(pooled.localPosition.x, Is.Zero);
+            Assert.That(pooled.localPosition.y, Is.Zero);
+            Assert.That(ids.Count, Is.EqualTo(2));
+            Assert.That(ids[1], Is.Not.EqualTo(ids[0]), "a new id");
+        }
+
+        /// <summary>The run clock is stepped by physics ticks. With the engine paused no tick comes,
+        /// so the countdown and the recovery do not move.</summary>
+        [UnityTest]
+        public IEnumerator APausedEngineFreezesTheRunClock()
+        {
+            Physics.simulationMode = SimulationMode.FixedUpdate;
+            Open("greybox_01");
+            yield return new WaitForSeconds(0.3f);
+            var ran = _run.Ticker.Tick;
+            Assert.That(ran, Is.GreaterThan(0), "ticks come while the engine runs");
+
+            var scale = Time.timeScale;
+            Time.timeScale = 0f;
+            try
+            {
+                var tick = _run.Ticker.Tick;
+                var left = _run.Referee.CountdownLeftSeconds;
+                var phase = _run.Phase;
+                for (var frame = 0; frame < 20; frame++) yield return null;
+                Assert.That(_run.Ticker.Tick, Is.EqualTo(tick));
+                Assert.That(_run.Referee.CountdownLeftSeconds, Is.EqualTo(left));
+                Assert.That(_run.Phase, Is.EqualTo(phase));
+            }
+            finally
+            {
+                Time.timeScale = scale;
+            }
+        }
+
+        /// <summary>Nothing that steps a run may be called before the run is built whole.</summary>
+        [Test]
+        public void ARunThatIsNotWholeCannotBegin()
+        {
+            var events = new RunEvents(new Quiet());
+            var scope = new RunScope(events, new RunStateMachine(events, new Quiet()), new Quiet());
+            try
+            {
+                Assert.Throws<System.InvalidOperationException>(() => scope.Begin());
+            }
+            finally
+            {
+                scope.Dispose();
+            }
         }
     }
 }

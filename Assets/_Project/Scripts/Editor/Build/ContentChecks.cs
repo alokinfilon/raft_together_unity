@@ -53,6 +53,7 @@ namespace Game.Editor.Build
                 if (id == null) continue;
                 if (!Id.IsMatch(id)) found.Add($"{path}: '{id}' is not an id");
                 if (!ids.Add(id)) found.Add($"{path}: the id {id} is used twice");
+                if (catalogue.retiredIds.Contains(id)) found.Add($"{path}: the id {id} was retired and may not be used again");
             }
             found.AddRange(Cosmetics(catalogue, texts));
             foreach (var level in catalogue.levels)
@@ -115,37 +116,37 @@ namespace Game.Editor.Build
         {
             var found = level.Problems();
             if (found.Count > 0) return found;
-            Listed(found, level, "finish zone", new[] { level.finish });
-            Listed(found, level, "checkpoints", level.checkpoints);
-            Listed(found, level, "hazards", level.hazards);
-            Listed(found, level, "pickups", level.pickups);
-            Listed(found, level, "spawners", level.spawners);
-            Listed(found, level, "movers", level.movers);
-            for (var index = 0; index < level.checkpoints.Count; index++)
-                if (level.checkpoints[index].index != index)
-                    found.Add($"checkpoint {index} is numbered {level.checkpoints[index].index}");
-            foreach (var zone in level.hazards)
-                Cue(found, zone.name, zone.definition.cue);
-            foreach (var zone in level.pickups)
-                Cue(found, zone.name, zone.definition.cue);
+            Listed(found, level, "finish zone", new[] { level.Finish });
+            Listed(found, level, "checkpoints", level.Checkpoints);
+            Listed(found, level, "hazards", level.Hazards);
+            Listed(found, level, "pickups", level.Pickups);
+            Listed(found, level, "spawners", level.Spawners);
+            Listed(found, level, "movers", level.Movers);
+            for (var index = 0; index < level.Checkpoints.Count; index++)
+                if (level.Checkpoints[index].Index != index)
+                    found.Add($"checkpoint {index} is numbered {level.Checkpoints[index].Index}");
+            foreach (var zone in level.Hazards)
+                Cue(found, zone.name, zone.Definition.cue);
+            foreach (var zone in level.Pickups)
+                Cue(found, zone.name, zone.Definition.cue);
 
-            var bounds = level.playBounds;
+            var bounds = level.PlayBounds;
             bounds.center += level.transform.position;
-            if (!bounds.Contains(level.start.position)) found.Add("the start is outside the play bounds");
-            if (!bounds.Contains(level.finish.transform.position)) found.Add("the finish is outside the play bounds");
+            if (!bounds.Contains(level.StartPoint.position)) found.Add("the start is outside the play bounds");
+            if (!bounds.Contains(level.Finish.transform.position)) found.Add("the finish is outside the play bounds");
             // a respawn outside the bounds would be sent back again every tick
-            foreach (var marker in level.checkpoints)
+            foreach (var marker in level.Checkpoints)
                 if (!bounds.Contains(marker.transform.position)) found.Add(marker.name + " is outside the play bounds");
-            foreach (var hazard in level.hazards)
+            foreach (var hazard in level.Hazards)
                 foreach (var collider in hazard.GetComponentsInChildren<Collider>(true))
-                    if (Flat(collider, level.start.position) < StartClearance)
+                    if (Flat(collider, level.StartPoint.position) < StartClearance)
                         found.Add(hazard.name + " covers the start");
 
             var depth = DepthInTicks * maxSpeed * tickSeconds;
-            var zones = new List<ContactZone> { level.finish };
-            zones.AddRange(level.checkpoints);
-            zones.AddRange(level.hazards);
-            foreach (var zone in zones.Concat(level.pickups))
+            var zones = new List<ContactZone> { level.Finish };
+            zones.AddRange(level.Checkpoints);
+            zones.AddRange(level.Hazards);
+            foreach (var zone in zones.Concat(level.Pickups))
             {
                 var shapes = zone.GetComponentsInChildren<Collider>(true);
                 if (shapes.Length == 0) found.Add(zone.name + " has no shape");
