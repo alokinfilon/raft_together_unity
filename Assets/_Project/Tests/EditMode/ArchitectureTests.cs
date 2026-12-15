@@ -40,10 +40,28 @@ namespace Game.Tests.EditMode
 
         [Test]
         public void OnlyThePlatformPolicyWritesTheFrameRateAndSleep() =>
-            Assert.That(Offenders(@"\b(targetFrameRate|vSyncCount|sleepTimeout)\s*=[^=]",
+            Assert.That(Offenders(@"\b(targetFrameRate|vSyncCount|sleepTimeout|renderScale|shadowDistance)\s*=[^=]",
                 "Boot/Root/PlatformPolicy.cs"), Is.Empty);
 
+        [Test]
+        public void OnlyTheAudioServicePlaysSound() =>
+            Assert.That(Offenders(@"\bAudioSource\b|\bAudioSource\s*\.\s*PlayClipAtPoint|AudioListener\s*\.\s*volume\s*=[^=]",
+                "Systems/Audio/AudioService.cs", "Boot/Root/AppRoot.cs"), Is.Empty);
+
+        [Test]
+        public void NothingMakesAMaterialCopyAtRunTime() =>
+            Assert.That(Offenders(@"\.\s*material\b(?!s)"), Is.Empty, "use the shared material or a property block");
+
         // ---- what the code may not call ----
+
+        [Test]
+        public void NoCodeReadsTheOldInputClass() =>
+            Assert.That(Offenders(@"\bInput\s*\.\s*(Get\w*|touches|touchCount|mousePosition|anyKey\w*|acceleration)\b"), Is.Empty);
+
+        [Test]
+        public void OnlyTheInputLayerReadsDevices() =>
+            Assert.That(Offenders(@"UnityEngine\s*\.\s*InputSystem|\b(Keyboard|Gamepad|Touchscreen|Pointer)\s*\.\s*current\b",
+                "Systems/Input/DeviceControls.cs", "Boot/Root/AppRoot.cs", "DevTools/DevPanel.cs"), Is.Empty);
 
         [Test]
         public void NothingIsFoundByNameOrCalledBlind() =>
@@ -198,7 +216,7 @@ namespace Game.Tests.EditMode
         [TestCase("Gameplay", "Game.Core", false, "")]
         [TestCase("Systems", "Game.Core Unity.InputSystem", false, "")]
         [TestCase("UI", "Game.Core Game.Gameplay UnityEngine.UI", false, "")]
-        [TestCase("Boot", "Game.Core Game.Gameplay Game.Systems Game.UI Unity.InputSystem UnityEngine.UI", false, "")]
+        [TestCase("Boot", "Game.Core Game.Gameplay Game.Systems Game.UI Unity.InputSystem Unity.RenderPipelines.Universal.Runtime UnityEngine.UI", false, "")]
         [TestCase("DevTools", "Game.Core Game.Gameplay Game.Boot Game.UI UnityEngine.UI Unity.InputSystem", false,
             "UNITY_EDITOR || GAME_DEV")]
         public void EveryAssemblyIsCutAsDeclared(string name, string references, bool noEngine, string constraint)

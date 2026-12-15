@@ -114,11 +114,22 @@ namespace Game.Tests.PlayMode
                 ("backdrop", _app.backdrop), ("markDone", _app.markDone), ("markLocked", _app.markLocked),
                 ("placeholderThumbnail", _app.placeholderThumbnail),
                 ("particleMaterial", _app.particleMaterial), ("rippleMaterial", _app.rippleMaterial),
+                ("inputActions", _app.inputActions),
             })
                 Assert.That(reference != null, Is.True, "AppRoot." + name + " is empty");
             Assert.That(_app.Catalogue.Levels, Is.Not.Empty);
             foreach (var level in _app.Catalogue.Levels)
                 Assert.That(level.Prefab != null, Is.True, level.Id + " has no prefab");
+        }
+
+        [UnityTest]
+        public IEnumerator EveryScreenIdHasAScreenAndTheActionsAssetHasItsMaps()
+        {
+            yield return Open();
+            foreach (ScreenId id in Enum.GetValues(typeof(ScreenId)))
+                Assert.That(_app.Router.IsRegistered(id), Is.True, id + " has no screen");
+            Assert.That(_app.inputActions.FindActionMap("Run"), Is.Not.Null);
+            Assert.That(_app.inputActions.FindActionMap("UI").FindAction("Cancel"), Is.Not.Null);
         }
 
         /// <summary>Puts the raft on the finish and waits for the result screen.</summary>
@@ -283,7 +294,10 @@ namespace Game.Tests.PlayMode
             var heard = new List<string>();
             _app.Audio.Sounded = heard.Add;
             Assert.That(_app.Audio.Music, Is.EqualTo(AudioCues.MenuMusic));
+            // a click may not repeat inside its gap, so the presses are spaced like a finger would
+            yield return new WaitForSecondsRealtime(0.2f);
             Press("common.ok");
+            yield return new WaitForSecondsRealtime(0.2f);
             Press("menu.play");
             Assert.That(heard, Does.Contain(AudioCues.UiClick));
             Press(First);
@@ -292,6 +306,7 @@ namespace Game.Tests.PlayMode
             Assert.That(heard, Does.Contain(AudioCues.Go));
 
             var run = _app.Host.Current;
+            yield return new WaitForSecondsRealtime(0.6f);
             heard.Clear();
             run.Events.PickupCollected.Publish(new PickupCollected(run.Level.Pickups[0].EntityId, 0, 1));
             run.Events.HazardHit.Publish(new HazardHit(run.Level.Hazards[0].EntityId, 1, 0));

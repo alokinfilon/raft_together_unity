@@ -15,6 +15,7 @@ namespace Game.Boot.Root
         readonly IPauseService _pause;
         SubscriptionBag _bag;
         RunScope _run;
+        IAudioLoop _push;
 
         public AudioDirector(IAudioCues audio, IPauseService pause)
         {
@@ -27,7 +28,7 @@ namespace Game.Boot.Root
             if (state == AppState.InRun) _audio.PlayMusic(AudioCues.RunMusic);
             else
             {
-                _audio.SetThrusting(false);
+                StopPush();
                 if (state == AppState.Menu) _audio.PlayMusic(AudioCues.MenuMusic);
             }
         }
@@ -53,12 +54,28 @@ namespace Game.Boot.Root
             _bag?.Dispose();
             _bag = null;
             _run = null;
-            _audio.SetThrusting(false);
+            StopPush();
         }
 
         /// <summary>Once a frame: the push loop follows whether the raft is being pushed.</summary>
-        public void Tick() => _audio.SetThrusting(_run != null && !_pause.IsPaused
-            && _run.Phase == RunPhase.Active && _run.Motor != null && _run.Motor.GrantedThrust);
+        public void Tick()
+        {
+            var pushing = _run != null && !_pause.IsPaused
+                && _run.Phase == RunPhase.Active && _run.Motor != null && _run.Motor.GrantedThrust;
+            if (pushing)
+            {
+                if (_push == null || !_push.IsPlaying) _push = _audio.StartLoop(AudioCues.Thrust);
+                _push.Hold();
+            }
+            else StopPush();
+            _audio.Tick();
+        }
+
+        void StopPush()
+        {
+            _push?.Stop();
+            _push = null;
+        }
 
         public void Dispose() => Unbind();
 

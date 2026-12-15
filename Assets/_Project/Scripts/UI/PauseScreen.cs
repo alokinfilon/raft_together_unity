@@ -11,28 +11,24 @@ namespace Game.UI
     {
         public override ScreenLayer Layer => ScreenLayer.Popups;
         public override BackBehaviour Back => BackBehaviour.Custom;
-        public bool IsCounting => _left > 0f;
+        public bool IsCounting => _presenter.IsCounting;
 
-        readonly IPauseService _pause;
-        readonly float _resumeSeconds;
+        readonly PausePresenter _presenter;
         readonly GameObject _title;
         readonly GameObject[] _buttons;
         readonly Text _count;
-        float _left;
-        PauseHold _hold;
 
         public PauseScreen(UiContext context, IPauseService pause, IAppCommands commands, float resumeSeconds)
             : base(context, "Pause")
         {
-            _pause = pause;
-            _resumeSeconds = resumeSeconds;
+            _presenter = new PausePresenter(pause, new View(this), () => context.Router.Remove(ScreenId.Pause), resumeSeconds);
             Ui.Fill(Root, "Dim", new Color(0f, 0f, 0f, 0.55f), true);
             var column = Ui.Column(SafeAreaFit.Under(Root), 700f, 28f);
             var title = Ui.Label(column, "Title", 64);
             title.text = Text("pause.title");
             _title = title.gameObject;
             var size = new Vector2(480f, 130f);
-            var resume = Ui.Button(column, "pause.resume", 52, size, Resume);
+            var resume = Ui.Button(column, "pause.resume", 52, size, _presenter.Resume);
             resume.SetText(Text("pause.resume"));
             var retry = Ui.Button(column, "pause.retry", 52, size, commands.Retry);
             retry.SetText(Text("pause.retry"));
@@ -45,57 +41,34 @@ namespace Game.UI
             Root.gameObject.AddComponent<EveryFrame>().Ticked = Tick;
         }
 
-        public override bool Enter()
-        {
-            _hold = _pause.Acquire(PauseReason.UserMenu);
-            ShowButtons();
-            return true;
-        }
-
-        public override void Exit()
-        {
-            ShowButtons();
-            _hold?.Dispose();
-            _hold = null;
-        }
-
-        /// <summary>Back resumes, or stops the count and shows the buttons again.</summary>
-        public override void HandleBack()
-        {
-            if (IsCounting) ShowButtons();
-            else Resume();
-        }
+        public override bool Enter() => _presenter.Enter();
+        public override void Exit() => _presenter.Exit();
+        public override void HandleBack() => _presenter.HandleBack();
 
         /// <summary>Also stops a count in progress.</summary>
-        public void ShowButtons()
-        {
-            _left = 0f;
-            _title.SetActive(true);
-            foreach (var button in _buttons) button.SetActive(true);
-            _count.gameObject.SetActive(false);
-        }
+        public void ShowButtons() => _presenter.ShowMenu();
 
-        void Resume()
+        void Tick(float delta) => _presenter.Tick(delta);
+
+        sealed class View : IPauseView
         {
-            if (_resumeSeconds <= 0f)
+            readonly PauseScreen _screen;
+            public View(PauseScreen screen) { _screen = screen; }
+
+            public void ShowMenu()
             {
-                Context.Router.Remove(ScreenId.Pause);
-                return;
+                _screen._title.SetActive(true);
+                foreach (var button in _screen._buttons) button.SetActive(true);
+                _screen._count.gameObject.SetActive(false);
             }
-            _left = _resumeSeconds;
-            _title.SetActive(false);
-            foreach (var button in _buttons) button.SetActive(false);
-            _count.gameObject.SetActive(true);
-            _count.text = Mathf.CeilToInt(_left).ToString();
-        }
 
-        void Tick(float delta)
-        {
-            if (!IsCounting) return;
-            // the first frame back after a stall must not swallow the count
-            _left -= Mathf.Min(delta, 0.1f);
-            if (_left > 0f) _count.text = Mathf.CeilToInt(_left).ToString();
-            else Context.Router.Remove(ScreenId.Pause);
+            public void ShowCount(int number)
+            {
+                _screen._title.SetActive(false);
+                foreach (var button in _screen._buttons) button.SetActive(false);
+                _screen._count.gameObject.SetActive(true);
+                _screen._count.text = number.ToString();
+            }
         }
     }
 }

@@ -8,6 +8,8 @@ namespace Game.Core.Ports
     public interface ITextSource
     {
         string Text(string key);
+        /// <summary>The text with {0}, {1} filled in. A text that does not fit its arguments comes back unfilled.</summary>
+        string Text(string key, params object[] args);
     }
 
     public enum HapticKind { Light, Medium, Heavy }

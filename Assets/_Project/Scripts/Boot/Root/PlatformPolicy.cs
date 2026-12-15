@@ -4,11 +4,14 @@ using Game.Core.Common;
 using Game.Core.Ports;
 using Game.Gameplay.Contacts;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 namespace Game.Boot.Root
 {
-    /// <summary>The only writer of the frame cap and screen sleep. The screen stays on only while
-    /// a run is being played.</summary>
+    /// <summary>The only writer of the frame cap, screen sleep and quality tier. The screen stays on only
+    /// while a run is being played. The tier sets the render scale and shadow distance of the pipeline
+    /// asset and caps the frame rate; both are put back when the policy ends.</summary>
     public sealed class PlatformPolicy : IDisposable
     {
         const int FrameCap = 30;
@@ -18,10 +21,24 @@ namespace Game.Boot.Root
         readonly IPauseService _pause;
         readonly SubscriptionBag _bag = new SubscriptionBag();
         readonly int _capBefore, _syncBefore;
+        readonly UniversalRenderPipelineAsset _pipeline;
+        readonly float _scaleBefore, _shadowBefore;
         bool _inRun;
 
-        public PlatformPolicy(AppEvents events, IPauseService pause, ISettingsStore settings)
+        public QualityTier Tier { get; }
+
+        public PlatformPolicy(AppEvents events, IPauseService pause, ISettingsStore settings, QualityTier tier = null)
         {
+            Tier = tier ?? QualityTier.For(Application.isMobilePlatform, SystemInfo.systemMemorySize,
+                SystemInfo.processorCount);
+            _pipeline = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+            if (_pipeline != null)
+            {
+                _scaleBefore = _pipeline.renderScale;
+                _shadowBefore = _pipeline.shadowDistance;
+                _pipeline.renderScale = Tier.RenderScale;
+                _pipeline.shadowDistance = Tier.ShadowDistance;
+            }
             _pause = pause;
             _settings = settings;
             _capBefore = Application.targetFrameRate;
@@ -47,10 +64,16 @@ namespace Game.Boot.Root
             _bag.Dispose();
             Application.targetFrameRate = _capBefore;
             QualitySettings.vSyncCount = _syncBefore;
+            if (_pipeline != null)
+            {
+                _pipeline.renderScale = _scaleBefore;
+                _pipeline.shadowDistance = _shadowBefore;
+            }
             Screen.sleepTimeout = SleepTimeout.SystemSetting;
         }
 
-        void Cap() => Application.targetFrameRate = _settings.Get(SettingKeys.HighFps) ? HighFrameCap : FrameCap;
+        void Cap() => Application.targetFrameRate = Math.Min(Tier.MaxFrameRate,
+            _settings.Get(SettingKeys.HighFps) ? HighFrameCap : FrameCap);
 
         void Sleep() => Screen.sleepTimeout = _inRun && !_pause.IsPaused
             ? SleepTimeout.NeverSleep : SleepTimeout.SystemSetting;

@@ -41,6 +41,7 @@ namespace Game.Boot.Root
         /// <summary>The root of all game content.</summary>
         public GameCatalogue catalogue;
         public TextAsset texts;
+        public UnityEngine.InputSystem.InputActionAsset inputActions;
         /// <summary>Pictures of the screens. The placeholder stands in for a level without a picture.</summary>
         public Texture2D backdrop, markDone, markLocked, placeholderThumbnail;
         public Material particleMaterial, rippleMaterial;
@@ -132,6 +133,10 @@ namespace Game.Boot.Root
             Catalogue = catalogue;
             Shop = new ShopService(ShopItems(), Profile, _log);
             _controls = gameObject.AddComponent<DeviceControls>();
+            _controls.Use(inputActions, _log);
+            _controls.Cancelled += () => { if (_started) Back(); };
+            _controls.Collector.Tune(() => (float)Settings.Get(SettingKeys.SteerDeadZone),
+                () => (float)Settings.Get(SettingKeys.SteerCurve));
 
             var entries = new List<LevelEntry>();
             if (Catalogue != null)
@@ -196,10 +201,10 @@ namespace Game.Boot.Root
             Audio = _scope.Add(new AudioService(transform, _log));
             _sounds = _scope.Add(new AudioDirector(Audio, Pause));
             // the first screen of all comes while the app is still starting, without a click
-            Router.Changed = top =>
+            _scope.Add(Router.ScreenChanged.Subscribe(top =>
             {
                 if (top != null && Flow.State != AppState.Booting) _sounds.OnScreenShown();
-            };
+            }));
             _presenter.Attach(new AppShell
             {
                 Router = Router, Prompts = Prompts, Hud = _hud, Cover = _cover, PauseScreen = _pauseScreen,
@@ -295,9 +300,6 @@ namespace Game.Boot.Root
             if (_events == null) return;
             _sounds?.Tick();
             if (_started) Profile.FlushDue();
-            var keys = Keyboard.current;
-            // the Android back gesture arrives as Escape
-            if (_started && keys != null && keys.escapeKey.wasPressedThisFrame) Back();
         }
 
         /// <summary>For looking at a level without the readouts and buttons over it.</summary>
@@ -320,7 +322,6 @@ namespace Game.Boot.Root
         void OnDestroy()
         {
             if (_started) SaveNow(CommitReason.Quit);
-            if (Router != null) Router.Changed = null;
             // the run goes first (the host), then what the application held, last made first
             _scope?.Dispose();
         }
@@ -383,11 +384,11 @@ namespace Game.Boot.Root
                 Quit();
             });
             // while a popup is up the run's controls let go and stop answering
-            Router.ModalChanged = modal =>
+            _scope.Add(Router.ModalChanged.Subscribe(modal =>
             {
-                if (modal) ReleaseInput();
+                _controls.SetRunEnabled(!modal);
                 _presenter.PresentHud();
-            };
+            }));
 
             _hud = Hud.Make(hudLayer, _texts, _controls.Collector, _presenter.OpenPause);
             _cover = new LoadingCover(overlay, _texts);
@@ -461,7 +462,7 @@ namespace Game.Boot.Root
             return tiles;
         }
 
-        void ReleaseInput() => _controls.Collector.Reset();
+        void ReleaseInput() => _controls.ReleaseAll();
 
         void OnSettingsChanged(SettingChange change)
         {

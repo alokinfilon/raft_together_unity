@@ -5,18 +5,20 @@ using Game.Core.Ports;
 
 namespace Game.Systems.Input
 {
-    /// <summary>Shipped defaults for steering.</summary>
+    /// <summary>Dead zone and curve for steering. The defaults ship; the settings can change them.</summary>
     public static class InputConditioning
     {
         public const float DeadZone = 0.15f;
         /// <summary>1 is linear; higher is gentler near the middle.</summary>
         public const float Curve = 1f;
 
-        public static float Steer(float raw)
+        public static float Steer(float raw) => Steer(raw, DeadZone, Curve);
+
+        public static float Steer(float raw, float deadZone, float curve)
         {
             var size = Math.Min(Math.Abs(raw), 1f);
-            if (size <= DeadZone) return 0f;
-            return Math.Sign(raw) * (float)Math.Pow((size - DeadZone) / (1f - DeadZone), Curve);
+            if (size <= deadZone) return 0f;
+            return Math.Sign(raw) * (float)Math.Pow((size - deadZone) / (1f - deadZone), curve);
         }
     }
 
@@ -31,6 +33,15 @@ namespace Game.Systems.Input
         /// <summary>Remembers a tap shorter than a tick.</summary>
         bool _tapped;
         int _serial;
+        Func<float> _deadZone = () => InputConditioning.DeadZone;
+        Func<float> _curve = () => InputConditioning.Curve;
+
+        /// <summary>Where the dead zone and curve come from, read at every sample.</summary>
+        public void Tune(Func<float> deadZone, Func<float> curve)
+        {
+            _deadZone = deadZone ?? _deadZone;
+            _curve = curve ?? _curve;
+        }
 
         /// <summary>Negative is left, positive right, zero lets go.</summary>
         public void Steer(string origin, float value)
@@ -55,7 +66,7 @@ namespace Game.Systems.Input
         public RaftIntent Sample(int tick)
         {
             var steer = Strongest(_right) - Strongest(_left);
-            var intent = new RaftIntent(InputConditioning.Steer(steer), _tapped || _thrust.Count > 0, _serial);
+            var intent = new RaftIntent(InputConditioning.Steer(steer, _deadZone(), _curve()), _tapped || _thrust.Count > 0, _serial);
             _tapped = false;
             return intent;
         }

@@ -32,7 +32,10 @@ namespace Game.Core.App
         /// <summary>Asking for the music already playing does not restart it.</summary>
         void PlayMusic(string cue);
         void StopMusic();
-        /// <summary>The push loop, on while the raft is being pushed.</summary>
-        void SetThrusting(bool active);
+        /// <summary>A sound that goes on until stopped. It must be held now and then, or it ends by
+        /// itself.</summary>
+        IAudioLoop StartLoop(string cue);
+        /// <summary>Once a frame: ends the loops no one holds.</summary>
+        void Tick();
     }
 }

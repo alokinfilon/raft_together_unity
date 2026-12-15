@@ -27,6 +27,12 @@ namespace Game.Gameplay.Vfx
             public float Age, Seconds, From, To, Solid;
         }
 
+        /// <summary>Most particles alive at once over all the effects, and most effects.</summary>
+        public const int ParticleBudget = 600;
+        public const int SystemBudget = 20;
+        /// <summary>The room each effect gets: splash, sparkle, checkpoint, confetti, blast, smoke, puff, wake.</summary>
+        public static readonly int[] Caps = { 40, 40, 40, 60, 128, 64, 64, 64 };
+
         RunScope _run;
         Transform _visual;
         ParticleSystem _splash, _sparkle, _ring, _confetti, _blast, _smoke, _puff, _wake;
@@ -44,14 +50,14 @@ namespace Game.Gameplay.Vfx
             _visual = run.Motor.transform.Find("Visual");
             _particles = particles;
             _block = new MaterialPropertyBlock();
-            _splash = System("splash", -14f);
-            _sparkle = System("sparkle", -4f);
-            _ring = System("checkpoint", -5f);
-            _confetti = System("confetti", -9.8f);
-            _blast = System("blast", -10f);
-            _smoke = System("smoke", 1.5f);
-            _puff = System("puff", 1.8f);
-            _wake = System("wake", -2f);
+            _splash = System("splash", -14f, 0);
+            _sparkle = System("sparkle", -4f, 1);
+            _ring = System("checkpoint", -5f, 2);
+            _confetti = System("confetti", -9.8f, 3);
+            _blast = System("blast", -10f, 4);
+            _smoke = System("smoke", 1.5f, 5);
+            _puff = System("puff", 1.8f, 6);
+            _wake = System("wake", -2f, 7);
             BuildRipples();
 
             run.Bag.Add(run.Events.HazardHit.Subscribe(hit =>
@@ -80,14 +86,14 @@ namespace Game.Gameplay.Vfx
             }));
         }
 
-        ParticleSystem System(string called, float gravity)
+        ParticleSystem System(string called, float gravity, int cap)
         {
             var made = new GameObject(called).AddComponent<ParticleSystem>();
             made.transform.SetParent(transform, false);
             made.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             var main = made.main;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
-            main.maxParticles = 128;
+            main.maxParticles = Caps[cap];
             main.playOnAwake = false;
             var emission = made.emission;
             emission.enabled = false;

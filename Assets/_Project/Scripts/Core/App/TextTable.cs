@@ -46,5 +46,17 @@ namespace Game.Core.App
             if (_missing.Add(key)) _log.Write(LogCategory.UI, LogLevel.Warning, "No text for " + key);
             return key;
         }
+
+        public string Text(string key, params object[] args)
+        {
+            var text = Text(key);
+            if (args == null || args.Length == 0) return text;
+            try { return string.Format(System.Globalization.CultureInfo.InvariantCulture, text, args); }
+            catch (System.FormatException)
+            {
+                _log.Write(LogCategory.UI, LogLevel.Warning, "Text " + key + " does not fit its arguments");
+                return text;
+            }
+        }
     }
 }

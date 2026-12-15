@@ -43,7 +43,7 @@ namespace Game.Core.Run
         int _playTicks;
         double _playSeconds;
         int _shownEnergy;
-        int _lastActionSerial;
+        ActionTrigger _action;
         double _actionCooldown;
         bool _actionPending;
 
@@ -113,7 +113,7 @@ namespace Game.Core.Run
         {
             if (_machine.Phase == RunPhase.Countdown)
             {
-                _lastActionSerial = applied.ActionSerial;
+                _action.Rebase(applied.ActionSerial);
                 CountDown(deltaSeconds);
                 AnnounceEnergy();
             }
@@ -141,9 +141,8 @@ namespace Game.Core.Run
             _energy.Consume(deltaSeconds, applied.Thrust);
             if (_actionCooldown > 0) _actionCooldown = Math.Max(0, _actionCooldown - deltaSeconds);
             var actionFired = false;
-            if (!recovering && applied.ActionSerial != _lastActionSerial)
+            if (!recovering && _action.Poll(applied.ActionSerial))
             {
-                _lastActionSerial = applied.ActionSerial;
                 if (_actionCooldown <= 0 && _energy.Value >= ActionCost)
                 {
                     _energy.Add(-ActionCost);
@@ -152,7 +151,7 @@ namespace Game.Core.Run
                     actionFired = true;
                 }
             }
-            else if (recovering) _lastActionSerial = applied.ActionSerial;
+            else if (recovering) _action.Rebase(applied.ActionSerial);
 
             // the order contacts arrived in must not matter
             var contacts = _reports;

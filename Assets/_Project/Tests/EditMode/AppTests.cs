@@ -196,7 +196,7 @@ namespace Game.Tests.EditMode
         {
             var router = Router(out var screens);
             var modal = new List<bool>();
-            router.ModalChanged = modal.Add;
+            router.ModalChanged.Subscribe(modal.Add);
             router.Push(ScreenId.Notice);
             router.PushUnder(ScreenId.Home);
             Assert.That(router.Top, Is.EqualTo(ScreenId.Notice));

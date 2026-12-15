@@ -14,17 +14,14 @@ namespace Game.UI
         public override BackBehaviour Back => BackBehaviour.Custom;
         public ShownResult Shown;
 
-        readonly IPauseService _pause;
-        readonly IAppCommands _commands;
+        readonly ResultPresenter _presenter;
         readonly Text _title, _line, _detail, _saved, _earned;
         readonly StarRow _stars;
         readonly GameObject _next;
-        PauseHold _hold;
 
         public ResultScreen(UiContext context, IPauseService pause, IAppCommands commands) : base(context, "Result")
         {
-            _pause = pause;
-            _commands = commands;
+            _presenter = new ResultPresenter(pause, commands, () => Shown != null);
             Ui.Fill(Root, "Dim", new Color(0f, 0f, 0f, 0.55f), true);
             var column = Ui.Column(SafeAreaFit.Under(Root), 1100f, 24f);
             _title = Ui.Label(column, "Title", 72);
@@ -47,8 +44,7 @@ namespace Game.UI
 
         public override bool Enter()
         {
-            if (Shown == null) return false;
-            _hold = _pause.Acquire(PauseReason.Result);
+            if (!_presenter.Enter()) return false;
             var result = Shown.Result;
             var won = result.Outcome == RunOutcome.Won;
             _title.text = Text(won ? "result.won" : "result.lost");
@@ -69,10 +65,9 @@ namespace Game.UI
 
         public override void Exit()
         {
-            _hold?.Dispose();
-            _hold = null;
+            _presenter.Exit();
         }
 
-        public override void HandleBack() => _commands.GoHome();
+        public override void HandleBack() => _presenter.HandleBack();
     }
 }

@@ -37,7 +37,7 @@ namespace Game.Editor.Build
                 File.WriteAllText(Stamp, Argument("-raftCommit", "none"));
                 AssetDatabase.ImportAsset(Stamp);
                 AssetDatabase.SaveAssets();
-                result = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+                var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
                 {
                     scenes = new[] { ProjectSetup.BootScene, RaftSceneSetup.PlayScene },
                     locationPathName = $"Builds/raft-{variant}.apk",
@@ -45,7 +45,9 @@ namespace Game.Editor.Build
                     options = options,
                     // the development tools exist only in a build that asks for them
                     extraScriptingDefines = variant == "release" ? new string[0] : new[] { "GAME_DEV" },
-                }).summary.result;
+                });
+                result = report.summary.result;
+                if (result == BuildResult.Succeeded) BuildSizes.Append(variant, PlayerSettings.bundleVersion, report.summary.totalSize);
             }
             finally
             {

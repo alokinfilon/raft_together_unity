@@ -65,6 +65,10 @@ namespace Game.Core.Ports
         public static readonly SettingKey<bool> AudioMute = new SettingKey<bool>("settings.audio.mute", false);
         public static readonly SettingKey<bool> ControlsSwapped = new SettingKey<bool>("settings.controls.swapped", false);
         public static readonly SettingKey<double> ControlsScale = new SettingKey<double>("settings.controls.scale", 1.0, 0.75, 1.5);
+        /// <summary>How far a steering input must move before it counts.</summary>
+        public static readonly SettingKey<double> SteerDeadZone = new SettingKey<double>("settings.controls.dead_zone", 0.15, 0.0, 0.5);
+        /// <summary>1 is linear; higher is gentler near the middle.</summary>
+        public static readonly SettingKey<double> SteerCurve = new SettingKey<double>("settings.controls.curve", 1.0, 1.0, 3.0);
         public static readonly SettingKey<bool> HighFps = new SettingKey<bool>("settings.display.high_fps", false);
         /// <summary>Whether three crew mates ride with the player. Off, the player rides alone.</summary>
         public static readonly SettingKey<bool> CrewOn = new SettingKey<bool>("settings.crew.on", true);

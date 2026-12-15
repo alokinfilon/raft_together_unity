@@ -40,9 +40,9 @@ namespace Game.Core.App
         /// <summary>Called when back is pressed on a screen that asks before quitting.</summary>
         public Action ConfirmQuit;
         /// <summary>Told true while a popup is on top, and false when it goes.</summary>
-        public Action<bool> ModalChanged;
+        public EventSignal<bool> ModalChanged { get; }
         /// <summary>Told after a screen comes or goes, with the one now on top.</summary>
-        public Action<ScreenId?> Changed;
+        public EventSignal<ScreenId?> ScreenChanged { get; }
 
         readonly ILog _log;
         readonly Dictionary<ScreenId, Func<IScreen>> _factories = new Dictionary<ScreenId, Func<IScreen>>();
@@ -50,13 +50,21 @@ namespace Game.Core.App
         readonly List<Entry> _stack = new List<Entry>();
         bool _modal;
 
-        public ScreenRouter(ILog log) => _log = log;
+        public ScreenRouter(ILog log)
+        {
+            _log = log;
+            ModalChanged = new EventSignal<bool>("modal_changed", log);
+            ScreenChanged = new EventSignal<ScreenId?>("screen_changed", log);
+        }
 
         public void Register(ScreenId id, Func<IScreen> factory) => _factories[id] = factory;
 
         public ScreenId? Top => _stack.Count == 0 ? (ScreenId?)null : _stack[_stack.Count - 1].Id;
 
         public bool Holds(ScreenId id) => Index(id) >= 0;
+
+        /// <summary>Whether a screen can be made for this id.</summary>
+        public bool IsRegistered(ScreenId id) => _factories.ContainsKey(id);
 
         /// <summary>Null until the screen has been made.</summary>
         public IScreen ScreenOf(ScreenId id) => _made.TryGetValue(id, out var screen) ? screen : null;
@@ -94,6 +102,8 @@ namespace Game.Core.App
         public void Dispose()
         {
             while (_stack.Count > 0) Remove(_stack[_stack.Count - 1].Id);
+            ModalChanged.Dispose();
+            ScreenChanged.Dispose();
         }
 
         int Index(ScreenId id) => _stack.FindIndex(entry => entry.Id == id);
@@ -140,9 +150,9 @@ namespace Game.Core.App
             if (modal != _modal)
             {
                 _modal = modal;
-                ModalChanged?.Invoke(modal);
+                ModalChanged.Publish(modal);
             }
-            Changed?.Invoke(Top);
+            ScreenChanged.Publish(Top);
         }
     }
 }

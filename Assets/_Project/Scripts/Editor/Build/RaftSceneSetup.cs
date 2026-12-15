@@ -134,6 +134,7 @@ namespace Game.Editor.Build
             data.FindProperty("menuCamera").objectReferenceValue = camera;
             Reference(data, "catalogue", ContentPaths.Catalogue);
             Reference(data, "texts", ContentPaths.TextTable);
+            Reference(data, "inputActions", "Assets/_Project/Settings/Input/InputActions.inputactions");
             Reference(data, "buildStamp", ContentPaths.BuildStamp);
             Reference(data, "backdrop", ContentPaths.Interface + "backdrop.png");
             Reference(data, "markDone", ContentPaths.Interface + "mark_done.png");
