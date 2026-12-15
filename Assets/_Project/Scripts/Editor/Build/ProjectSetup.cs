@@ -65,8 +65,8 @@ namespace Game.Editor.Build
             var camera = new GameObject("Camera").AddComponent<Camera>();
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = new Color(0.1f, 0.5f, 0.9f);
-            var label = Type.GetType("Game.Boot.Root.VersionLabel, Game.Boot", true);
-            new GameObject("App").AddComponent(label);
+            var loader = Type.GetType("Game.Boot.Root.BootLoader, Game.Boot", true);
+            new GameObject("App").AddComponent(loader);
             System.IO.Directory.CreateDirectory("Assets/_Project/Scenes");
             EditorSceneManager.SaveScene(scene, BootScene);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(BootScene, true) };

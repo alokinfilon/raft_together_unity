@@ -11,7 +11,7 @@ namespace Game.Editor.Build
     /// with the debug key.</summary>
     public static class BuildScript
     {
-        const string Stamp = "Assets/_Project/Resources/stamp.txt";
+        const string Stamp = ContentPaths.BuildStamp;
 
         public static void Android()
         {
@@ -26,6 +26,7 @@ namespace Game.Editor.Build
             var nameBefore = PlayerSettings.productName;
             var versionBefore = PlayerSettings.bundleVersion;
             var codeBefore = PlayerSettings.Android.bundleVersionCode;
+            var stampBefore = File.ReadAllText(Stamp);
             BuildResult result;
             try
             {
@@ -35,17 +36,21 @@ namespace Game.Editor.Build
                 PlayerSettings.Android.bundleVersionCode = int.Parse(Argument("-raftBuildNumber", codeBefore.ToString()));
                 File.WriteAllText(Stamp, Argument("-raftCommit", "none"));
                 AssetDatabase.ImportAsset(Stamp);
+                AssetDatabase.SaveAssets();
                 result = BuildPipeline.BuildPlayer(new BuildPlayerOptions
                 {
-                    scenes = new[] { RaftSceneSetup.PlayScene },
+                    scenes = new[] { ProjectSetup.BootScene, RaftSceneSetup.PlayScene },
                     locationPathName = $"Builds/raft-{variant}.apk",
                     target = BuildTarget.Android,
                     options = options,
+                    // the development tools exist only in a build that asks for them
+                    extraScriptingDefines = variant == "release" ? new string[0] : new[] { "GAME_DEV" },
                 }).summary.result;
             }
             finally
             {
-                AssetDatabase.DeleteAsset(Stamp);
+                File.WriteAllText(Stamp, stampBefore);
+                AssetDatabase.ImportAsset(Stamp);
                 PlayerSettings.SetApplicationIdentifier(target, idBefore);
                 PlayerSettings.productName = nameBefore;
                 PlayerSettings.bundleVersion = versionBefore;

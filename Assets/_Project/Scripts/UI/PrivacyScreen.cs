@@ -10,7 +10,7 @@ namespace Game.UI
 
         public PrivacyScreen(UiContext context) : base(context, "Privacy")
         {
-            Ui.Picture(Root, "UI/backdrop");
+            Ui.Picture(Root, context.Backdrop);
             Ui.Fill(Root, "Shade", new Color(0f, 0f, 0f, 0.35f), true);
             var safe = SafeAreaFit.Under(Root);
             var size = new Vector2(280f, 120f);

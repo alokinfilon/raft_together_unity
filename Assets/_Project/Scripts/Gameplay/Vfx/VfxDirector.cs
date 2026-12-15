@@ -20,8 +20,6 @@ namespace Game.Gameplay.Vfx
         const int Ripples = 12;
         const float RippleHeight = 0.08f;
         const float RiderOut = 2.05f;
-        const string ParticleMaterial = "Vfx/Particle";
-        const string RippleMaterial = "Vfx/Ripple";
 
         sealed class Ripple
         {
@@ -34,15 +32,17 @@ namespace Game.Gameplay.Vfx
         ParticleSystem _splash, _sparkle, _ring, _confetti, _blast, _smoke, _puff, _wake;
         readonly List<Ripple> _ripples = new List<Ripple>();
         MaterialPropertyBlock _block;
-        Material _particles;
+        Material _particles, _rippleMaterial;
         int _nextRipple;
         float _flashLeft, _goneLeft, _raftWait, _riderWait, _riderWas, _puffDue, _wakeDue;
 
-        public void Construct(RunScope run, FollowCamera follow)
+        /// <summary>The materials may be empty, as in a test; the effects then use the engine's default.</summary>
+        public void Construct(RunScope run, FollowCamera follow, Material particles = null, Material ripple = null)
         {
             _run = run;
+            _rippleMaterial = ripple;
             _visual = run.Motor.transform.Find("Visual");
-            _particles = Resources.Load<Material>(ParticleMaterial);
+            _particles = particles;
             _block = new MaterialPropertyBlock();
             _splash = System("splash", -14f);
             _sparkle = System("sparkle", -4f);
@@ -174,7 +174,7 @@ namespace Game.Gameplay.Vfx
         void BuildRipples()
         {
             var mesh = RingMesh();
-            var material = Resources.Load<Material>(RippleMaterial);
+            var material = _rippleMaterial;
             for (var index = 0; index < Ripples; index++)
             {
                 var node = new GameObject("ripple");

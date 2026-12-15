@@ -8,5 +8,7 @@ namespace Game.UI
         public string Id, Name, Status;
         public Texture2D Picture;
         public bool Completed, Open;
+        /// <summary>The best stars earned here, 0 to 3.</summary>
+        public int Stars;
     }
 }

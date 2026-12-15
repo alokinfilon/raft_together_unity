@@ -40,12 +40,24 @@ namespace Game.Editor.Build
             WaterMaterial();
             AssetDatabase.SaveAssets();
             LevelImporter.Apply();
+            ProgressionContent.Apply();
             BuildPlayScene();
             EditorBuildSettings.scenes = new[]
             {
-                new EditorBuildSettingsScene(PlayScene, true),
                 new EditorBuildSettingsScene(ProjectSetup.BootScene, true),
+                new EditorBuildSettingsScene(PlayScene, true),
             };
+            AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>Makes the raft again and points its definition at the new one, touching nothing else.</summary>
+        [MenuItem("Raft/Rebuild raft prefab")]
+        public static void RebuildRaft()
+        {
+            BuildRaft();
+            var definition = AssetDatabase.LoadAssetAtPath<RaftDefinition>(DefinitionPath);
+            definition.prefab = AssetDatabase.LoadAssetAtPath<GameObject>(RaftPrefab).GetComponent<RaftMotor>();
+            EditorUtility.SetDirty(definition);
             AssetDatabase.SaveAssets();
         }
 
@@ -66,12 +78,17 @@ namespace Game.Editor.Build
             tubeModel.localPosition = new Vector3(0f, 0.12f, 0f);
             visual.tube = tube;
 
-            var rider = Child(visual.transform, "Bear").AddComponent<RiderMotion>();
-            var bear = Model("bear", rider.transform);
-            bear.localScale = Vector3.one * 1.72f;
-            bear.localPosition = new Vector3(0f, 0.86f, 0f);
-            bear.localRotation = Quaternion.Euler(0f, 180f, 0f);
-            rider.Step(10f, 0f);
+            // four seats: the player's, and one for each crew mate; the run shows as many as it carries
+            for (var seat = 0; seat < 4; seat++)
+            {
+                var rider = Child(visual.transform, seat == 0 ? "Bear" : "Crew" + seat).AddComponent<RiderMotion>();
+                rider.riderIndex = seat;
+                var bear = Model("bear", rider.transform);
+                bear.localScale = Vector3.one * 1.72f;
+                bear.localPosition = new Vector3(0f, 0.86f, 0f);
+                bear.localRotation = Quaternion.Euler(0f, 180f, 0f);
+                rider.Step(10f, 0f);
+            }
 
             PrefabUtility.SaveAsPrefabAsset(root, RaftPrefab);
             UnityEngine.Object.DestroyImmediate(root);
@@ -109,8 +126,25 @@ namespace Game.Editor.Build
             var type = Type.GetType("Game.Boot.Root.AppRoot, Game.Boot", true);
             var data = new SerializedObject(new GameObject("App").AddComponent(type));
             data.FindProperty("followCamera").objectReferenceValue = follow;
+            Reference(data, "catalogue", ContentPaths.Catalogue);
+            Reference(data, "texts", ContentPaths.TextTable);
+            Reference(data, "buildStamp", ContentPaths.BuildStamp);
+            Reference(data, "backdrop", ContentPaths.Interface + "backdrop.png");
+            Reference(data, "markDone", ContentPaths.Interface + "mark_done.png");
+            Reference(data, "markLocked", ContentPaths.Interface + "mark_locked.png");
+            Reference(data, "placeholderThumbnail", ContentPaths.Interface + "thumbnail_placeholder.png");
+            Reference(data, "particleMaterial", ContentPaths.Effects + "Particle.mat");
+            Reference(data, "rippleMaterial", ContentPaths.Effects + "Ripple.mat");
             data.ApplyModifiedPropertiesWithoutUndo();
             EditorSceneManager.SaveScene(scene, PlayScene);
+        }
+
+        /// <summary>Everything the game reads is reached from AppRoot; a missing file stops the build.</summary>
+        static void Reference(SerializedObject data, string field, string path)
+        {
+            var asset = AssetDatabase.LoadMainAssetAtPath(path);
+            if (asset == null) throw new InvalidOperationException("No asset at " + path);
+            data.FindProperty(field).objectReferenceValue = asset;
         }
 
         static GameObject Child(Transform parent, string name)
@@ -248,7 +282,7 @@ namespace Game.Editor.Build
         {
             EditorSceneManager.OpenScene(PlayScene);
             var level = UnityEngine.Object.Instantiate(
-                Resources.Load<Game.Gameplay.Level.LevelRoot>("Levels/" + file));
+                AssetDatabase.LoadAssetAtPath<Game.Gameplay.Level.LevelRoot>(ContentPaths.LevelPrefab(file)));
             var at = waypoint == 0 ? level.start.position : level.waypoints[waypoint].position;
             var next = level.waypoints[Mathf.Min(waypoint + 1, level.waypoints.Count - 1)].position;
             var raft = UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(RaftPrefab));

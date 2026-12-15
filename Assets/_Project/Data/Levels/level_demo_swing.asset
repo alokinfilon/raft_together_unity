@@ -19,4 +19,6 @@ MonoBehaviour:
   alwaysOpen: 1
   tuning: {fileID: 11400000, guid: 6f9b84c9ac19d2345977d8c29021f562, type: 2}
   raft: {fileID: 11400000, guid: 179179a26ca7e7540b8bec6593fdee98, type: 2}
-  prefabPath: Levels/level_demo_swing
+  prefab: {fileID: 8584658747554472933, guid: f154982010305214d85a20825b14d50e, type: 3}
+  starMaxHits: 3
+  starParSeconds: 45

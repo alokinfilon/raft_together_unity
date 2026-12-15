@@ -42,6 +42,7 @@ namespace Game.Gameplay.Run
         public void Register(ContactZone zone)
         {
             zone.EntityId = ++_lastId;
+            GameLayers.Put(zone.gameObject, GameLayers.Of(zone));
             _entities[zone.EntityId] = zone;
         }
 

@@ -263,6 +263,15 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Game.Boot::Game.Boot.Root.AppRoot
   followCamera: {fileID: 137878126}
+  catalogue: {fileID: 11400000, guid: beebe5bb6b7fbdf4592f6f43b8426aa4, type: 2}
+  texts: {fileID: 4900000, guid: 90bceea7876633249b9c9944984280a8, type: 3}
+  backdrop: {fileID: 2800000, guid: ffb6b9dab2eb77e4a94b0adfe2d74b3f, type: 3}
+  markDone: {fileID: 2800000, guid: eea66b14d117a8649ad66d916bedda42, type: 3}
+  markLocked: {fileID: 2800000, guid: 637ca1bac2a0b914eb2306ff6d4b5a73, type: 3}
+  placeholderThumbnail: {fileID: 2800000, guid: 745c19bf68a45b04987900507fa0886c, type: 3}
+  particleMaterial: {fileID: 2100000, guid: 92d445e05795b5c4680ec5aff939d8c3, type: 2}
+  rippleMaterial: {fileID: 2100000, guid: 61953bdfaf561c8468df2862cdba435f, type: 2}
+  buildStamp: {fileID: 4900000, guid: ef86da9f37c447e983b776fcc5501073, type: 3}
   resumeCountdownSeconds: 1.5
   resultDelaySeconds: 1.5
 --- !u!4 &698826170

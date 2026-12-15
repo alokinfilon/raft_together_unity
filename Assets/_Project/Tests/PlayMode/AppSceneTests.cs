@@ -35,16 +35,27 @@ namespace Game.Tests.PlayMode
         {
             _folder = Path.Combine(Path.GetTempPath(), "raft-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(_folder);
-            AppRoot.DataFolder = _folder;
+            SceneManager.sceneLoaded += PointAtTheFolder;
         }
 
         [UnityTearDown]
         public IEnumerator TearDown()
         {
             yield return Close();
-            AppRoot.DataFolder = null;
+            SceneManager.sceneLoaded -= PointAtTheFolder;
             Time.timeScale = 1f;
             Directory.Delete(_folder, true);
+        }
+
+        /// <summary>Between the scene waking and the root composing itself, which is the moment the
+        /// root accepts its settings.</summary>
+        void PointAtTheFolder(Scene scene, LoadSceneMode mode)
+        {
+            foreach (var root in scene.GetRootGameObjects())
+            {
+                var app = root.GetComponentInChildren<AppRoot>();
+                if (app != null) app.Dev.DataFolder = _folder;
+            }
         }
 
         IEnumerator Open()
@@ -88,6 +99,25 @@ namespace Game.Tests.PlayMode
         IEnumerator Playing() => Until(() => _app.Flow.State == AppState.InRun
             && _app.Host.Current.Phase == RunPhase.Active, "the run to start");
 
+        /// <summary>Nothing is loaded by name, so a reference left empty would only show on the screen
+        /// that needs it. All of them are named here.</summary>
+        [UnityTest]
+        public IEnumerator EverythingTheGameReadsIsReachableFromTheRoot()
+        {
+            yield return Open();
+            foreach (var (name, reference) in new (string, Object)[]
+            {
+                ("catalogue", _app.catalogue), ("texts", _app.texts), ("buildStamp", _app.buildStamp),
+                ("backdrop", _app.backdrop), ("markDone", _app.markDone), ("markLocked", _app.markLocked),
+                ("placeholderThumbnail", _app.placeholderThumbnail),
+                ("particleMaterial", _app.particleMaterial), ("rippleMaterial", _app.rippleMaterial),
+            })
+                Assert.That(reference != null, Is.True, "AppRoot." + name + " is empty");
+            Assert.That(_app.Catalogue.levels, Is.Not.Empty);
+            foreach (var level in _app.Catalogue.levels)
+                Assert.That(level.prefab != null, Is.True, level.id + " has no prefab");
+        }
+
         /// <summary>Puts the raft on the finish and waits for the result screen.</summary>
         IEnumerator Win()
         {
@@ -113,6 +143,8 @@ namespace Game.Tests.PlayMode
             yield return Win();
             Assert.That(_app.Pause.IsPaused, Is.True);
             Assert.That(_app.Profile.Current.FindLevel(First).Completed, Is.True);
+            Assert.That(_app.Profile.Current.FindLevel(First).Stars, Is.EqualTo(3), "no hits and fast");
+            Assert.That(_app.Profile.Current.Coins, Is.EqualTo(Game.Core.Profile.Economy.WinBonus + 3 * Game.Core.Profile.Economy.CoinPerNewStar));
             Assert.That(File.Exists(Path.Combine(_folder, "profile.sav")), Is.True);
 
             Press("result.next");
@@ -128,6 +160,53 @@ namespace Game.Tests.PlayMode
             Assert.That(_app.Prompts.IsAsking, Is.False, "welcomed once");
             Press("menu.play");
             Assert.That(Find(Second).interactable, Is.True);
+        }
+
+        static Button CardButton(string item) => Object.FindObjectsByType<Image>(FindObjectsSortMode.None)
+            .Where(card => card.name == item && card.isActiveAndEnabled)
+            .SelectMany(card => card.GetComponentsInChildren<Button>()).FirstOrDefault(button => button.name == "Action");
+
+        [UnityTest]
+        public IEnumerator TheShopSellsAndTheNewLookIsWornInTheNextRun()
+        {
+            yield return Open();
+            Press("common.ok");
+            var bytes = new byte[16];
+            bytes[0] = 7;
+            _app.Profile.ApplyRunResult(new RunResult
+            {
+                RunId = new RunId(bytes), LevelId = First, Outcome = RunOutcome.Won, Stars = 3, PickupCount = 50, Seconds = 30,
+            });
+            Press("menu.shop");
+            yield return null;
+            Assert.That(_app.Router.Holds(ScreenId.Shop), Is.True);
+            var coins = _app.Profile.Current.Coins;
+            Assert.That(coins, Is.EqualTo(85));
+
+            CardButton("tube.night").onClick.Invoke(); // 90 coins: too dear
+            Assert.That(_app.Shop.Owns("tube.night"), Is.False);
+            Assert.That(_app.Profile.Current.Coins, Is.EqualTo(coins));
+
+            CardButton("tube.sunset").onClick.Invoke(); // 40 coins
+            Assert.That(_app.Shop.Owns("tube.sunset"), Is.True);
+            Assert.That(_app.Shop.Worn("tube"), Is.EqualTo("tube.sunset"));
+            Assert.That(_app.Profile.Current.Coins, Is.EqualTo(coins - 40));
+            Assert.That(CardButton("tube.sunset").interactable, Is.False, "already worn");
+
+            Press("tab.hat");
+            yield return null;
+            Assert.That(CardButton("hat.none").interactable, Is.False, "bare-headed is what is worn");
+
+            Press("shop.back");
+            Press("menu.play");
+            Press(First);
+            yield return Playing();
+            var block = new MaterialPropertyBlock();
+            var tube = _app.Host.Current.Motor.GetComponentInChildren<Game.Gameplay.Vehicle.RaftBob>().tube.GetComponentInChildren<Renderer>();
+            tube.GetPropertyBlock(block);
+            var wanted = _app.Catalogue.Cosmetic("tube.sunset").tint;
+            Assert.That(block.GetColor("_BaseColor").g, Is.EqualTo(wanted.g).Within(0.001f));
+            Assert.That(_app.Host.Current.Motor.RiderCount, Is.EqualTo(1 + AppRoot.CrewMates), "the crew is on by default");
         }
 
         [UnityTest]

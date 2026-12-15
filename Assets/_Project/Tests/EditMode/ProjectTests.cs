@@ -23,8 +23,8 @@ namespace Game.Tests.EditMode
         [Test]
         public void ABrokenLevelIsNamed()
         {
-            var catalogue = Resources.Load<GameCatalogue>(GameCatalogue.Path);
-            var level = Object.Instantiate(Resources.Load<LevelRoot>(catalogue.levels[0].prefabPath));
+            var catalogue = AssetDatabase.LoadAssetAtPath<GameCatalogue>(ContentPaths.Catalogue);
+            var level = Object.Instantiate(catalogue.levels[0].prefab);
             try
             {
                 level.checkpoints[1].index = 7;
@@ -41,6 +41,19 @@ namespace Game.Tests.EditMode
             }
         }
 
+        /// <summary>Everything the game shows or reads is reached from references, never by name.</summary>
+        [Test]
+        public void NoContentIsLoadedByName()
+        {
+            Assert.That(Directory.GetDirectories("Assets", "Resources", SearchOption.AllDirectories), Is.Empty,
+                "no Resources folder");
+            var byName = new Regex(@"\bResources\s*\.\s*(Load|LoadAll|LoadAsync)\b|\bStreamingAssets\b|\bAssetBundle\b");
+            var found = Directory.GetFiles("Assets/_Project/Scripts", "*.cs", SearchOption.AllDirectories)
+                .Where(path => !path.Replace('\\', '/').Contains("/Editor/"))
+                .Where(path => byName.IsMatch(File.ReadAllText(path)));
+            Assert.That(found, Is.Empty, "runtime code loading by name");
+        }
+
         [Test]
         public void TheSettingsThePhoneNeedsAreKept()
         {
@@ -52,16 +65,15 @@ namespace Game.Tests.EditMode
             Assert.That(PlayerSettings.allowedAutorotateToPortrait, Is.False);
             Assert.That(PlayerSettings.Android.forceInternetPermission, Is.False);
             Assert.That(Time.fixedDeltaTime, Is.EqualTo(0.02f).Within(0.0001f));
-            Assert.That(EditorBuildSettings.scenes[0].path, Is.EqualTo(RaftSceneSetup.PlayScene));
         }
 
         /// <summary>Which of the game's assemblies each may use.</summary>
         [TestCase("Core", "")]
         [TestCase("Gameplay", "Core")]
         [TestCase("Systems", "Core")]
-        [TestCase("UI", "Core Gameplay Systems")]
+        [TestCase("UI", "Core Gameplay")]
         [TestCase("Boot", "Core Gameplay Systems UI")]
-        [TestCase("Dev", "Core Gameplay Systems UI Boot")]
+        [TestCase("DevTools", "Core Gameplay UI Boot")]
         public void TheLayersHold(string layer, string allowed)
         {
             var text = File.ReadAllText($"Assets/_Project/Scripts/{layer}/Game.{layer}.asmdef");
@@ -70,16 +82,19 @@ namespace Game.Tests.EditMode
             Assert.That(used.Except(allowed.Split(' ')), Is.Empty);
         }
 
-        [TestCase(ScriptCompilationOptions.DevelopmentBuild, true)]
-        [TestCase(ScriptCompilationOptions.None, false)]
-        public void OnlyADevelopmentBuildHasTheDevTools(ScriptCompilationOptions options, bool expected)
+        [TestCase(ScriptCompilationOptions.None, true, true)]
+        [TestCase(ScriptCompilationOptions.DevelopmentBuild, true, true)]
+        [TestCase(ScriptCompilationOptions.DevelopmentBuild, false, false)]
+        [TestCase(ScriptCompilationOptions.None, false, false)]
+        public void OnlyABuildAskedForDevToolsHasThem(ScriptCompilationOptions options, bool defined, bool expected)
         {
-            var folder = "Temp/script-check-" + options;
+            var folder = $"Temp/script-check-{options}-{defined}";
             var settings = new ScriptCompilationSettings
             {
                 target = BuildTarget.Android,
                 group = BuildTargetGroup.Android,
                 options = options,
+                extraScriptingDefines = defined ? new[] { "GAME_DEV" } : new string[0],
             };
             // Unity first rebuilds its editor scripts, and now and then finds one of those files
             // still in use. Nothing is compiled then, so it is tried again; a real error stays.
@@ -91,7 +106,7 @@ namespace Game.Tests.EditMode
                 result = PlayerBuildInterface.CompilePlayerScripts(settings, folder);
             }
             Assert.That(result.assemblies, Does.Contain("Game.Boot.dll"), "the game compiles for the phone");
-            Assert.That(result.assemblies.Contains("Game.Dev.dll"), Is.EqualTo(expected));
+            Assert.That(result.assemblies.Contains("Game.DevTools.dll"), Is.EqualTo(expected));
         }
     }
 }

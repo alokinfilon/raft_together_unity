@@ -5,7 +5,7 @@ using System.Text;
 using Game.Core.Ports;
 using Game.Core.Profile;
 
-namespace Game.Dev
+namespace Game.DevTools
 {
     /// <summary>Shows one start-up message without touching real progress: everything it reads
     /// and writes stays in memory, and the choice holds for one start only.</summary>

@@ -5,7 +5,7 @@ using System.Linq;
 using Game.Boot.Root;
 using UnityEngine;
 
-namespace Game.Dev
+namespace Game.DevTools
 {
     /// <summary>The facts a bug report needs, as plain text. Never carries a device identifier, the
     /// profile's contents, typed text or a file path of the player's.</summary>
@@ -13,7 +13,7 @@ namespace Game.Dev
     {
         public static string Text(AppRoot app, FrameMeter frames)
         {
-            var stamp = Resources.Load<TextAsset>("stamp");
+            var stamp = app.buildStamp;
             var facts = new List<(string, string)>
             {
                 ("build", Application.version),

@@ -7,6 +7,7 @@ using Game.Gameplay.Contacts;
 using Game.Gameplay.Content;
 using Game.Gameplay.Level;
 using Game.Gameplay.Run;
+using Game.Gameplay.Vehicle;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -63,12 +64,17 @@ namespace Game.Tests.PlayMode
         }
 
         static LevelDefinition Level(string id) =>
-            Resources.Load<GameCatalogue>(GameCatalogue.Path).levels.Single(level => level.id == "level." + id.Replace('_', '.'));
+            UnityEditor.AssetDatabase.LoadAssetAtPath<GameCatalogue>("Assets/_Project/Data/Catalogue/Catalogue.asset")
+                .levels.Single(level => level.id == "level." + id.Replace('_', '.'));
 
-        RunScope Open(string id, IIntentSource intent = null)
+        RunScope Open(string id, IIntentSource intent = null, int crew = 0, RaftLook look = default, bool dressed = false)
         {
             Close();
-            _run = RunComposer.Compose(new RunRequest { Level = Level(id), Intent = intent ?? new Still(), Log = new Quiet() });
+            _run = RunComposer.Compose(new RunRequest
+            {
+                Level = Level(id), Intent = intent ?? new Still(), Log = new Quiet(), CrewSize = crew,
+                Look = dressed ? look : RaftLook.Plain,
+            });
             Assert.That(_run, Is.Not.Null, id + " composes");
             _run.Begin();
             return _run;
@@ -97,6 +103,106 @@ namespace Game.Tests.PlayMode
             _run.Motor.Teleport(at);
         }
 
+        [Test]
+        public void EveryZoneAndTheRaftLiveOnTheirOwnLayers()
+        {
+            Open("greybox_01");
+            Assert.That(_run.Motor.gameObject.layer, Is.EqualTo(GameLayers.Raft));
+            Assert.That(_run.Level.finish.gameObject.layer, Is.EqualTo(GameLayers.Finish));
+            Assert.That(_run.Level.checkpoints.All(zone => zone.gameObject.layer == GameLayers.Checkpoint));
+            Assert.That(_run.Level.hazards.All(zone => zone.gameObject.layer == GameLayers.Hazard));
+            Assert.That(_run.Level.pickups.All(zone => zone.gameObject.layer == GameLayers.Pickup));
+        }
+
+        /// <summary>The definitions are shared by every run: a run reads them and never writes them.</summary>
+        [Test]
+        public void APlayLeavesTheDefinitionsAsItFoundThem()
+        {
+            string Snapshot()
+            {
+                var level = Level("greybox_01");
+                var parts = new List<string> { JsonUtility.ToJson(level), JsonUtility.ToJson(level.tuning), JsonUtility.ToJson(level.raft) };
+                parts.AddRange(level.prefab.hazards.Select(zone => JsonUtility.ToJson(zone.definition)));
+                parts.AddRange(level.prefab.pickups.Select(zone => JsonUtility.ToJson(zone.definition)));
+                return string.Join("\n", parts);
+            }
+
+            var before = Snapshot();
+            Open("greybox_01", new BotIntentSource());
+            Tick(400);
+            Assert.That(Snapshot(), Is.EqualTo(before));
+        }
+
+        sealed class Push : IIntentSource
+        {
+            public RaftIntent Sample(int tick) => new RaftIntent(0f, true);
+            public void Reset() { }
+        }
+
+        [Test]
+        public void TheCrewFillsTheOtherSeats()
+        {
+            Assert.That(Open("greybox_01").Motor.RiderCount, Is.EqualTo(1), "alone by default");
+            Assert.That(Open("greybox_01", crew: 3).Motor.RiderCount, Is.EqualTo(4));
+            Assert.That(Open("greybox_01", crew: 9).Motor.RiderCount, Is.EqualTo(4), "never more than three crew");
+            var seats = Enumerable.Range(0, 4).Select(index => _run.Motor.AngleOf(index)).ToArray();
+            Assert.That(seats.Distinct().Count(), Is.EqualTo(4), "each in a seat of their own");
+        }
+
+        float Travelled(int crew, IIntentSource player, int ticks)
+        {
+            Open("greybox_01", player, crew);
+            Play();
+            var from = _run.Motor.Position;
+            Tick(ticks);
+            return Vector3.Distance(from, _run.Motor.Position);
+        }
+
+        [Test]
+        public void TheCrewOnlyRowsWithAPlayerWhoRows()
+        {
+            Assert.That(Travelled(3, new Still(), 300), Is.LessThan(0.5f), "left alone, the raft stays put");
+            var alone = Travelled(0, new Push(), 150);
+            var together = Travelled(3, new Push(), 150);
+            Assert.That(together, Is.GreaterThan(alone * 1.05f), "the crew helps the player along");
+        }
+
+        [Test]
+        public void TheCrewMakesTheSameChoicesEveryTime()
+        {
+            var first = Travelled(3, new Push(), 200);
+            var second = Travelled(3, new Push(), 200);
+            Assert.That(second, Is.EqualTo(first).Within(0.001f));
+        }
+
+        [Test]
+        public void TheCrewRowsForFree()
+        {
+            Open("greybox_01", new Still(), 3);
+            Play();
+            var before = _run.Energy.Value;
+            Tick(100);
+            Assert.That(_run.Energy.Value, Is.GreaterThanOrEqualTo(before - 0.001), "an idle player spends nothing");
+        }
+
+        [Test]
+        public void ARaftIsDressedForTheRun()
+        {
+            var look = new RaftLook(new Color(0.2f, 0.4f, 0.9f), new Color(1f, 0.5f, 0.5f),
+                Game.Gameplay.Content.HatKind.Crown, new Color(1f, 0.8f, 0.1f));
+            Open("greybox_01", look: look, dressed: true);
+            var block = new MaterialPropertyBlock();
+            var tube = _run.Motor.GetComponentInChildren<RaftBob>().tube.GetComponentInChildren<Renderer>();
+            tube.GetPropertyBlock(block);
+            var shown = block.GetColor("_BaseColor");
+            Assert.That(new[] { shown.r, shown.g, shown.b }, Is.EqualTo(new[] { look.Tube.r, look.Tube.g, look.Tube.b }).Within(0.001f));
+            var player = _run.Motor.GetComponentsInChildren<RiderMotion>().Single(one => one.riderIndex == 0);
+            Assert.That(player.transform.Find(RaftDresser.HatName), Is.Not.Null, "the crown is on");
+            Open("greybox_01");
+            player = _run.Motor.GetComponentsInChildren<RiderMotion>().Single(one => one.riderIndex == 0);
+            Assert.That(player.transform.Find(RaftDresser.HatName), Is.Null, "plain has no hat");
+        }
+
         [TestCase("greybox_01", 4, 69, 65, 15, 126)]
         [TestCase("greybox_02", 4, 78, 68, 18, 130)]
         [TestCase("greybox_03", 4, 93, 62, 20, 136)]
@@ -104,7 +210,7 @@ namespace Game.Tests.PlayMode
         [TestCase("demo_swing", 2, 9, 11, 2, 35)]
         public void EveryLevelArrivedWhole(string id, int checkpoints, int hazards, int pickups, int movers, int waypoints)
         {
-            var prefab = Resources.Load<LevelRoot>(Level(id).prefabPath);
+            var prefab = Level(id).prefab;
             Assert.That(prefab.Problems(), Is.Empty);
             Assert.That(
                 new[] { prefab.checkpoints.Count, prefab.hazards.Count, prefab.pickups.Count, prefab.movers.Count, prefab.waypoints.Count },
@@ -118,7 +224,7 @@ namespace Game.Tests.PlayMode
         [TestCase("demo_swing")]
         public void TheRiverHasItsSurroundings(string id)
         {
-            var prefab = Resources.Load<LevelRoot>(Level(id).prefabPath);
+            var prefab = Level(id).prefab;
             var pieces = prefab.GetComponentsInChildren<SceneryPiece>(true);
             Assert.That(pieces.Count(piece => piece.solid != null), Is.GreaterThan(5), "land and buildings");
             Assert.That(pieces.Sum(piece => piece.places.Length), Is.GreaterThan(100), "trees and plants");
@@ -145,6 +251,7 @@ namespace Game.Tests.PlayMode
                 $"tick {_run.Ticker.Tick}, aiming for point {bot.Next}, raft at {_run.Motor.Position}, hits {_run.Referee.HitCount}");
             Tick(10);
             Assert.That(results.Count, Is.EqualTo(1), "one result");
+            Assert.That(results[0].Stars, Is.EqualTo(3), "a clean run at the bot's pace earns every star");
             TestContext.WriteLine($"{id}: {results[0].Seconds:0.0} s, {results[0].HitCount} hits, {results[0].PickupCount} coins");
         }
 

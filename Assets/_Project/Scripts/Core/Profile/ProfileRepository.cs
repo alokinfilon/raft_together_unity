@@ -83,8 +83,29 @@ namespace Game.Core.Profile
             return Status;
         }
 
-        /// <summary>False when this run was already counted.</summary>
-        public bool ApplyRunResult(RunResult result) => Changed(_profile.ApplyRun(result));
+        /// <summary>False when this run was already counted. What it paid is in LastReward.</summary>
+        public bool ApplyRunResult(RunResult result)
+        {
+            var counted = _profile.ApplyRun(result, out var reward);
+            if (counted) LastReward = reward;
+            return Changed(counted);
+        }
+
+        /// <summary>What the run most recently counted paid.</summary>
+        public RunReward LastReward { get; private set; }
+
+        /// <summary>Progress can be written, so coins can be spent and choices kept.</summary>
+        public bool CanWrite => Writable;
+
+        /// <summary>Spends coins on an item and writes at once. False when it is owned, too dear, or
+        /// the profile cannot be written; nothing changes then.</summary>
+        public bool Purchase(string cosmeticId, long price)
+        {
+            if (!Writable || !_profile.Purchase(cosmeticId, price)) return false;
+            HasChanges = true;
+            Commit(CommitReason.Purchase);
+            return true;
+        }
 
         /// <summary>Kept at the next commit point.</summary>
         public void SelectCosmetic(string slotId, string cosmeticId) => Changed(_profile.SelectCosmetic(slotId, cosmeticId));

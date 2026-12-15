@@ -22,8 +22,6 @@ namespace Game.Editor.Build
         const string Meshes = Root + "Art/Levels/Meshes/";
         const string Materials = Root + "Art/Levels/Materials/";
         const string Textures = Root + "Art/Levels/Textures/";
-        const string Levels = Root + "Resources/Levels/";
-        const string Definitions = Root + "Resources/Definitions/";
 
         static readonly (string File, string Name, bool AlwaysOpen)[] Order =
         {
@@ -40,7 +38,8 @@ namespace Game.Editor.Build
         [MenuItem("Raft/Import levels from the Godot export")]
         public static void Apply()
         {
-            foreach (var folder in new[] { Meshes, Materials, Textures, Levels, Definitions, Root + "Resources/Vfx/" })
+            foreach (var folder in new[] { Meshes, Materials, Textures, ContentPaths.LevelPrefabs, ContentPaths.LevelDefinitions,
+                ContentPaths.HazardDefinitions, ContentPaths.PickupDefinitions, ContentPaths.TuningProfiles, ContentPaths.Effects, ContentPaths.Cosmetics })
                 Directory.CreateDirectory(folder);
             AssetDatabase.Refresh();
             MeshById.Clear();
@@ -50,14 +49,14 @@ namespace Game.Editor.Build
                 Picture(picture);
             VfxMaterials();
 
-            var catalogue = Asset<GameCatalogue>(Definitions + "Catalogue.asset");
+            var catalogue = Asset<GameCatalogue>(ContentPaths.Catalogue);
             catalogue.levels = new List<LevelDefinition>();
             var raft = AssetDatabase.LoadAssetAtPath<RaftDefinition>(RaftSceneSetup.DefinitionPath);
             foreach (var (file, name, open) in Order)
             {
                 var data = Read(file);
                 BuildLevel(file, data);
-                var definition = Asset<LevelDefinition>(Definitions + file + ".asset");
+                var definition = Asset<LevelDefinition>(ContentPaths.LevelDefinitions + file + ".asset");
                 definition.id = (string)data["id"];
                 definition.displayName = name;
                 var key = file.Substring("level_".Length);
@@ -65,9 +64,11 @@ namespace Game.Editor.Build
                 // the two demos share the picture of the river they were cut from
                 definition.thumbnail = Picture("thumbnail_" + (key.StartsWith("demo") ? "greybox_03" : key));
                 definition.alwaysOpen = open;
+                ProgressionContent.ApplyStars(definition, file);
                 definition.raft = raft;
                 definition.tuning = Tuning((JObject)data["tuning"]);
-                definition.prefabPath = "Levels/" + file;
+                definition.prefab = AssetDatabase.LoadAssetAtPath<GameObject>(ContentPaths.LevelPrefab(file))
+                    .GetComponent<LevelRoot>();
                 EditorUtility.SetDirty(definition);
                 catalogue.levels.Add(definition);
             }
@@ -78,7 +79,7 @@ namespace Game.Editor.Build
         /// <summary>A picture of the interface, kept at its own size.</summary>
         static Texture2D Picture(string name)
         {
-            var path = Root + "Resources/UI/" + name + ".png";
+            var path = ContentPaths.Interface + name + ".png";
             var importer = (TextureImporter)AssetImporter.GetAtPath(path);
             if (importer == null) return null;
             if (importer.npotScale != TextureImporterNPOTScale.None || importer.mipmapEnabled)
@@ -104,7 +105,7 @@ namespace Game.Editor.Build
 
         static TuningProfile Tuning(JObject data)
         {
-            var tuning = Asset<TuningProfile>(Definitions + ((string)data["id"]).Replace('.', '_') + ".asset");
+            var tuning = Asset<TuningProfile>(ContentPaths.TuningProfiles + ((string)data["id"]).Replace('.', '_') + ".asset");
             tuning.id = (string)data["id"];
             tuning.countdownSeconds = (float)data["countdown_seconds"];
             tuning.recoverySeconds = (float)data["recovery_seconds"];
@@ -257,7 +258,7 @@ namespace Game.Editor.Build
 
         static void VfxMaterials()
         {
-            const string disc = Root + "Resources/Vfx/disc.png";
+            const string disc = ContentPaths.Effects + "disc.png";
             var picture = new Texture2D(64, 64, TextureFormat.RGBA32, false);
             for (var y = 0; y < 64; y++)
                 for (var x = 0; x < 64; x++)
@@ -268,9 +269,9 @@ namespace Game.Editor.Build
             File.WriteAllBytes(disc, picture.EncodeToPNG());
             UnityEngine.Object.DestroyImmediate(picture);
             AssetDatabase.ImportAsset(disc);
-            NewMaterial(Root + "Resources/Vfx/Particle.mat", "Raft/Soft")
+            NewMaterial(ContentPaths.Effects + "Particle.mat", "Raft/Soft")
                 .SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(disc));
-            NewMaterial(Root + "Resources/Vfx/Ripple.mat", "Raft/Soft");
+            NewMaterial(ContentPaths.Effects + "Ripple.mat", "Raft/Soft");
         }
 
         // ---- levels ---------------------------------------------------------------------------
@@ -280,7 +281,7 @@ namespace Game.Editor.Build
             var nodes = new Dictionary<JObject, GameObject>();
             var root = Build(data, null, false, nodes);
             foreach (var pair in nodes) Wire(pair.Key, pair.Value);
-            PrefabUtility.SaveAsPrefabAsset(root, Levels + file + ".prefab");
+            PrefabUtility.SaveAsPrefabAsset(root, ContentPaths.LevelPrefab(file));
             UnityEngine.Object.DestroyImmediate(root);
         }
 
@@ -501,7 +502,7 @@ namespace Game.Editor.Build
         static HazardDefinition Hazard(JObject data)
         {
             var id = (string)data["id"];
-            var path = Definitions + id.Replace('.', '_') + ".asset";
+            var path = ContentPaths.HazardDefinitions + id.Replace('.', '_') + ".asset";
             var hazard = Asset<HazardDefinition>(path);
             hazard.id = id;
             hazard.outOfBounds = (bool)data["out_of_bounds"];
@@ -515,7 +516,7 @@ namespace Game.Editor.Build
         static PickupDefinition Pickup(JObject data)
         {
             var id = (string)data["id"];
-            var pickup = Asset<PickupDefinition>(Definitions + id.Replace('.', '_') + ".asset");
+            var pickup = Asset<PickupDefinition>(ContentPaths.PickupDefinitions + id.Replace('.', '_') + ".asset");
             pickup.id = id;
             pickup.energyDelta = (float)data["energy_delta"];
             pickup.cue = (string)data["cue"];

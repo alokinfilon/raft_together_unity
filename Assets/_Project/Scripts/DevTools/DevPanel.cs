@@ -12,12 +12,12 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
-namespace Game.Dev
+namespace Game.DevTools
 {
     /// <summary>One "dev" button (F10 on a computer) opening the tools: cheats during a run, a
     /// jump to any level, a report, and on the menu the save tools. A readout shows during a run,
     /// and what the game publishes is logged. The game stands still while the panel is open.</summary>
-    public sealed class DevTools : MonoBehaviour
+    public sealed class DevPanel : MonoBehaviour
     {
         const double HitEnergy = -10, PickupEnergy = 25;
         const float ReadoutSeconds = 0.25f;
@@ -39,7 +39,7 @@ namespace Game.Dev
         float _wait;
         bool _checkDue;
 
-        // the app is composed in its Awake, which has run by the time anyone's Start does
+        // the root hands over once it is composed, so everything it exposes is there by now
         void Start()
         {
             _app = GetComponent<AppRoot>();

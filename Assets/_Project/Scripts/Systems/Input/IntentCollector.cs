@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Game.Core.Intent;
+using Game.Core.Ports;
 
 namespace Game.Systems.Input
 {
@@ -22,7 +23,7 @@ namespace Game.Systems.Input
     /// <summary>Turns presses and releases into intent. State comes only from those edges, so a
     /// reset cannot be undone by a finger still down. Each control says where a press came from:
     /// two keys share an action, and letting go of one must not release the other.</summary>
-    public sealed class IntentCollector : IIntentSource
+    public sealed class IntentCollector : IIntentSource, IControlSink
     {
         readonly Dictionary<string, float> _left = new Dictionary<string, float>();
         readonly Dictionary<string, float> _right = new Dictionary<string, float>();

@@ -5,8 +5,8 @@ using Game.Core.Common;
 using Game.Core.Run;
 using Game.Gameplay.Cameras;
 using Game.Gameplay.Content;
-using Game.Gameplay.Level;
 using Game.Gameplay.Run;
+using Game.Gameplay.Vehicle;
 using Game.Systems.Input;
 using UnityEngine;
 
@@ -18,7 +18,12 @@ namespace Game.Boot.Root
     {
         public GameCatalogue Catalogue;
         public IntentCollector Intent;
+        /// <summary>The materials of the effects of every run.</summary>
+        public Material ParticleMaterial, RippleMaterial;
         public FollowCamera Follow;
+        /// <summary>Asked when a run is composed: how many crew mates ride, and how the raft is dressed.</summary>
+        public Func<int> CrewSize;
+        public Func<RaftLook> Look;
         public ILog Log;
         /// <summary>Given to every run as the first listener for its result.</summary>
         public Action<RunResult> OnFinished;
@@ -28,9 +33,13 @@ namespace Game.Boot.Root
         /// <summary>Null while no run exists.</summary>
         public RunScope Current { get; private set; }
 
+        /// <summary>How long a load may take before it is given up, counted in real time since the
+        /// game stands still while it runs.</summary>
+        public float loadDeadlineSeconds = 20f;
+
         LevelDefinition _level;
-        LevelRoot _prefab;
         Coroutine _loading;
+        Deadline _deadline;
         Action<OpStatus> _done;
 
         public void Load(string levelId, Action<OpStatus> done)
@@ -39,15 +48,30 @@ namespace Game.Boot.Root
             DisposeRun();
             _done = done;
             _level = Catalogue == null ? null : Catalogue.levels.Find(one => one != null && one.id == levelId);
-            _prefab = null;
-            _loading = StartCoroutine(LoadThenCompose());
+            StartLoading();
         }
 
         public void Reload(Action<OpStatus> done)
         {
             _done = done;
             DisposeRun();
+            StartLoading();
+        }
+
+        void StartLoading()
+        {
+            _deadline = new Deadline(loadDeadlineSeconds);
             _loading = StartCoroutine(LoadThenCompose());
+        }
+
+        void Update()
+        {
+            if (_loading == null || _deadline == null || !_deadline.Advance(Time.unscaledDeltaTime)) return;
+            // no answer in time: stop waiting, drop what was half made, and say so
+            StopCoroutine(_loading);
+            Log.Failure(LogCategory.Content, _level != null ? _level.id : "level", "load timed out");
+            DisposeRun();
+            Finish(OpStatus.TimedOut);
         }
 
         public void CancelLoad()
@@ -70,7 +94,6 @@ namespace Game.Boot.Root
         {
             DisposeRun();
             _level = null;
-            _prefab = null;
             Resources.UnloadUnusedAssets();
         }
 
@@ -85,30 +108,22 @@ namespace Game.Boot.Root
                 Finish(OpStatus.Failed);
                 yield break;
             }
-            if (_prefab == null)
-            {
-                var request = Resources.LoadAsync<GameObject>(_level.prefabPath);
-                yield return request;
-                _prefab = request.asset is GameObject found ? found.GetComponent<LevelRoot>() : null;
-            }
             OnProgress?.Invoke(0.7f);
             Finish(Compose() ? OpStatus.Succeeded : OpStatus.Failed);
         }
 
         bool Compose()
         {
-            if (_prefab == null)
-            {
-                Log.Failure(LogCategory.Content, _level.id, "no level prefab");
-                return false;
-            }
             try
             {
                 Current = RunComposer.Compose(new RunRequest
                 {
                     Level = _level,
-                    Prefab = _prefab,
+                    ParticleMaterial = ParticleMaterial,
+                    RippleMaterial = RippleMaterial,
                     Intent = Intent,
+                    CrewSize = CrewSize != null ? CrewSize() : 0,
+                    Look = Look != null ? Look() : RaftLook.Plain,
                     Camera = Follow,
                     Log = Log,
                     OnFinished = OnFinished,
@@ -125,6 +140,7 @@ namespace Game.Boot.Root
         void Finish(OpStatus status)
         {
             _loading = null;
+            _deadline = null;
             var done = _done;
             _done = null;
             if (status == OpStatus.Succeeded) OnProgress?.Invoke(1f);

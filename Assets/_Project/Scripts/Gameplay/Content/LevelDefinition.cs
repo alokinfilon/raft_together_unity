@@ -1,12 +1,13 @@
 using System.Collections.Generic;
 using Game.Core.Run;
+using Game.Gameplay.Level;
 using Game.Gameplay.Vehicle;
 using UnityEngine;
 
 namespace Game.Gameplay.Content
 {
-    /// <summary>What makes a level. It names its prefab instead of holding it, so only the level
-    /// being played is loaded.</summary>
+    /// <summary>What makes a level. It holds its prefab directly, so every level's prefab is
+    /// resident as soon as the catalogue is (see decision 0002). Only one is ever instantiated.</summary>
     public sealed class LevelDefinition : ScriptableObject
     {
         public string id;
@@ -18,7 +19,12 @@ namespace Game.Gameplay.Content
         public bool alwaysOpen;
         public TuningProfile tuning;
         public RaftDefinition raft;
-        /// <summary>Path under a Resources folder.</summary>
-        public string prefabPath;
+        public LevelRoot prefab;
+        /// <summary>The second star: finish with no more hits than this.</summary>
+        public int starMaxHits = 5;
+        /// <summary>The third star: finish within this many seconds. 0 means no third star.</summary>
+        public float starParSeconds;
+
+        public StarTargets StarTargets() => new StarTargets { MaxHits = starMaxHits, ParSeconds = starParSeconds };
     }
 }

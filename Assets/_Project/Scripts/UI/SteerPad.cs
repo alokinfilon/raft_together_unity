@@ -1,4 +1,4 @@
-using Game.Systems.Input;
+using Game.Core.Ports;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -15,11 +15,11 @@ namespace Game.UI
 
         public float Value { get; private set; }
 
-        IntentCollector _intent;
+        IControlSink _intent;
         int _finger = Nobody;
         readonly Image[] _arrows = new Image[2];
 
-        public static SteerPad Make(Transform parent, IntentCollector intent)
+        public static SteerPad Make(Transform parent, IControlSink intent)
         {
             var area = Ui.Node(parent, "Steer");
             area.gameObject.AddComponent<Image>().color = Color.clear;

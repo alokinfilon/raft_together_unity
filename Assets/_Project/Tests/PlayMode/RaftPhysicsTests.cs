@@ -45,6 +45,7 @@ namespace Game.Tests.PlayMode
         {
             _mode = Physics.simulationMode;
             Physics.simulationMode = SimulationMode.Script;
+            GameLayers.Configure();
         }
 
         [TearDown]
@@ -72,6 +73,7 @@ namespace Game.Tests.PlayMode
 #endif
             var raft = Object.Instantiate(prefab, at, Quaternion.identity).GetComponent<RaftMotor>();
             _made.Add(raft.gameObject);
+            GameLayers.Put(raft.gameObject, GameLayers.Raft);
             raft.Construct(definition != null ? definition : Definition(), at, new Quiet(), sink, Anywhere);
             return raft;
         }

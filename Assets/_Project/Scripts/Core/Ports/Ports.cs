@@ -4,7 +4,7 @@ using Game.Core.Common;
 
 namespace Game.Core.Ports
 {
-    public enum CommitReason { RunEnd, Milestone, Suspend, Quit, Reset }
+    public enum CommitReason { RunEnd, Milestone, Suspend, Quit, Reset, Purchase, Selection }
     public enum ProfileStatus { NotLoaded, Healthy, RecoveredFromBackup, StartedFresh, ReadOnly, Unavailable }
     public enum SaveFile { Primary, Backup }
     public enum SaveReadStatus { Ok, Missing, IoError }
@@ -66,6 +66,8 @@ namespace Game.Core.Ports
         public static readonly SettingKey<bool> ControlsSwapped = new SettingKey<bool>("settings.controls.swapped", false);
         public static readonly SettingKey<double> ControlsScale = new SettingKey<double>("settings.controls.scale", 1.0, 0.75, 1.5);
         public static readonly SettingKey<bool> HighFps = new SettingKey<bool>("settings.display.high_fps", false);
+        /// <summary>Whether three crew mates ride with the player. Off, the player rides alone.</summary>
+        public static readonly SettingKey<bool> CrewOn = new SettingKey<bool>("settings.crew.on", true);
     }
 
     public interface ISettingsStore

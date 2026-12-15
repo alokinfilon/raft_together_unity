@@ -7,7 +7,7 @@ using Game.Boot.Root;
 using Game.Core.App;
 using Game.Core.Common;
 using Game.Core.Run;
-using Game.Dev;
+using Game.DevTools;
 using NUnit.Framework;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -24,23 +24,34 @@ namespace Game.Tests.PlayMode
 
         string _folder;
         AppRoot _app;
-        DevTools _tools;
+        DevPanel _tools;
 
         [SetUp]
         public void SetUp()
         {
             _folder = Path.Combine(Path.GetTempPath(), "raft-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(_folder);
-            AppRoot.DataFolder = _folder;
+            SceneManager.sceneLoaded += PointAtTheFolder;
         }
 
         [UnityTearDown]
         public IEnumerator TearDown()
         {
             yield return Close();
-            AppRoot.DataFolder = null;
+            SceneManager.sceneLoaded -= PointAtTheFolder;
             Time.timeScale = 1f;
             Directory.Delete(_folder, true);
+        }
+
+        /// <summary>Between the scene waking and the root composing itself, which is the moment the
+        /// root accepts its settings.</summary>
+        void PointAtTheFolder(Scene scene, LoadSceneMode mode)
+        {
+            foreach (var root in scene.GetRootGameObjects())
+            {
+                var app = root.GetComponentInChildren<AppRoot>();
+                if (app != null) app.Dev.DataFolder = _folder;
+            }
         }
 
         IEnumerator Open()
@@ -48,7 +59,9 @@ namespace Game.Tests.PlayMode
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/_Project/Scenes/Play.unity",
                 new LoadSceneParameters(LoadSceneMode.Additive));
             _app = Object.FindAnyObjectByType<AppRoot>();
-            _tools = _app.GetComponent<DevTools>();
+            // the root composes itself in its first Start, and hands over to the tools there
+            yield return null;
+            _tools = _app.GetComponent<DevPanel>();
             Assert.That(_tools, Is.Not.Null, "the tools attach themselves");
             yield return null;
         }

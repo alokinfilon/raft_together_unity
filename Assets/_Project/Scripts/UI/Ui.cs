@@ -11,8 +11,8 @@ namespace Game.UI
         public static readonly Color CardColour = new Color(0.1f, 0.16f, 0.23f, 1f);
         public static readonly Color Warning = new Color(1f, 0.85f, 0.4f);
 
-        static Font _font;
-        public static Font Font => _font != null ? _font : _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+
+        public static Font Font => Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 
         public static RectTransform Node(Transform parent, string name)
         {
@@ -112,9 +112,8 @@ namespace Game.UI
         }
 
         /// <summary>Covers the parent with a picture, cut at the edges rather than stretched.</summary>
-        public static void Picture(Transform parent, string resource)
+        public static void Picture(Transform parent, Texture2D texture)
         {
-            var texture = Resources.Load<Texture2D>(resource);
             var image = Node(parent, "Backdrop").gameObject.AddComponent<RawImage>();
             Stretch(image.rectTransform);
             image.texture = texture;

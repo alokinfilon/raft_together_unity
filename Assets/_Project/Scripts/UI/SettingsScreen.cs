@@ -15,7 +15,7 @@ namespace Game.UI
         readonly ISettingsStore _settings;
         readonly ResetProgressFlow _reset;
         readonly AppEvents _events;
-        readonly Switch _mute, _swap, _fps;
+        readonly Switch _mute, _swap, _fps, _crew;
         readonly Text _scaleLabel, _readOnly;
         readonly Slider _scale;
         readonly GameObject _erase;
@@ -27,7 +27,7 @@ namespace Game.UI
             _settings = settings;
             _reset = reset;
             _events = events;
-            Ui.Picture(Root, "UI/backdrop");
+            Ui.Picture(Root, context.Backdrop);
             Ui.Fill(Root, "Shade", new Color(0f, 0f, 0f, 0.35f), true);
             var safe = SafeAreaFit.Under(Root);
             var size = new Vector2(280f, 120f);
@@ -43,6 +43,8 @@ namespace Game.UI
                 value => settings.Set(SettingKeys.ControlsSwapped, value));
             _fps = new Switch(column, "settings.high_fps", Text("settings.high_fps"),
                 value => settings.Set(SettingKeys.HighFps, value));
+            _crew = new Switch(column, "settings.crew", Text("settings.crew"),
+                value => settings.Set(SettingKeys.CrewOn, value));
             _scaleLabel = Ui.Label(column, "ScaleLabel", 40);
             _scale = MakeSlider(column);
             _scale.onValueChanged.AddListener(value =>
@@ -64,6 +66,7 @@ namespace Game.UI
             _mute.Show(_settings.Get(SettingKeys.AudioMute));
             _swap.Show(_settings.Get(SettingKeys.ControlsSwapped));
             _fps.Show(_settings.Get(SettingKeys.HighFps));
+            _crew.Show(_settings.Get(SettingKeys.CrewOn));
             var scale = _settings.Get(SettingKeys.ControlsScale);
             _scale.SetValueWithoutNotify((float)scale);
             ShowScale(scale);

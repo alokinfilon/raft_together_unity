@@ -7,6 +7,7 @@ using Game.Gameplay.Cameras;
 using Game.Gameplay.Contacts;
 using Game.Gameplay.Content;
 using Game.Gameplay.Level;
+using Game.Gameplay.Vehicle;
 using Game.Gameplay.Vfx;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -16,9 +17,13 @@ namespace Game.Gameplay.Run
     public sealed class RunRequest
     {
         public LevelDefinition Level;
-        /// <summary>Left empty, the level named by the definition is loaded.</summary>
-        public LevelRoot Prefab;
+        /// <summary>The materials of the effects of a run; empty in a test.</summary>
+        public Material ParticleMaterial, RippleMaterial;
         public IIntentSource Intent;
+        /// <summary>Crew mates riding with the player, 0 to 3.</summary>
+        public int CrewSize;
+        /// <summary>How the raft is dressed.</summary>
+        public RaftLook Look = RaftLook.Plain;
         public FollowCamera Camera;
         public ILog Log;
         /// <summary>Told the result before anyone else.</summary>
@@ -36,14 +41,13 @@ namespace Game.Gameplay.Run
         {
             var log = request.Log;
             var definition = request.Level;
-            var prefab = request.Prefab;
+            var prefab = definition != null ? definition.prefab : null;
             var missing = definition == null ? "no level definition"
                 : request.Intent == null ? "no intent source"
                 : definition.tuning == null || definition.raft == null || definition.raft.prefab == null ? "no tuning or raft"
                 : null;
             if (missing == null)
             {
-                if (prefab == null) prefab = Resources.Load<LevelRoot>(definition.prefabPath);
                 var problems = prefab == null ? new List<string> { "no level prefab" } : prefab.Problems();
                 problems.AddRange(definition.tuning.ToRules().Problems());
                 if (problems.Count > 0) missing = string.Join(", ", problems);
@@ -60,6 +64,7 @@ namespace Game.Gameplay.Run
             // first, so that no one else reacts to a result before it is applied
             if (request.OnFinished != null) scope.Bag.Add(events.RunFinished.Subscribe(request.OnFinished));
             var rules = definition.tuning.ToRules();
+            rules.Stars = definition.StarTargets();
             scope.Energy = new EnergyModel(rules);
             scope.Referee = new RunReferee(rules, scope.Energy, machine, events,
                 new RunId(Guid.NewGuid().ToByteArray()), definition.id, log);
@@ -88,10 +93,17 @@ namespace Game.Gameplay.Run
 
             var motor = Object.Instantiate(definition.raft.prefab);
             scope.Own(() => Remove(motor.gameObject));
+            GameLayers.Put(motor.gameObject, GameLayers.Raft);
             var bounds = level.playBounds;
             bounds.center += level.transform.position;
-            motor.Construct(definition.raft, level.start.position, log, scope.Contacts, bounds, null,
+            // the player in the first seat, each crew mate in one beside
+            var crew = Mathf.Clamp(request.CrewSize, 0, 3);
+            var seats = new float[1 + crew];
+            for (var mate = 1; mate <= crew; mate++) seats[mate] = CrewIntentSource.SeatOf(mate);
+            motor.Construct(definition.raft, level.start.position, log, scope.Contacts, bounds, seats,
                 level.start.eulerAngles.y);
+            motor.CrewShare = definition.raft.crewShare;
+            RaftDresser.Apply(motor, request.Look);
             scope.Motor = motor;
             if (request.Camera != null)
             {
@@ -121,7 +133,11 @@ namespace Game.Gameplay.Run
             var runRoot = new GameObject("RunRoot");
             scope.Own(() => Remove(runRoot));
             var ticker = runRoot.AddComponent<RunTicker>();
-            ticker.Construct(machine, scope.Referee, motor, scope.Contacts, new[] { source }, checkpoints,
+            var leader = new LeaderTap(source);
+            var sources = new List<IIntentSource> { leader };
+            for (var mate = 1; mate <= crew; mate++)
+                sources.Add(new CrewIntentSource(leader, motor, mate, Seed(definition.id + "/crew/" + mate)));
+            ticker.Construct(machine, scope.Referee, motor, scope.Contacts, sources, checkpoints,
                 level.movers, level.spawners);
             ticker.Respawned = () =>
             {
@@ -130,7 +146,7 @@ namespace Game.Gameplay.Run
             };
             scope.Ticker = ticker;
             var vfx = runRoot.AddComponent<VfxDirector>();
-            vfx.Construct(scope, request.Camera);
+            vfx.Construct(scope, request.Camera, request.ParticleMaterial, request.RippleMaterial);
             return scope;
         }
 

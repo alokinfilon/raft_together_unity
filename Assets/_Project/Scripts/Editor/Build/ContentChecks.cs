@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using Game.Core.App;
 using Game.Core.Common;
+using Game.Core.Profile;
 using Game.Gameplay.Contacts;
 using Game.Gameplay.Content;
 using Game.Gameplay.Level;
@@ -33,25 +34,27 @@ namespace Game.Editor.Build
         public static List<string> All()
         {
             var found = new List<string>();
-            var catalogue = Resources.Load<GameCatalogue>(GameCatalogue.Path);
+            var catalogue = AssetDatabase.LoadAssetAtPath<GameCatalogue>(ContentPaths.Catalogue);
             if (catalogue == null || catalogue.levels.Count == 0)
             {
                 found.Add("no catalogue, or no level in it");
                 return found;
             }
-            var table = Resources.Load<TextAsset>("Text/text");
+            var table = AssetDatabase.LoadAssetAtPath<TextAsset>(ContentPaths.TextTable);
             var texts = new TextTable(table != null ? table.text : "", new Quiet());
             var ids = new HashSet<string>();
             foreach (var path in AssetDatabase.FindAssets("t:ScriptableObject", new[] { "Assets/_Project" })
                 .Select(AssetDatabase.GUIDToAssetPath))
             {
                 var asset = AssetDatabase.LoadAssetAtPath<ScriptableObject>(path);
-                var id = asset is LevelDefinition level ? level.id : asset is HazardDefinition hazard ? hazard.id
+                var id = asset is LevelDefinition level ? level.id : asset is CosmeticDefinition cosmetic ? cosmetic.id
+                    : asset is HazardDefinition hazard ? hazard.id
                     : asset is PickupDefinition pickup ? pickup.id : asset is TuningProfile tuning ? tuning.id : null;
                 if (id == null) continue;
                 if (!Id.IsMatch(id)) found.Add($"{path}: '{id}' is not an id");
                 if (!ids.Add(id)) found.Add($"{path}: the id {id} is used twice");
             }
+            found.AddRange(Cosmetics(catalogue, texts));
             foreach (var level in catalogue.levels)
             {
                 if (level == null)
@@ -64,17 +67,45 @@ namespace Game.Editor.Build
             return found;
         }
 
+        /// <summary>The things to wear: each slot has one plain free item to fall back to, and every
+        /// item has a name, a real slot and a look that fits the slot.</summary>
+        public static List<string> Cosmetics(GameCatalogue catalogue, TextTable texts)
+        {
+            var found = new List<string>();
+            foreach (var slot in CosmeticSlots.All)
+            {
+                var free = catalogue.cosmetics.FindAll(one => one != null && one.slot == slot && one.price == 0).Count;
+                if (free != 1) found.Add($"slot {slot} has {free} free items; it needs exactly one");
+            }
+            foreach (var one in catalogue.cosmetics)
+            {
+                if (one == null)
+                {
+                    found.Add("the catalogue has a hole in its cosmetics");
+                    continue;
+                }
+                if (Array.IndexOf(CosmeticSlots.All, one.slot) < 0) found.Add($"{one.id}: slot '{one.slot}' is not a slot");
+                if (one.price < 0) found.Add($"{one.id}: the price is negative");
+                if (texts.Text(one.nameKey) == one.nameKey) found.Add($"{one.id}: its name is not in the text table");
+                if (one.slot == CosmeticSlots.Hat && one.price > 0 && one.hat == HatKind.None) found.Add($"{one.id}: a hat for sale has no shape");
+                if (one.slot != CosmeticSlots.Hat && one.hat != HatKind.None) found.Add($"{one.id}: only a hat has a hat shape");
+            }
+            return found;
+        }
+
         public static List<string> Level(LevelDefinition level, TextTable texts)
         {
             var found = new List<string>();
             if (level.thumbnail == null) found.Add("needs a picture for the level list");
             if (texts.Text(level.nameKey) == level.nameKey) found.Add("its name is not in the text table");
+            if (level.starMaxHits < 0) found.Add("starMaxHits is negative");
+            if (!(level.starParSeconds >= 0f)) found.Add("starParSeconds is negative or not a number");
             if (level.tuning == null) found.Add("no tuning");
             else found.AddRange(level.tuning.ToRules().Problems());
             var speed = 0f;
             if (level.raft == null || level.raft.prefab == null) found.Add("no raft");
             else speed = level.raft.maxSpeed;
-            var root = Resources.Load<LevelRoot>(level.prefabPath);
+            var root = level.prefab;
             if (root == null) found.Add("no level prefab");
             else found.AddRange(Root(root, speed, Time.fixedDeltaTime));
             return found;

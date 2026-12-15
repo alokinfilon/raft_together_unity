@@ -70,3 +70,36 @@ level.greybox_03.name,Practice River 3
 level.demo_wheel.name,Wheel Demo
 level.demo_swing.name,Swing Demo
 hud.coins,Coins
+menu.shop,Shop
+shop.title,Shop
+shop.back,Back
+shop.coins,Coins
+shop.stars,Stars
+shop.buy,Buy
+shop.wear,Wear
+shop.worn,Worn
+shop.owned,Owned
+shop.need_coins,Not enough coins yet
+shop.bought,Bought and worn
+shop.cannot_save,Could not save. Try again
+shop.slot.tube,Raft
+shop.slot.fur,Rider
+shop.slot.hat,Hat
+result.coins,Coins earned
+settings.crew,Crew mates
+cosmetic.tube.plain,Classic
+cosmetic.tube.sunset,Sunset
+cosmetic.tube.lagoon,Lagoon
+cosmetic.tube.berry,Berry
+cosmetic.tube.mint,Mint
+cosmetic.tube.night,Midnight
+cosmetic.fur.brown,Brown
+cosmetic.fur.snow,Snow
+cosmetic.fur.honey,Honey
+cosmetic.fur.slate,Slate
+cosmetic.fur.rose,Rose
+cosmetic.hat.none,No hat
+cosmetic.hat.cap,Cap
+cosmetic.hat.cone,Party cone
+cosmetic.hat.top,Top hat
+cosmetic.hat.crown,Crown

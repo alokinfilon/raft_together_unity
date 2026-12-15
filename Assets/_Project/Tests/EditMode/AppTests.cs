@@ -134,6 +134,7 @@ namespace Game.Tests.EditMode
         }
 
         [TestCase(OpStatus.Failed, AppFlow.LoadFailedKey)]
+        [TestCase(OpStatus.TimedOut, AppFlow.LoadFailedKey)]
         [TestCase(OpStatus.Cancelled, "")]
         public void ALoadThatDoesNotSucceedEndsAtTheMenu(OpStatus status, string message)
         {

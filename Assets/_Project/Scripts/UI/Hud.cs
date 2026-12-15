@@ -5,7 +5,7 @@ using Game.Core.Common;
 using Game.Core.Profile;
 using Game.Core.Run;
 using Game.Gameplay.Run;
-using Game.Systems.Input;
+using Game.Core.Ports;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -24,7 +24,7 @@ namespace Game.UI
         static readonly Color Gas = new Color(0.55f, 1f, 0.35f);
 
         TextTable _texts;
-        IntentCollector _intent;
+        IControlSink _intent;
         RunScope _run;
         SubscriptionBag _bag;
 
@@ -38,7 +38,7 @@ namespace Game.UI
         float _goLeft, _toastLeft, _flashLeft, _guideLeft, _pulse;
         bool _low, _finished, _inRun, _paused;
 
-        public static Hud Make(Transform parent, TextTable texts, IntentCollector intent, Action openPause)
+        public static Hud Make(Transform parent, TextTable texts, IControlSink intent, Action openPause)
         {
             var root = Ui.Stretch(Ui.Node(parent, "Hud"));
             var hud = root.gameObject.AddComponent<Hud>();
@@ -46,7 +46,7 @@ namespace Game.UI
             return hud;
         }
 
-        void Build(TextTable texts, IntentCollector intent, Action openPause)
+        void Build(TextTable texts, IControlSink intent, Action openPause)
         {
             _texts = texts;
             _intent = intent;

@@ -72,9 +72,8 @@ namespace Game.Gameplay.Run
             {
                 _postDue = false;
                 _contacts.Flush(_referee);
-                // thrust by any rider costs the raft's shared energy
-                var thrust = false;
-                foreach (var one in _intents) thrust |= one.Thrust;
+                // only the first rider pays for thrust; the crew rows for free but stops with the energy
+                var thrust = _intents.Length > 0 && _intents[0].Thrust;
                 _referee.Step(Tick, delta, new RaftIntent(Applied.Steer, thrust, Applied.ActionSerial));
             }
             var phase = _machine.Phase;

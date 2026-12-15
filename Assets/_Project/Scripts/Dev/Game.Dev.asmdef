@@ -1,8 +1,0 @@
-{
-    "name": "Game.Dev",
-    "rootNamespace": "Game.Dev",
-    "references": ["Game.Core", "Game.Gameplay", "Game.Systems", "Game.Boot", "Game.UI", "UnityEngine.UI", "Unity.InputSystem"],
-    "autoReferenced": false,
-    "overrideReferences": true,
-    "defineConstraints": ["UNITY_EDITOR || DEVELOPMENT_BUILD"]
-}

@@ -1,7 +1,7 @@
 {
     "name": "Game.UI",
     "rootNamespace": "Game.UI",
-    "references": ["Game.Core", "Game.Gameplay", "Game.Systems", "UnityEngine.UI"],
+    "references": ["Game.Core", "Game.Gameplay", "UnityEngine.UI"],
     "autoReferenced": false,
     "overrideReferences": true,
     "precompiledReferences": []

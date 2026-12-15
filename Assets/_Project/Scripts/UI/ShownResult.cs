@@ -11,5 +11,9 @@ namespace Game.UI
         public long BestTimeMs = -1;
         /// <summary>False for a profile this version may not write.</summary>
         public bool Kept = true;
+        /// <summary>What the run paid, and the coins held after it.</summary>
+        public long Coins, TotalCoins;
+        /// <summary>Stars this run earned, and how many of them were new.</summary>
+        public int Stars, NewStars;
     }
 }

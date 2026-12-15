@@ -15,5 +15,8 @@ namespace Game.Gameplay.Vehicle
         /// <summary>Water drag while gliding, so the raft does not stop at once.</summary>
         public float coastDrag = 3f;
         public float maxSpeed = 12f;
+        /// <summary>How much of the first rider's push each crew mate gives. 0.2 each makes three crew
+        /// worth 0.6 of the player.</summary>
+        public float crewShare = 0.2f;
     }
 }

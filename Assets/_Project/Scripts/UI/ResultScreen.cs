@@ -15,7 +15,8 @@ namespace Game.UI
 
         readonly PauseService _pause;
         readonly IAppCommands _commands;
-        readonly Text _title, _line, _detail, _saved;
+        readonly Text _title, _line, _detail, _saved, _earned;
+        readonly StarRow _stars;
         readonly GameObject _next;
         PauseHold _hold;
 
@@ -27,6 +28,11 @@ namespace Game.UI
             var column = Ui.Column(SafeAreaFit.Under(Root), 1100f, 24f);
             _title = Ui.Label(column, "Title", 72);
             _line = Ui.Label(column, "Line", 44);
+            var starsHolder = Ui.Node(column, "Stars");
+            Ui.Size(starsHolder.gameObject, 0f, 96f);
+            _stars = new StarRow(starsHolder, "Row", 88f);
+            Ui.Pin(_stars.Root, new Vector2(0.5f, 0.5f), Vector2.zero, _stars.Root.sizeDelta);
+            _earned = Ui.Label(column, "Earned", 44, new Color(1f, 0.85f, 0.35f));
             _detail = Ui.Label(column, "Detail", 40);
             _saved = Ui.Label(column, "Saved", 40, Ui.Warning);
             _saved.text = Text("result.not_saved");
@@ -52,6 +58,9 @@ namespace Game.UI
             if (Shown.BestTimeMs >= 0)
                 detail += $"\n{Text("result.best")} {(Shown.BestTimeMs / 1000.0).ToString("0.0", culture)}";
             _detail.text = detail;
+            _stars.Root.gameObject.SetActive(won);
+            _stars.Show(Shown.Stars);
+            _earned.text = $"{Text("result.coins")} +{Shown.Coins}   ({Text("shop.coins")} {Shown.TotalCoins})";
             _saved.gameObject.SetActive(!Shown.Kept);
             _next.SetActive(Shown.OfferNext);
             return true;

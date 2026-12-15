@@ -5,10 +5,14 @@ using UnityEngine;
 
 namespace Game.Gameplay.Content
 {
-    /// <summary>The levels of the game, in order.</summary>
+    /// <summary>The levels and the things to wear, in order.</summary>
     public sealed class GameCatalogue : ScriptableObject
     {
-        public const string Path = "Definitions/Catalogue";
         public List<LevelDefinition> levels = new List<LevelDefinition>();
+        public List<CosmeticDefinition> cosmetics = new List<CosmeticDefinition>();
+
+        /// <summary>Null when there is none with that id.</summary>
+        public CosmeticDefinition Cosmetic(string id) =>
+            string.IsNullOrEmpty(id) ? null : cosmetics.Find(one => one != null && one.id == id);
     }
 }

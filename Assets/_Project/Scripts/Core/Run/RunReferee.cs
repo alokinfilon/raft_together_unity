@@ -260,6 +260,7 @@ namespace Game.Core.Run
                 HitCount = HitCount,
                 PickupCount = PickupCount,
                 CheckpointIndex = CheckpointIndex,
+                Stars = StarRating.Rate(outcome, HitCount, _playSeconds, _rules.Stars),
             };
         }
 

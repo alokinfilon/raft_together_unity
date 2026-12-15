@@ -1,0 +1,186 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+using Game.Gameplay.Contacts;
+using Newtonsoft.Json.Linq;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEditor.Build;
+using UnityEngine;
+
+namespace Game.Tests.EditMode
+{
+    /// <summary>Rules of the architecture that code review would otherwise have to remember: who may
+    /// write what, what the code may never call, and how the assemblies are cut.</summary>
+    public sealed class ArchitectureTests
+    {
+        const string Scripts = "Assets/_Project/Scripts";
+
+        static string Slashed(string path) => path.Replace('\\', '/');
+
+        /// <summary>Every script that ships: all but the editor tools.</summary>
+        static IEnumerable<string> Runtime() => Directory.GetFiles(Scripts, "*.cs", SearchOption.AllDirectories)
+            .Select(Slashed).Where(path => !path.Contains("/Editor/"));
+
+        /// <summary>The script without its line comments, so a word in a comment is not a call.</summary>
+        static string Code(string path) =>
+            Regex.Replace(File.ReadAllText(path), @"//[^\r\n]*", "");
+
+        static IEnumerable<string> Offenders(string pattern, params string[] allowedIn) =>
+            Runtime().Where(path => !allowedIn.Any(path.EndsWith))
+                .Where(path => Regex.IsMatch(Code(path), pattern, RegexOptions.Multiline));
+
+        // ---- who writes what ----
+
+        [Test]
+        public void OnlyTheEnginePauseStopsTheEngine() =>
+            Assert.That(Offenders(@"\b(Time\s*\.\s*timeScale|AudioListener\s*\.\s*pause)\s*=[^=]",
+                "Systems/Platform/EnginePause.cs"), Is.Empty);
+
+        [Test]
+        public void OnlyThePlatformPolicyWritesTheFrameRateAndSleep() =>
+            Assert.That(Offenders(@"\b(targetFrameRate|vSyncCount|sleepTimeout)\s*=[^=]",
+                "Boot/Root/PlatformPolicy.cs"), Is.Empty);
+
+        // ---- what the code may not call ----
+
+        [Test]
+        public void NothingIsFoundByNameOrCalledBlind() =>
+            Assert.That(Offenders(
+                @"\b(FindObjectOfType|FindObjectsOfType|FindAnyObjectByType|FindFirstObjectByType|FindObjectsByType)\b"
+                + @"|GameObject\s*\.\s*Find\s*\(|\b(SendMessage|BroadcastMessage)\s*\(|\basync\s+void\b"), Is.Empty);
+
+        // ---- no state outside an owner ----
+
+        /// <summary>These hold a table that is filled once and never changed afterwards.</summary>
+        static readonly string[] KeptTables = { "UI/Art.cs", "Core/Run/RunStateMachine.cs" };
+
+        [Test]
+        public void NoStateIsKeptInStatics()
+        {
+            const string kind = @"[\w<>\[\],.?]+(?:\s*<[^>]*>)?";
+            var mutable = new Regex(@"^\s*(?:(?:public|internal|private|protected)\s+)?static\s+(?!readonly\b)(?!class\b)(?!extern\b)"
+                + kind + @"\s+\w+\s*(?:=[^>=][^;]*)?;", RegexOptions.Multiline);
+            var autoProperty = new Regex(@"^\s*(?:(?:public|internal|private|protected)\s+)?static\s+" + kind
+                + @"\s+\w+\s*\{\s*get;\s*(?:private\s+|internal\s+)?set;", RegexOptions.Multiline);
+            var collection = new Regex(@"static\s+readonly\s+(?:Dictionary|List|HashSet|Queue|Stack)\s*<", RegexOptions.Multiline);
+
+            var found = new List<string>();
+            foreach (var path in Runtime())
+            {
+                var code = Code(path);
+                if (mutable.IsMatch(code) || autoProperty.IsMatch(code)) found.Add(path + " has a static field");
+                if (collection.IsMatch(code) && !KeptTables.Any(path.EndsWith)) found.Add(path + " has a static collection");
+            }
+            Assert.That(found, Is.Empty);
+        }
+
+        // ---- names follow folders ----
+
+        [Test]
+        public void EveryNamespaceIsItsFolder()
+        {
+            var wrong = new List<string>();
+            foreach (var path in Runtime())
+            {
+                var match = Regex.Match(Code(path), @"^\s*namespace\s+([\w.]+)", RegexOptions.Multiline);
+                var folder = Slashed(Path.GetDirectoryName(path)).Substring(Scripts.Length).Trim('/');
+                var expected = ("Game." + folder).Replace('/', '.');
+                if (!match.Success) wrong.Add(path + " has no namespace");
+                else if (match.Groups[1].Value != expected) wrong.Add($"{path}: {match.Groups[1].Value}, folder says {expected}");
+            }
+            Assert.That(wrong, Is.Empty);
+        }
+
+        // ---- the assemblies ----
+
+        /// <summary>Name, what it may reference, whether it is free of the engine, and its constraints.</summary>
+        [TestCase("Core", "", true, "")]
+        [TestCase("Gameplay", "Game.Core", false, "")]
+        [TestCase("Systems", "Game.Core Unity.InputSystem", false, "")]
+        [TestCase("UI", "Game.Core Game.Gameplay UnityEngine.UI", false, "")]
+        [TestCase("Boot", "Game.Core Game.Gameplay Game.Systems Game.UI Unity.InputSystem UnityEngine.UI", false, "")]
+        [TestCase("DevTools", "Game.Core Game.Gameplay Game.Boot Game.UI UnityEngine.UI Unity.InputSystem", false,
+            "UNITY_EDITOR || GAME_DEV")]
+        public void EveryAssemblyIsCutAsDeclared(string name, string references, bool noEngine, string constraint)
+        {
+            var asmdef = JObject.Parse(File.ReadAllText($"{Scripts}/{name}/Game.{name}.asmdef"));
+            string[] List(string key) => asmdef[key] == null ? new string[0] : asmdef[key].Select(item => (string)item).ToArray();
+
+            Assert.That((string)asmdef["name"], Is.EqualTo("Game." + name));
+            Assert.That((string)asmdef["rootNamespace"], Is.EqualTo("Game." + name));
+            Assert.That(List("references"), Is.EquivalentTo(references.Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries)));
+            Assert.That((bool?)asmdef["noEngineReferences"] ?? false, Is.EqualTo(noEngine));
+            Assert.That((bool?)asmdef["autoReferenced"] ?? true, Is.False, "nothing refers to it by accident");
+            Assert.That((bool?)asmdef["overrideReferences"] ?? false, Is.True);
+            Assert.That(string.Join(" ", List("defineConstraints")), Is.EqualTo(constraint));
+            Assert.That(List("includePlatforms"), Is.Empty, "it is built for every platform");
+        }
+
+        // ---- the project's settings ----
+
+        [Test]
+        public void TheTimeStepIsCappedSoABadFrameCannotJumpTheRaft() =>
+            Assert.That(Time.maximumDeltaTime, Is.EqualTo(0.1f).Within(0.0001f));
+
+        [Test]
+        public void TheLayersAreNamed()
+        {
+            Assert.That(GameLayers.Names.Length, Is.EqualTo(5));
+            var layers = new[] { GameLayers.Raft, GameLayers.Hazard, GameLayers.Pickup, GameLayers.Checkpoint, GameLayers.Finish };
+            for (var i = 0; i < layers.Length; i++)
+                Assert.That(LayerMask.LayerToName(layers[i]), Is.EqualTo(GameLayers.Names[i]));
+        }
+
+        [Test]
+        public void OnlyTheRaftMeetsAnything()
+        {
+            var layers = new[] { GameLayers.Raft, GameLayers.Hazard, GameLayers.Pickup, GameLayers.Checkpoint, GameLayers.Finish };
+            foreach (var zone in layers.Where(one => one != GameLayers.Raft))
+            {
+                Assert.That(GameLayers.MayTouch(GameLayers.Raft, zone), Is.True, "the raft meets every kind of zone");
+                Assert.That(GameLayers.MayTouch(zone, GameLayers.Raft), Is.True, "in either order");
+                foreach (var other in layers.Where(one => one != GameLayers.Raft))
+                    Assert.That(GameLayers.MayTouch(zone, other), Is.False, "zones never meet each other");
+                Assert.That(GameLayers.MayTouch(zone, GameLayers.Default), Is.False);
+            }
+            Assert.That(GameLayers.MayTouch(GameLayers.Raft, GameLayers.Default), Is.True, "the raft meets the level");
+            Assert.That(GameLayers.MayTouch(GameLayers.Default, GameLayers.Default), Is.False);
+        }
+
+        [Test]
+        public void TheDevelopmentToolsAreNotSwitchedOnForEveryBuild()
+        {
+            foreach (var target in new[] { NamedBuildTarget.Android, NamedBuildTarget.Standalone })
+            {
+                PlayerSettings.GetScriptingDefineSymbols(target, out var defines);
+                Assert.That(defines, Does.Not.Contain("GAME_DEV"), target + " asks for the tools");
+            }
+        }
+
+        [Test]
+        public void TheBuildStartsAtTheBootSceneAndThenTheGame()
+        {
+            var scenes = EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path).ToArray();
+            Assert.That(scenes, Is.EqualTo(new[] { "Assets/_Project/Scenes/Bootstrap.unity", "Assets/_Project/Scenes/Play.unity" }));
+        }
+
+        // ---- what is shipped is what is listed ----
+
+        [Test]
+        public void EveryPackageIsInTheThirdPartyRegister()
+        {
+            var manifest = JObject.Parse(File.ReadAllText("Packages/manifest.json"));
+            var used = ((JObject)manifest["dependencies"]).Properties()
+                .Select(property => property.Name).Where(name => !name.StartsWith("com.unity.modules.")).ToList();
+            var register = File.ReadAllText("docs/third-party-register.md");
+            var listed = Regex.Matches(register, @"^\|\s*(com\.[\w.\-]+)\s*\|", RegexOptions.Multiline)
+                .Cast<Match>().Select(match => match.Groups[1].Value).ToList();
+            Assert.That(used.Except(listed), Is.Empty, "in the manifest, not in the register");
+            Assert.That(listed.Except(used), Is.Empty, "in the register, not in the manifest");
+            foreach (var name in used)
+                Assert.That(register, Does.Contain(((string)manifest["dependencies"][name])), name + " version");
+        }
+    }
+}

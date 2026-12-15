@@ -10,5 +10,7 @@ namespace Game.UI
         public TextTable Texts;
         public ScreenRouter Router;
         public ScreenPrompts Prompts;
+        /// <summary>Pictures the screens share. Any may be empty; screens then do without.</summary>
+        public Texture2D Backdrop, MarkDone, MarkLocked;
     }
 }

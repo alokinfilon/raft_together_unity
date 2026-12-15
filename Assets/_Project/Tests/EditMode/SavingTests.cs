@@ -295,7 +295,7 @@ namespace Game.Tests.EditMode
             repository.Load();
             repository.ApplyRunResult(Result("a", true, 1));
             repository.Commit(CommitReason.RunEnd);
-            CollectionAssert.AreEquivalent(new[] { "appliedRunIds", "cosmetics", "levels", "milestones" },
+            CollectionAssert.AreEquivalent(new[] { "appliedRunIds", "cosmetics", "levels", "milestones", "wallet" },
                 _serializer.TryDecode(store.Files[SaveFile.Primary]).Payload.Keys);
         }
 

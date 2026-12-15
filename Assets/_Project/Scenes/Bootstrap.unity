@@ -230,7 +230,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f145f46dc5a5c1e4c954f5fc610fbaa9, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Game.Boot::Game.Boot.Root.VersionLabel
+  m_EditorClassIdentifier: Game.Boot::Game.Boot.Root.BootLoader
 --- !u!4 &1926159943
 Transform:
   m_ObjectHideFlags: 0

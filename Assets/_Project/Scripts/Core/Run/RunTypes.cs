@@ -86,6 +86,8 @@ namespace Game.Core.Run
         public int PickupCount;
         /// <summary>-1 when no checkpoint was reached.</summary>
         public int CheckpointIndex;
+        /// <summary>0 for a lost run, up to StarRating.Max.</summary>
+        public int Stars;
     }
 
     /// <summary>The values of one run. Filled once by whoever builds it, then only read.</summary>
@@ -104,6 +106,8 @@ namespace Game.Core.Run
         /// <summary>After running empty, thrust stays off until energy is back to this.</summary>
         public double MinEnergyToThrust = 10;
         public bool EmptyEnergyEndsRun;
+        /// <summary>What this level asks for its stars.</summary>
+        public StarTargets Stars = new StarTargets();
 
         /// <summary>Empty when the values make sense.</summary>
         public List<string> Problems()

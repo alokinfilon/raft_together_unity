@@ -18,3 +18,20 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 5a81c619fe96dd74f8905a4bc0b73c85, type: 2}
   - {fileID: 11400000, guid: 2ef8ffc4b5a3a864487b93c32e8611ad, type: 2}
   - {fileID: 11400000, guid: 82157916bdb507c42a9114c128c6d2f8, type: 2}
+  cosmetics:
+  - {fileID: 11400000, guid: fc024506c6117d540be47beb55bd69d1, type: 2}
+  - {fileID: 11400000, guid: 8fa2bebda0feb4448b748490e3ac866b, type: 2}
+  - {fileID: 11400000, guid: a1316f21ac9f7f5489287cf867e94086, type: 2}
+  - {fileID: 11400000, guid: 95025b43e042bf44c8bc913ae21fd363, type: 2}
+  - {fileID: 11400000, guid: 9c14880accd59ad41b7d97c99034064e, type: 2}
+  - {fileID: 11400000, guid: 0eef3295b5c91b64289d903b9f8463f3, type: 2}
+  - {fileID: 11400000, guid: fee96be1f22a5dc4abcc8177646efd47, type: 2}
+  - {fileID: 11400000, guid: 4fee13cc28245f84fa19708c8d804bca, type: 2}
+  - {fileID: 11400000, guid: 6ac863bbc7257784f96681e22b0ae900, type: 2}
+  - {fileID: 11400000, guid: 72880a8fdf8b4f74988148624bf1c16d, type: 2}
+  - {fileID: 11400000, guid: 06339a1bfa79c234093c16c94d412515, type: 2}
+  - {fileID: 11400000, guid: b0db331476532eb4c92eb369e5395ce3, type: 2}
+  - {fileID: 11400000, guid: 78d2c6d4cbdf80743a1c627fbc63d849, type: 2}
+  - {fileID: 11400000, guid: 35a464ab1d1a33c40b4e90b15e68d1a6, type: 2}
+  - {fileID: 11400000, guid: 04c68483973fdf948a44188a25954175, type: 2}
+  - {fileID: 11400000, guid: 491593e7411319c4c80beac5315302b6, type: 2}

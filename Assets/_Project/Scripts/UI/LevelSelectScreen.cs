@@ -25,7 +25,7 @@ namespace Game.UI
             _levels = levels;
             _play = play;
             _events = events;
-            Ui.Picture(Root, "UI/backdrop");
+            Ui.Picture(Root, context.Backdrop);
             Ui.Fill(Root, "Shade", new Color(0f, 0f, 0f, 0.25f), true);
             var safe = SafeAreaFit.Under(Root);
 
@@ -97,6 +97,9 @@ namespace Game.UI
             picture.color = level.Open ? Color.white : new Color(1f, 1f, 1f, 0.35f);
             picture.raycastTarget = false;
             Ui.Pin(picture.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -16f), new Vector2(388f, 236f));
+            var stars = new StarRow(button.transform, "Stars", 40f);
+            stars.Show(level.Stars);
+            Ui.Pin(stars.Root, new Vector2(0.5f, 1f), new Vector2(0f, -16f - 236f + 30f), stars.Root.sizeDelta);
             var name = Ui.Label(button.transform, "Name", 40);
             name.text = level.Name;
             Ui.Pin(name.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 76f), new Vector2(400f, 56f));
@@ -106,7 +109,7 @@ namespace Game.UI
             if (!level.Completed && level.Open) return;
             // told apart by shape, not colour
             var mark = Ui.Node(button.transform, "Mark").gameObject.AddComponent<RawImage>();
-            mark.texture = Resources.Load<Texture2D>(level.Open ? "UI/mark_done" : "UI/mark_locked");
+            mark.texture = level.Open ? Context.MarkDone : Context.MarkLocked;
             mark.raycastTarget = false;
             Ui.Pin(mark.rectTransform, Vector2.zero, new Vector2(16f, 26f), new Vector2(40f, 40f));
         }

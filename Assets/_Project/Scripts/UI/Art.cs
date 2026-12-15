@@ -27,6 +27,25 @@ namespace Game.UI
         public static Sprite Pip(bool filled) => Picture(filled ? "disc" : "ring", 64,
             new[] { Disc(32f, 32f, 30f, Color.white, filled ? 0f : 24f) });
 
+        /// <summary>A five-pointed star: gold when earned, dark when not.</summary>
+        public static Sprite Star(bool earned)
+        {
+            var outer = new Vector2[10];
+            var inner = new Vector2[10];
+            for (var point = 0; point < 10; point++)
+            {
+                var turn = point * Mathf.PI / 5f;
+                var far = point % 2 == 0;
+                outer[point] = new Vector2(32f + Mathf.Sin(turn) * (far ? 31f : 13.5f), 33f + Mathf.Cos(turn) * (far ? 31f : 13.5f));
+                inner[point] = new Vector2(32f + Mathf.Sin(turn) * (far ? 26f : 11f), 33f + Mathf.Cos(turn) * (far ? 26f : 11f));
+            }
+            return Picture(earned ? "star_on" : "star_off", 64, new[]
+            {
+                new Shape { Corners = outer, Colour = earned ? new Color(0.62f, 0.4f, 0.05f) : new Color(0.12f, 0.16f, 0.22f, 0.9f) },
+                new Shape { Corners = inner, Colour = earned ? Gold : new Color(0.3f, 0.35f, 0.42f, 0.9f) },
+            });
+        }
+
         /// <summary>A rounded square that stretches to any size.</summary>
         public static Sprite Panel
         {

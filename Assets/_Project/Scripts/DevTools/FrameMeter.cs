@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Game.Dev
+namespace Game.DevTools
 {
     /// <summary>How steadily frames come: the average rate and the slowest frame, over the last
     /// full second, and the slowest since the run began.</summary>

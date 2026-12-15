@@ -19,6 +19,8 @@ namespace Game.Core.Profile
         /// <summary>-1 until the level has been won.</summary>
         public long BestTimeMs;
         public long Attempts;
+        /// <summary>The most stars any run of this level has earned, 0 to 3.</summary>
+        public int Stars;
     }
 
     /// <summary>What screens may know about progress.</summary>
@@ -29,6 +31,12 @@ namespace Game.Core.Profile
         bool HasMilestone(string id);
         /// <summary>Empty when nothing is selected for the slot.</summary>
         string SelectedCosmetic(string slotId);
+        /// <summary>The coins that can be spent.</summary>
+        long Coins { get; }
+        /// <summary>The best stars of every level added up.</summary>
+        int TotalStars { get; }
+        /// <summary>Bought, or given. Things that cost nothing are owned without being listed here.</summary>
+        bool OwnsCosmetic(string cosmeticId);
     }
 
     /// <summary>The progress record, kept as the tree that is saved, so fields this version does
@@ -38,6 +46,7 @@ namespace Game.Core.Profile
     {
         /// <summary>How many run ids are remembered, so one result is never counted twice.</summary>
         const int AppliedKept = 32;
+        const int StarMax = 3;
 
         readonly Dictionary<string, object> _data;
 
@@ -50,6 +59,7 @@ namespace Game.Core.Profile
             var cosmetics = Need<Dictionary<string, object>>(_data, "cosmetics");
             Need<List<object>>(cosmetics, "unlocked");
             Need<Dictionary<string, object>>(cosmetics, "selected");
+            Need<Dictionary<string, object>>(_data, "wallet");
             Need<List<object>>(_data, "milestones");
             Need<List<object>>(_data, "appliedRunIds");
         }
@@ -70,18 +80,58 @@ namespace Game.Core.Profile
                 Completed = Yes(stored, "completed"),
                 BestTimeMs = Whole(stored, "bestTimeMs", -1),
                 Attempts = Whole(stored, "attempts", 0),
+                Stars = (int)Math.Max(0, Math.Min(StarMax, Whole(stored, "stars", 0))),
             };
         }
 
         public bool HasMilestone(string id) => Seen.Contains(id);
 
+        Dictionary<string, object> Wallet => (Dictionary<string, object>)_data["wallet"];
+        List<object> Unlocked =>
+            (List<object>)((Dictionary<string, object>)_data["cosmetics"])["unlocked"];
+
+        public long Coins => Math.Max(0, Whole(Wallet, "coins", 0));
+
+        public int TotalStars
+        {
+            get
+            {
+                var total = 0;
+                foreach (var level in Levels.Values)
+                    if (level is Dictionary<string, object> stored)
+                        total += (int)Math.Max(0, Math.Min(StarMax, Whole(stored, "stars", 0)));
+                return total;
+            }
+        }
+
+        public bool OwnsCosmetic(string cosmeticId) => Unlocked.Contains(cosmeticId);
+
+        /// <summary>Takes the price and adds the item, together or not at all. False when it is
+        /// already owned or the coins are not there.</summary>
+        public bool Purchase(string cosmeticId, long price)
+        {
+            if (price < 0 || OwnsCosmetic(cosmeticId) || Coins < price) return false;
+            Wallet["coins"] = Coins - price;
+            Unlocked.Add(cosmeticId);
+            return true;
+        }
+
+        /// <summary>Added without paying: for what is given.</summary>
+        public bool Grant(string cosmeticId)
+        {
+            if (OwnsCosmetic(cosmeticId)) return false;
+            Unlocked.Add(cosmeticId);
+            return true;
+        }
+
         public string SelectedCosmetic(string slotId) =>
             Selected.TryGetValue(slotId, out var chosen) && chosen is string text ? text : "";
 
         /// <summary>False when this run was already counted.</summary>
-        public bool ApplyRun(RunResult result)
+        public bool ApplyRun(RunResult result, out RunReward reward)
         {
             var applied = (List<object>)_data["appliedRunIds"];
+            reward = default;
             if (applied.Contains(result.RunId.Text)) return false;
             applied.Add(result.RunId.Text);
             while (applied.Count > AppliedKept) applied.RemoveAt(0);
@@ -95,6 +145,12 @@ namespace Game.Core.Profile
                 var best = Whole(record, "bestTimeMs", -1);
                 record["bestTimeMs"] = best < 0 ? time : Math.Min(best, time);
             }
+            var bestStars = (int)Math.Max(0, Math.Min(StarMax, Whole(record, "stars", 0)));
+            var stars = Math.Max(0, Math.Min(StarMax, result.Stars));
+            reward = Economy.Reward(won, result.PickupCount, stars, bestStars);
+            record["stars"] = (long)Math.Max(bestStars, stars);
+            Wallet["coins"] = Coins + reward.Coins;
+            Wallet["earned"] = Math.Max(0, Whole(Wallet, "earned", 0)) + reward.Coins;
             MarkMilestone(Milestones.FtueSeen);
             return true;
         }

@@ -19,4 +19,6 @@ MonoBehaviour:
   alwaysOpen: 0
   tuning: {fileID: 11400000, guid: 6f9b84c9ac19d2345977d8c29021f562, type: 2}
   raft: {fileID: 11400000, guid: 179179a26ca7e7540b8bec6593fdee98, type: 2}
-  prefabPath: Levels/level_greybox_01
+  prefab: {fileID: 2071117205009237989, guid: 6af4b32b0838a084885711bb610532d3, type: 3}
+  starMaxHits: 6
+  starParSeconds: 175

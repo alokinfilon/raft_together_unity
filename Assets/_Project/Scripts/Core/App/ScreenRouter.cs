@@ -4,7 +4,7 @@ using Game.Core.Common;
 
 namespace Game.Core.App
 {
-    public enum ScreenId { Home, LevelSelect, Settings, Privacy, Confirm, Notice, Pause, Result }
+    public enum ScreenId { Home, LevelSelect, Settings, Privacy, Confirm, Notice, Pause, Result, Shop }
 
     /// <summary>A screen pushed above a popup goes on the popup layer.</summary>
     public enum ScreenLayer { Screens, Popups }

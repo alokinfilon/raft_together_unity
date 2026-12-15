@@ -2,6 +2,7 @@ using System;
 using Game.Core.App;
 using Game.Core.Common;
 using Game.Core.Ports;
+using Game.Gameplay.Contacts;
 using UnityEngine;
 
 namespace Game.Boot.Root
@@ -26,6 +27,7 @@ namespace Game.Boot.Root
             _capBefore = Application.targetFrameRate;
             _syncBefore = QualitySettings.vSyncCount;
             QualitySettings.vSyncCount = 0; // or a computer ignores the cap
+            GameLayers.Configure();
             Cap();
             _bag.Add(events.AppStateChanged.Subscribe(state =>
             {

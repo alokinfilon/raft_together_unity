@@ -35,7 +35,11 @@ In the editor and in dev and qa builds, the `dev` button at the top (F10 on a co
 game and offers cheats (win, lose, hit, pickup and so on), a jump to any level, a text report
 (written to `reports` in the data folder) and, on the menu, the save tools. A readout at the top
 right shows frame rate, slowest frame and raft speed. A release build has none of this
-(`Scripts/Dev`).
+(`Scripts/DevTools`, built only with the `GAME_DEV` define).
 
-`Raft > Check content` looks for broken levels and definitions. The tests run the same checks, and
+Stars, coins and the shop: a win earns up to three stars and coins; coins buy colours and hats
+in the Shop on the home screen. Three crew mates ride with the player unless turned off in
+Settings (decision 0006).
+
+`Raft > Check content` looks for broken levels, definitions and shop items. The tests run the same checks, and
 also check the phone settings and which assemblies may use which.

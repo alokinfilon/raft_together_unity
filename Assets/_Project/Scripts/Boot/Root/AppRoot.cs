@@ -10,6 +10,7 @@ using Game.Core.Profile;
 using Game.Core.Run;
 using Game.Gameplay.Cameras;
 using Game.Gameplay.Content;
+using Game.Gameplay.Vehicle;
 using Game.Systems.Audio;
 using Game.Systems.Input;
 using Game.Systems.Persistence;
@@ -27,14 +28,22 @@ namespace Game.Boot.Root
     /// and starts; decisions live in the flows.</summary>
     public sealed class AppRoot : MonoBehaviour
     {
-        /// <summary>Where progress and settings are kept. Left empty, the device's own folder; tests
-        /// point it somewhere they can throw away.</summary>
-        public static string DataFolder;
-        /// <summary>Set by the development tools to stand something in front of the save files. Given
-        /// the real store and the folder it writes in.</summary>
-        public static Func<ISaveStore, string, ISaveStore> WrapStore;
+#if UNITY_EDITOR || GAME_DEV
+        /// <summary>What the development tools and tests set before this root composes itself, which
+        /// it does in its Start. Not present in a release build.</summary>
+        public DevAccess Dev { get; } = new DevAccess();
+#endif
 
         public FollowCamera followCamera;
+        // Everything the game shows or reads is reached from here: nothing is loaded by name.
+        /// <summary>The root of all game content.</summary>
+        public GameCatalogue catalogue;
+        public TextAsset texts;
+        /// <summary>Pictures of the screens. The placeholder stands in for a level without a picture.</summary>
+        public Texture2D backdrop, markDone, markLocked, placeholderThumbnail;
+        public Material particleMaterial, rippleMaterial;
+        /// <summary>The commit a build was made from, written by the build script.</summary>
+        public TextAsset buildStamp;
         /// <summary>The count before a paused run goes on; 0 means none.</summary>
         public float resumeCountdownSeconds = 1.5f;
         /// <summary>Between the end of a run and its result screen.</summary>
@@ -54,6 +63,10 @@ namespace Game.Boot.Root
         public string DataDirectory { get; private set; }
         AudioDirector _sounds;
         public GameCatalogue Catalogue { get; private set; }
+        /// <summary>What is for sale, what is owned and what is worn.</summary>
+        public ShopService Shop { get; private set; }
+        /// <summary>The crew that rides with the player when crew is on.</summary>
+        public const int CrewMates = 3;
         /// <summary>Closes the game. Replaceable, so a test can watch it.</summary>
         public Action Quit = CloseGame;
 
@@ -74,20 +87,28 @@ namespace Game.Boot.Root
         GameObject _bootError;
         bool _returnToLevels, _leftWhileLoading, _started;
 
-        void Awake()
+        /// <summary>Everything is built here, in Start, so whatever must be set first (by the
+        /// development tools and tests, through <see cref="Dev"/>) has a moment to be set.</summary>
+        void Compose()
         {
             _events = new AppEvents(_log);
-            Pause = new PauseService(ApplyPause, _events, _log);
-            var folder = string.IsNullOrEmpty(DataFolder) ? Application.persistentDataPath : DataFolder;
+            Pause = new PauseService(EnginePause.Apply, _events, _log);
+            var folder = Application.persistentDataPath;
+#if UNITY_EDITOR || GAME_DEV
+            if (!string.IsNullOrEmpty(Dev.DataFolder)) folder = Dev.DataFolder;
+#endif
             Settings = new JsonSettingsStore(Path.Combine(folder, "settings.json"), _events, _log);
             DataDirectory = folder;
             ISaveStore store = new FileSaveStore(folder, _clock);
-            if (WrapStore != null) store = WrapStore(store, folder);
-            Profile = new ProfileRepository(store, new JsonProfileSerializer(),
+            var serializer = new JsonProfileSerializer();
+#if UNITY_EDITOR || GAME_DEV
+            if (Dev.WrapStore != null) store = Dev.WrapStore(store, folder, serializer);
+#endif
+            Profile = new ProfileRepository(store, serializer,
                 new ProfileMigrator(), _clock, _events, _log);
-            var table = Resources.Load<TextAsset>("Text/text");
-            _texts = new TextTable(table != null ? table.text : "", _log);
-            Catalogue = Resources.Load<GameCatalogue>(GameCatalogue.Path);
+            _texts = new TextTable(texts != null ? texts.text : "", _log);
+            Catalogue = catalogue;
+            Shop = new ShopService(ShopItems(), Profile, _log);
             _controls = gameObject.AddComponent<DeviceControls>();
 
             var entries = new List<LevelEntry>();
@@ -98,7 +119,11 @@ namespace Game.Boot.Root
             Host = gameObject.AddComponent<RunHost>();
             Host.Catalogue = Catalogue;
             Host.Intent = _controls.Collector;
+            Host.ParticleMaterial = particleMaterial;
+            Host.RippleMaterial = rippleMaterial;
             Host.Follow = followCamera;
+            Host.CrewSize = () => Settings.Get(SettingKeys.CrewOn) ? CrewMates : 0;
+            Host.Look = WornLook;
             Host.Log = _log;
             Flow = new AppFlow(Host, Pause, _events, _order.Following, _log) { Profile = Profile };
             Flow.PresentResult = PresentResult;
@@ -127,7 +152,14 @@ namespace Game.Boot.Root
             _events.SettingsChanged.Subscribe(OnSettingsChanged);
         }
 
-        void Start() => StartUp();
+        void Start()
+        {
+            Compose();
+#if UNITY_EDITOR || GAME_DEV
+            Dev.Composed?.Invoke(this);
+#endif
+            StartUp();
+        }
 
         /// <summary>Settings are optional, the profile is required: only a file that cannot be read
         /// stops the start, damaged data does not.</summary>
@@ -153,6 +185,7 @@ namespace Game.Boot.Root
 
         void Update()
         {
+            if (_events == null) return;
             _sounds?.Tick();
             var keys = Keyboard.current;
             // the Android back gesture arrives as Escape
@@ -173,7 +206,10 @@ namespace Game.Boot.Root
             else if (!Router.Back()) OpenPause();
         }
 
-        void OnApplicationQuit() => SaveNow(CommitReason.Quit);
+        void OnApplicationQuit()
+        {
+            if (Profile != null) SaveNow(CommitReason.Quit);
+        }
 
         void OnDestroy()
         {
@@ -194,12 +230,6 @@ namespace Game.Boot.Root
 #else
             Application.Quit();
 #endif
-        }
-
-        static void ApplyPause(bool paused)
-        {
-            Time.timeScale = paused ? 0f : 1f;
-            AudioListener.pause = paused;
         }
 
         // ---- interface ----
@@ -228,6 +258,9 @@ namespace Game.Boot.Root
                 Texts = _texts,
                 Router = Router,
                 Prompts = Prompts,
+                Backdrop = backdrop,
+                MarkDone = markDone,
+                MarkLocked = markLocked,
             };
             // the two screens of a run are made now, so neither is built in the middle of one
             _pauseScreen = new PauseScreen(context, Pause, Flow, resumeCountdownSeconds);
@@ -237,6 +270,7 @@ namespace Game.Boot.Root
                 () => new LevelSelectScreen(context, Tiles, Flow.PlayLevel, _events));
             Router.Register(ScreenId.Settings, () => new SettingsScreen(context, Settings, reset, _events));
             Router.Register(ScreenId.Privacy, () => new PrivacyScreen(context));
+            Router.Register(ScreenId.Shop, () => new ShopScreen(context, Shop, Catalogue));
             Router.Register(ScreenId.Notice, () => new DialogScreen(context, false));
             Router.Register(ScreenId.Confirm, () => new DialogScreen(context, true));
             Router.Register(ScreenId.Pause, () => _pauseScreen);
@@ -284,6 +318,18 @@ namespace Game.Boot.Root
             _bootError.SetActive(false);
         }
 
+        IEnumerable<ShopItem> ShopItems()
+        {
+            if (Catalogue == null) yield break;
+            foreach (var one in Catalogue.cosmetics)
+                if (one != null)
+                    yield return new ShopItem { Id = one.id, Slot = one.slot, NameKey = one.nameKey, Price = one.price };
+        }
+
+        /// <summary>What the player wears now, as the raft will be dressed.</summary>
+        RaftLook WornLook() => RaftLook.Of(Catalogue.Cosmetic(Shop.Worn(CosmeticSlots.Tube)),
+            Catalogue.Cosmetic(Shop.Worn(CosmeticSlots.Fur)), Catalogue.Cosmetic(Shop.Worn(CosmeticSlots.Hat)));
+
         IReadOnlyList<LevelTile> Tiles()
         {
             var tiles = new List<LevelTile>();
@@ -303,9 +349,10 @@ namespace Game.Boot.Root
                     Id = level.id,
                     Name = _texts.Text(level.nameKey),
                     Picture = level.thumbnail != null ? level.thumbnail
-                        : Resources.Load<Texture2D>("UI/thumbnail_placeholder"),
+                        : placeholderThumbnail,
                     Status = status,
                     Completed = completed,
+                    Stars = record != null ? record.Stars : 0,
                     Open = open,
                 });
             }
@@ -405,6 +452,10 @@ namespace Game.Boot.Root
                 OfferNext = result.Outcome == RunOutcome.Won && following.Length > 0 && _order.IsOpen(following),
                 BestTimeMs = record != null ? record.BestTimeMs : -1,
                 Kept = Profile.Status != ProfileStatus.ReadOnly,
+                Stars = result.Stars,
+                NewStars = Profile.Status != ProfileStatus.ReadOnly ? Profile.LastReward.NewStars : 0,
+                Coins = Profile.Status != ProfileStatus.ReadOnly ? Profile.LastReward.Coins : 0,
+                TotalCoins = Profile.Current.Coins,
             };
             StartCoroutine(ShowResult(shown));
         }

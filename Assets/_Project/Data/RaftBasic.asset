@@ -19,3 +19,4 @@ MonoBehaviour:
   drag: 18
   coastDrag: 3
   maxSpeed: 12
+  crewShare: 0.2
