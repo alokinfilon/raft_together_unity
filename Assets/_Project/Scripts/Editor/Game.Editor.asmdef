@@ -3,7 +3,8 @@
     "rootNamespace": "Game.Editor",
     "references": [
         "Game.Core",
-        "Game.Gameplay"
+        "Game.Gameplay",
+        "Game.Systems"
     ],
     "includePlatforms": [
         "Editor"

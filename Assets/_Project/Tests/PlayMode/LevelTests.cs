@@ -481,11 +481,13 @@ namespace Game.Tests.PlayMode
             Assert.That(finished.ContentId, Is.EqualTo("level.greybox.01"));
         }
 
+
         sealed class Recorder : Game.Core.Ports.IAnalytics
         {
             readonly List<Game.Core.Ports.AnalyticsEvent> _into;
             public Recorder(List<Game.Core.Ports.AnalyticsEvent> into) { _into = into; }
-            public void Track(Game.Core.Ports.AnalyticsEvent analyticsEvent) => _into.Add(analyticsEvent);
+            public void Track(in Game.Core.Ports.AnalyticsEvent evt) => _into.Add(evt);
+            public System.Threading.Tasks.Task FlushAsync(System.Threading.CancellationToken ct) => System.Threading.Tasks.Task.CompletedTask;
         }
 
         [Test]

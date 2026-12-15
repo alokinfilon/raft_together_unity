@@ -17,7 +17,8 @@ namespace Game.Boot.Root
         void OnEnable() => Application.lowMemory += MemoryWarning;
         void OnDisable() => Application.lowMemory -= MemoryWarning;
 
-        void MemoryWarning() => Events?.LowMemory.Publish(MemoryPressure.Low);
+        /// <summary>The engine calls this; so may a development tool, so the signal still has one publisher.</summary>
+        public void MemoryWarning() => Events?.LowMemory.Publish(MemoryPressure.Low);
 
         /// <summary>Resuming implies focus, so a missing focus notice cannot leave the game stuck.</summary>
         void OnApplicationPause(bool paused)

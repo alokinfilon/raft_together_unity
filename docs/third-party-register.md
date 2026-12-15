@@ -1,7 +1,7 @@
 # Third-party register
 
 Everything the project depends on that it did not write. `Packages/manifest.json` and this
-table are kept in step by a test: a package in one and not the other fails it.
+table are kept in step by `ReleaseGate` (run by a test and before a release build): a package in one and not the other fails it, and so does any ad, billing, analytics or network package.
 
 | Package | Version | Source | Licence | Used for |
 |---|---|---|---|---|

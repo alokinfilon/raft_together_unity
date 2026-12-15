@@ -11,16 +11,12 @@ namespace Game.DevTools
     /// profile's contents, typed text or a file path of the player's.</summary>
     public static class DevReport
     {
-        public static string Text(AppRoot app, FrameMeter frames)
+        /// <summary>What the game is doing: flow state, run phase, energy, hits, holds, intent, pools.</summary>
+        public static string State(AppRoot app) => Join(StateFacts(app));
+
+        static List<(string, string)> StateFacts(AppRoot app)
         {
-            var stamp = app.buildStamp;
-            var facts = new List<(string, string)>
-            {
-                ("build", Application.version),
-                ("commit", stamp != null ? stamp.text.Trim() : "none"),
-                ("variant", Application.isEditor ? "editor" : "development"),
-                ("app state", app.Flow.State.ToString()),
-            };
+            var facts = new List<(string, string)> { ("app state", app.Flow.State.ToString()) };
             var run = app.Host.Current;
             if (run == null) facts.Add(("run", "none"));
             else
@@ -38,13 +34,28 @@ namespace Game.DevTools
             }
             var holds = string.Join(", ", app.Pause.Reasons.Select(one => one.ToString()));
             facts.Add(("pause holds", holds.Length > 0 ? holds : "none"));
+            return facts;
+        }
+
+        static string Join(List<(string, string)> facts) => string.Concat(facts.Select(fact => fact.Item1 + ": " + fact.Item2 + "\n"));
+
+        public static string Text(AppRoot app, FrameMeter frames)
+        {
+            var stamp = app.buildStamp;
+            var facts = new List<(string, string)>
+            {
+                ("build", Application.version),
+                ("commit", stamp != null ? stamp.text.Trim() : "none"),
+                ("variant", Application.isEditor ? "editor" : "development"),
+            };
+            facts.AddRange(StateFacts(app));
             facts.Add(("frame cap", Application.targetFrameRate.ToString()));
             facts.Add(("quality tier", app.Tier != null ? app.Tier.Level.ToString() : "not chosen"));
             facts.Add(("memory MB", (UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() / (1024 * 1024)) + " allocated, " + (UnityEngine.Profiling.Profiler.GetTotalReservedMemoryLong() / (1024 * 1024)) + " reserved"));
             facts.Add(("listeners", app.Events.DescribeSubscribers()));
             facts.Add(("frames a second", Number(frames.Fps)));
             facts.Add(("slowest frame ms", Number(frames.WorstMs) + " now, " + Number(frames.WorstOfRunMs) + " this run"));
-            return "Raft Together report\n" + string.Concat(facts.Select(fact => fact.Item1 + ": " + fact.Item2 + "\n"));
+            return "Raft Together report\n" + Join(facts) + "log:\n" + string.Join("\n", app.RecentLog()) + "\n";
         }
 
         /// <summary>Where it was written, or empty when it could not be.</summary>

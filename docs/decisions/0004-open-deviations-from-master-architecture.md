@@ -50,7 +50,7 @@ Run and passing (see 0005).
 |---|---|
 | Settings are stored in a JSON file (`JsonSettingsStore`), not PlayerPrefs | Works and is tested; the reason for choosing it over PlayerPrefs was not written down, so the owner may prefer to revert |
 | Graphics API is OpenGL ES 3 only | The test phone's GPU is safer on it than Vulkan; checked by a test |
-| Types named differently (`EventSignal<T>` for `Signal<T>`, `IntentCollector` for `TouchIntentSource`, `EngineLogSink` for `UnityLogSink`) | Names only; the roles match |
+| Types named differently (`EventSignal<T>` for `Signal<T>`, `IntentCollector` for `TouchIntentSource`, `EngineLogSink` for `UnityLogSink`) | Names only; the roles match. The log sink is now called `UnityLogSink` as the document says (0012) |
 
 ## Where the documents live
 The architecture documents are in `all the games/`, which `.gitignore` excludes. They are not

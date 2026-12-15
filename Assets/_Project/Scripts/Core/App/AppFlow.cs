@@ -158,6 +158,11 @@ namespace Game.Core.App
                 Move(AppState.InRun);
                 return;
             }
+            if (status != OpStatus.Cancelled)
+            {
+                _log.Write(LogCategory.Flow, LogLevel.Warning, $"Load of {_levelId} ended as {status}");
+                _events.LoadFailed.Publish(new LoadFailure(_levelId, status));
+            }
             // taking the half-made run away counts as unloading, and cannot be cancelled
             Move(AppState.Unloading);
             var message = status == OpStatus.Cancelled ? "" : LoadFailedKey;

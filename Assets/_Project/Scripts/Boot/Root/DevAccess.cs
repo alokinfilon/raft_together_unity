@@ -1,6 +1,9 @@
 #if UNITY_EDITOR || GAME_DEV
 using System;
 using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using Game.Core.App;
 using Game.Core.Ports;
 using Game.Core.Profile;
 
@@ -35,6 +38,35 @@ namespace Game.Boot.Root
         /// <summary>What the root uses for a port: the real one, or what the wrapper made of it.</summary>
         public TPort Apply<TPort>(TPort real) where TPort : class =>
             _wrappers.TryGetValue(typeof(TPort), out var wrapper) ? ((Func<TPort, TPort>)wrapper)(real) : real;
+
+        /// <summary>Runs before a named boot stage; a task that does not end makes that stage run out
+        /// of time, to see what the start does then.</summary>
+        public Func<string, CancellationToken, Task> BeforeStage;
+
+        /// <summary>The stages, each held by <see cref="BeforeStage"/> when it is set.</summary>
+        internal IReadOnlyList<IBootStage> Hold(IReadOnlyList<IBootStage> stages)
+        {
+            if (BeforeStage == null) return stages;
+            var held = new List<IBootStage>();
+            foreach (var stage in stages) held.Add(new HeldStage(stage, BeforeStage));
+            return held;
+        }
+
+        sealed class HeldStage : IBootStage
+        {
+            readonly IBootStage _inner;
+            readonly Func<string, CancellationToken, Task> _before;
+            public HeldStage(IBootStage inner, Func<string, CancellationToken, Task> before) { _inner = inner; _before = before; }
+            public string Name => _inner.Name;
+            public bool Required => _inner.Required;
+            public float DeadlineSeconds => _inner.DeadlineSeconds;
+            public async Task RunAsync(CancellationToken token)
+            {
+                await _before(_inner.Name, token);
+                await _inner.RunAsync(token);
+            }
+            public void Fallback() => _inner.Fallback();
+        }
 
         /// <summary>The root calls this once it has composed.</summary>
         public void Seal() => Sealed = true;

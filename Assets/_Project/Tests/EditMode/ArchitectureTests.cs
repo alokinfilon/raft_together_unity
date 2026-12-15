@@ -33,6 +33,12 @@ namespace Game.Tests.EditMode
 
         // ---- who writes what ----
 
+        /// <summary>Doc 34: logging goes through the port; only the sink writes to the engine log.</summary>
+        [Test]
+        public void OnlyTheLogSinkCallsTheEnginesLogging() =>
+            Assert.That(Offenders(@"\bDebug\s*\.\s*(Log|LogWarning|LogError|LogException|LogFormat|LogAssertion)\s*\(|\bprint\s*\(",
+                "Systems/Platform/Platform.cs"), Is.Empty);
+
         [Test]
         public void OnlyTheEnginePauseStopsTheEngine() =>
             Assert.That(Offenders(@"\b(Time\s*\.\s*timeScale|AudioListener\s*\.\s*pause)\s*=[^=]",
@@ -102,6 +108,9 @@ namespace Game.Tests.EditMode
         /// <summary>These hold a table that is filled once and never changed afterwards.</summary>
         static readonly string[] KeptTables = { "UI/Art.cs", "Core/Run/RunStateMachine.cs" };
 
+        /// <summary>The single permitted static (doc 34): it only logs, and the root assigns its sink.</summary>
+        const string DiagnosticsEntry = "Core/Common/Diagnostics.cs";
+
         [Test]
         public void NoStateIsKeptInStatics()
         {
@@ -116,7 +125,7 @@ namespace Game.Tests.EditMode
             foreach (var path in Runtime())
             {
                 var code = Code(path);
-                if (mutable.IsMatch(code) || autoProperty.IsMatch(code)) found.Add(path + " has a static field");
+                if (!path.EndsWith(DiagnosticsEntry) && (mutable.IsMatch(code) || autoProperty.IsMatch(code))) found.Add(path + " has a static field");
                 if (collection.IsMatch(code) && !KeptTables.Any(path.EndsWith)) found.Add(path + " has a static collection");
             }
             Assert.That(found, Is.Empty);
@@ -175,6 +184,7 @@ namespace Game.Tests.EditMode
                 { "RunFinished", new[] { "RunReferee.cs" } },
                 { "ActionUsed", new[] { "RunReferee.cs" } },
                 { "AppStateChanged", new[] { "AppFlow.cs" } },
+                { "LoadFailed", new[] { "AppFlow.cs" } },
                 { "LifecycleChanged", new[] { "LifecycleRelay.cs" } },
                 { "LowMemory", new[] { "LifecycleRelay.cs" } },
                 { "PauseChanged", new[] { "PauseService.cs" } },

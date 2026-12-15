@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Threading;
 using System.Threading.Tasks;
 using System.IO;
 using Game.Core.App;
@@ -73,6 +74,8 @@ namespace Game.Boot.Root
         public QualityTier Tier => _policy?.Tier;
         public AppEvents Events => _events;
         public ILog Log => _log;
+        /// <summary>The lines kept in memory, oldest first, for the development console and report.</summary>
+        public string[] RecentLog() => _log.Recent();
         /// <summary>Where this start of the game keeps its files.</summary>
         public string DataDirectory { get; private set; }
         AudioDirector _sounds;
@@ -84,7 +87,7 @@ namespace Game.Boot.Root
         /// <summary>Closes the game. Replaceable, so a test can watch it.</summary>
         public Action Quit = CloseGame;
 
-        readonly EngineLogSink _log = new EngineLogSink();
+        readonly UnityLogSink _log = new UnityLogSink();
         readonly SystemClock _clock = new SystemClock();
         AppEvents _events;
         DeviceControls _controls;
@@ -102,6 +105,7 @@ namespace Game.Boot.Root
         ResultScreen _resultScreen;
         ProfileNotices _notices;
         GameObject _bootError;
+        bool _crashKeysBound;
         bool _started, _shellBuilt, _booting;
         AppScope _scope;
         BootSequence _boot;
@@ -111,6 +115,7 @@ namespace Game.Boot.Root
         /// only wires objects together; anything that reads, writes or can fail is a boot stage.</summary>
         void Compose()
         {
+            Diagnostics.Assign(_log);
             _scope = new AppScope(_log);
             _events = _scope.Add(new AppEvents(_log));
 #if UNITY_EDITOR || GAME_DEV
@@ -160,7 +165,11 @@ namespace Game.Boot.Root
 #if UNITY_EDITOR || GAME_DEV
             Host.Observer = new EventLogObserver(_log);
 #endif
+#if UNITY_EDITOR || GAME_DEV
+            Flow = new AppFlow(Dev.Apply<IRunHost>(Host), Pause, _events, _order.Following, _log) { Profile = Profile };
+#else
             Flow = new AppFlow(Host, Pause, _events, _order.Following, _log) { Profile = Profile };
+#endif
             _presenter = _scope.Add(new AppPresenter(Flow, Pause, Host, Profile, _order, _events));
             Flow.PresentResult = _presenter.PresentResult;
             Host.OnFinished = Flow.ApplyResult;
@@ -177,7 +186,11 @@ namespace Game.Boot.Root
                 if (state == LifecycleState.Foreground) ApplyMute();
             }));
 
+#if UNITY_EDITOR || GAME_DEV
+            _boot = new BootSequence(Dev.Hold(Stages()), _log);
+#else
             _boot = new BootSequence(Stages(), _log);
+#endif
 #if UNITY_EDITOR || GAME_DEV
             // what was asked for before this point has been taken; asking later would do nothing
             Dev.Seal();
@@ -196,6 +209,7 @@ namespace Game.Boot.Root
             new DelegateStage("profile", true, LoadProfile),
             new DelegateStage("consent", false, ResolveConsent, () => Consent = new ConsentService("")),
             new DelegateStage("services", false, MakeServices, MakeServices),
+            new DelegateStage("crash reporter", false, StartCrashReporter),
             new DelegateStage("lifecycle", false, WatchLifecycle),
         };
 
@@ -253,12 +267,39 @@ namespace Game.Boot.Root
         void MakeServices()
         {
             if (Consent == null) Consent = new ConsentService("");
-            Analytics = new ConsentGatedAnalytics(new NullAnalytics(), Consent);
-            _analyticsMapper = _scope.Add(new AppAnalyticsMapper(_events, Analytics, () => Host.Current, () => Host.LevelId));
+            IAnalytics vendor = new NullAnalytics();
+            ICrashReporter reporter = new NullCrashReporter();
+#if UNITY_EDITOR || GAME_DEV
+            vendor = Dev.Apply(vendor);
+            reporter = Dev.Apply(reporter);
+#endif
+            Analytics = new ConsentGatedAnalytics(vendor, Consent, _log);
+            _analyticsMapper = _scope.Add(new AppAnalyticsMapper(_events, Analytics, () => Host.Current, () => Host.LevelId,
+                () => _clock.SinceStart, name => AnalyticsCodes.Setting(Settings, name)));
             _analyticsMapper.ProfileLoaded(Profile.Status);
             Haptics = new NullHaptics();
-            Crash = new NullCrashReporter();
+            Crash = new ConsentGatedCrashReporter(reporter, Consent, _log);
+            _log.Reporter = Crash;
+            if (!_crashKeysBound)
+            {
+                _crashKeysBound = true;
+                _scope.Add(_events.AppStateChanged.Subscribe(state =>
+                {
+                    Crash.SetKey(CrashKeys.AppState, state.ToString());
+                    if (state == AppState.InRun) Crash.SetKey(CrashKeys.Level, Host.LevelId ?? "");
+                }));
+            }
             Remote = new DefaultRemoteConfig();
+        }
+
+        /// <summary>Starts the reporter late, behind its own consent, with a deadline. A refusal or a
+        /// failure leaves the game exactly as it was.</summary>
+        async Task StartCrashReporter(CancellationToken token)
+        {
+            Crash.SetKey(CrashKeys.Build, Application.version);
+            if (Tier != null) Crash.SetKey(CrashKeys.Tier, Tier.Level.ToString());
+            var status = await Crash.StartAsync(token);
+            _log.Write(LogCategory.Boot, LogLevel.Info, "crash reporter: " + status);
         }
 
         /// <summary>From here on the app may be left and returned to.</summary>
@@ -334,6 +375,7 @@ namespace Game.Boot.Root
 
         void OnDestroy()
         {
+            Diagnostics.Assign(null);
             if (_started) SaveNow(CommitReason.Quit);
             // the run goes first (the host), then what the application held, last made first
             _scope?.Dispose();

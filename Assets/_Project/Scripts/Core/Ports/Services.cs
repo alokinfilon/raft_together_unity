@@ -1,3 +1,6 @@
+using System;
+using System.Threading;
+using System.Threading.Tasks;
 using Game.Core.Common;
 using Game.Core.Profile;
 using Game.Core.Run;
@@ -72,18 +75,97 @@ namespace Game.Core.Ports
         bool Reset();
     }
 
+    /// <summary>The only keys a crash report may carry: nothing that names a person or a device.</summary>
+    public static class CrashKeys
+    {
+        public const string Build = "build", Level = "level", AppState = "app_state", Tier = "tier";
+        public static bool IsApproved(string key) =>
+            key == Build || key == Level || key == AppState || key == Tier;
+    }
 
     /// <summary>Where the game reports a failure it could not handle. What is sent, and whether
     /// anything is sent, is for the adapter and the player's consent to decide.</summary>
     public interface ICrashReporter
     {
-        void Record(string where, string detail);
+        Task<OpStatus> StartAsync(CancellationToken ct);
+        void SetEnabled(bool enabled);
+        void RecordException(Exception exception, string context);
+        void Breadcrumb(string message);
+        /// <summary>Only the keys of <see cref="CrashKeys"/>; anything else is refused.</summary>
+        void SetKey(string key, string value);
     }
 
-    /// <summary>What stands in until a real reporter is added, and when consent is denied.</summary>
-    public sealed class NullCrashReporter : ICrashReporter
+    /// <summary>Forwards only while crash reporting is its own granted category (not analytics),
+    /// and only the approved keys. Never throws into the game.</summary>
+    public sealed class ConsentGatedCrashReporter : ICrashReporter
     {
-        public void Record(string where, string detail) { }
+        readonly ICrashReporter _inner;
+        readonly IConsentService _consent;
+        readonly ILog _log;
+        bool _enabled = true;
+
+        public ConsentGatedCrashReporter(ICrashReporter inner, IConsentService consent, ILog log = null)
+        {
+            _inner = inner;
+            _consent = consent;
+            _log = log;
+        }
+
+        bool Open => _enabled && _consent.IsAllowed(ConsentCategory.CrashReporting);
+
+        public async Task<OpStatus> StartAsync(CancellationToken ct)
+        {
+            if (!Open) return OpStatus.Unavailable;
+            try { return await _inner.StartAsync(ct).ConfigureAwait(false); }
+            catch (OperationCanceledException) { return OpStatus.Cancelled; }
+            catch (Exception error)
+            {
+                _log?.Write(LogCategory.Consent, LogLevel.Warning, "crash reporter did not start: " + error.GetType().Name);
+                return OpStatus.Failed;
+            }
+        }
+
+        public void SetEnabled(bool enabled)
+        {
+            _enabled = enabled;
+            Guard(() => _inner.SetEnabled(enabled));
+        }
+
+        public void RecordException(Exception exception, string context)
+        {
+            if (Open) Guard(() => _inner.RecordException(exception, context));
+        }
+
+        public void Breadcrumb(string message)
+        {
+            if (Open) Guard(() => _inner.Breadcrumb(message));
+        }
+
+        public void SetKey(string key, string value)
+        {
+            if (!CrashKeys.IsApproved(key))
+            {
+                _log?.Write(LogCategory.Consent, LogLevel.Warning, "crash key refused: " + key);
+                return;
+            }
+            if (Open) Guard(() => _inner.SetKey(key, value));
+        }
+
+        /// <summary>The warning about a fault is itself a log line, and the log feeds this reporter:
+        /// a call made while one is being handled is dropped, so a failing reporter cannot loop.</summary>
+        bool _handling;
+
+        void Guard(Action action)
+        {
+            if (_handling) return;
+            _handling = true;
+            try { action(); }
+            catch (Exception error)
+            {
+                _log?.Write(LogCategory.Consent, LogLevel.Warning, "crash reporter failed: " + error.GetType().Name);
+            }
+            finally { _handling = false; }
+        }
     }
 
     /// <summary>Values that may be changed after release without a new build. Every question
@@ -99,11 +181,5 @@ namespace Game.Core.Ports
     {
         public int GetInt(string key, int fallback) => fallback;
         public bool GetBool(string key, bool fallback) => fallback;
-    }
-
-    /// <summary>Takes events and keeps none.</summary>
-    public sealed class NullAnalytics : IAnalytics
-    {
-        public void Track(AnalyticsEvent analyticsEvent) { }
     }
 }

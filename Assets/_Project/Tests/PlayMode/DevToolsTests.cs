@@ -135,6 +135,161 @@ namespace Game.Tests.PlayMode
             Assert.That(text, Does.Not.Contain(Application.dataPath));
         }
 
+        // ---- the fault panel: each item ends in a screen that can be used, with a warning in the log ----
+
+        bool Logged(string text) => _app.RecentLog().Any(line => line.Contains(text));
+
+
+        [TestCase("load fails", "Failed", ExpectedResult = null)]
+        [TestCase("load times out", "TimedOut", ExpectedResult = null)]
+        [UnityTest]
+        public IEnumerator ALevelThatCannotBeLoadedLeavesTheMenuUsable(string button, string status)
+        {
+            yield return OpenAndDismiss();
+            _tools.Press(button);
+            _tools.Toggle();
+            _app.Flow.PlayLevel("level.greybox.01");
+            yield return Until(() => _app.Flow.State == AppState.Menu, "the menu again");
+            Assert.That(_app.Flow.MenuMessageKey, Is.EqualTo(AppFlow.LoadFailedKey));
+            Assert.That(_app.Pause.Reasons, Has.No.Member(PauseReason.Loading), "nothing is left held");
+            Assert.That(Logged("ended as " + status), "the failure is in the log");
+        }
+
+        [UnityTest]
+        public IEnumerator ALevelThatNeverAnswersCanBeLeft()
+        {
+            yield return OpenAndDismiss();
+            _tools.Press("load hangs");
+            _tools.Toggle();
+            _app.Flow.PlayLevel("level.greybox.01");
+            yield return Until(() => _app.Flow.State == AppState.LoadingLevel, "the load to start");
+            yield return null;
+            Assert.That(_app.Flow.State, Is.EqualTo(AppState.LoadingLevel), "still waiting");
+            _app.Back();
+            yield return Until(() => _app.Flow.State == AppState.Menu, "the menu again");
+            Assert.That(_app.Pause.Reasons, Has.No.Member(PauseReason.Loading));
+        }
+
+        [UnityTest]
+        public IEnumerator AnAnalyticsAdapterThatThrowsOrHangsChangesNothingInARun()
+        {
+            yield return OpenAndDismiss();
+            _app.Consent.SetAllowed(Game.Core.Ports.ConsentCategory.Analytics, true);
+            _tools.Press("analytics throws");
+            _tools.Toggle();
+            _app.Flow.PlayLevel(Second);
+            yield return Playing();
+            _tools.Press("win");
+            yield return Until(() => _app.Router.Holds(ScreenId.Result), "the result screen");
+            Assert.That(Logged("analytics track failed"), "the fault was seen and logged");
+        }
+
+        [UnityTest]
+        public IEnumerator AFlushThatNeverEndsIsGivenUpOnAtItsDeadline()
+        {
+            yield return OpenAndDismiss();
+            _app.Consent.SetAllowed(Game.Core.Ports.ConsentCategory.Analytics, true);
+            _tools.Press("analytics hangs");
+            _tools.Toggle();
+            var flush = _app.Analytics.FlushAsync(System.Threading.CancellationToken.None);
+            Assert.That(flush.IsCompleted, Is.False, "asking does not block the frame");
+            yield return Until(() => flush.IsCompleted, "the flush deadline", 8f);
+            Assert.That(flush.IsFaulted, Is.False, "and nothing is passed on");
+            Assert.That(Logged("deadline"));
+        }
+
+        [UnityTest]
+        public IEnumerator ACrashReporterThatThrowsIsHeardNeitherByTheGameNorTheLog()
+        {
+            yield return OpenAndDismiss();
+            _app.Consent.SetAllowed(Game.Core.Ports.ConsentCategory.CrashReporting, true);
+            _tools.Press("crash reporter throws");
+            _tools.Toggle();
+            _app.Log.Write(LogCategory.Boot, LogLevel.Warning, "a line for the reporter");
+            _app.Flow.PlayLevel(Second);
+            yield return Playing();
+            Assert.That(Logged("crash reporter failed"), "logged once, without a loop");
+        }
+
+        [UnityTest]
+        public IEnumerator ALowMemorySignalIsAnsweredAtTheMenu()
+        {
+            yield return OpenAndDismiss();
+            _tools.Press("low memory");
+            _tools.Toggle();
+            Assert.That(_app.Flow.State, Is.EqualTo(AppState.Menu));
+            Assert.That(Logged("low memory signalled"));
+        }
+
+        [UnityTest]
+        public IEnumerator AConsentThatNeverAnswersEndsAtItsDeadlineWithNothingAllowed()
+        {
+            StageHang.Ask(_folder, "consent");
+            yield return Open();
+            yield return Until(() => _app.Flow.State == AppState.Menu, "the menu after the deadline", 20f);
+            var stage = _app.BootReport.Stages.Single(one => one.Name == "consent");
+            Assert.That(stage.Outcome, Is.EqualTo(StageOutcome.TimedOut));
+            Assert.That(_app.Consent.IsAllowed(Game.Core.Ports.ConsentCategory.Analytics), Is.False);
+            Assert.That(_app.Consent.IsAllowed(Game.Core.Ports.ConsentCategory.CrashReporting), Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator AHalfWrittenTempFileIsClearedAndTheSaveStillLoads()
+        {
+            FaultingSaveStore.Ask(_folder, FaultingSaveStore.Truncated);
+            yield return Open();
+            Assert.That(File.Exists(Path.Combine(_folder, "profile.tmp")), Is.False, "the leftover is gone");
+            Assert.That(_app.Profile.Status, Is.EqualTo(Game.Core.Ports.ProfileStatus.StartedFresh).Or.EqualTo(Game.Core.Ports.ProfileStatus.Healthy));
+        }
+
+        // ---- the tools themselves ----
+
+        [UnityTest]
+        public IEnumerator TheStateEventsAndLogCanBeRead()
+        {
+            yield return OpenAndDismiss();
+            _app.Flow.PlayLevel(Second);
+            yield return Playing();
+            foreach (var (button, expected) in new[] { ("state", "run phase: Active"), ("events", "Listeners now"), ("log", "[") })
+            {
+                _tools.Press(button);
+                var text = Object.FindObjectsByType<UnityEngine.UI.Text>(FindObjectsSortMode.None).First(one => one.name == "ConsoleText");
+                Assert.That(text.text, Does.Contain(expected), button);
+                _tools.Press("back");
+            }
+            _tools.Toggle();
+            Assert.That(_app.Pause.Reasons, Has.No.Member(PauseReason.DevTool));
+        }
+
+        [UnityTest]
+        public IEnumerator EnergyCanBeSetAndLevelsUnlockedThroughTheirOwners()
+        {
+            yield return OpenAndDismiss();
+            _tools.Press("unlock all levels");
+            Assert.That(_app.Catalogue.Levels.All(level => _app.Profile.Current.FindLevel(level.Id).Completed));
+            _tools.Toggle();
+            _app.Flow.PlayLevel(Second);
+            yield return Playing();
+            var energy = new System.Collections.Generic.List<double>();
+            _app.Host.Current.Events.EnergyChanged.Subscribe(change => energy.Add(change.Value));
+            _tools.Press("energy half");
+            Assert.That(_app.Host.Current.Energy.Value, Is.EqualTo(_app.Host.Current.Energy.Maximum / 2).Within(0.5));
+            yield return Until(() => energy.Count > 0, "the referee to announce it");
+        }
+
+        [UnityTest]
+        public IEnumerator AWinForcedInTheCountdownIsRefusedAndLogged()
+        {
+            yield return OpenAndDismiss();
+            _app.Flow.PlayLevel(Second);
+            yield return Until(() => _app.Flow.State == AppState.InRun && _app.Host.Current != null, "the run");
+            var run = _app.Host.Current;
+            Assert.That(run.Phase, Is.EqualTo(RunPhase.Countdown));
+            _tools.Press("win");
+            Assert.That(run.Phase, Is.Not.EqualTo(RunPhase.Won));
+            Assert.That(Logged("Forced Won refused in Countdown"));
+        }
+
         [TestCase(FaultingSaveStore.Recovered, "save.recovered", ExpectedResult = null)]
         [TestCase(FaultingSaveStore.Fresh, "save.started_fresh", ExpectedResult = null)]
         [TestCase(FaultingSaveStore.Newer, "save.newer_version", ExpectedResult = null)]

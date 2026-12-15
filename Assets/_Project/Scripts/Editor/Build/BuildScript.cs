@@ -29,6 +29,13 @@ namespace Game.Editor.Build
             var stampBefore = File.ReadAllText(Stamp);
             var bundleBefore = EditorUserBuildSettings.buildAppBundle;
             BuildResult result;
+            if (variant == "release")
+            {
+                // before anything is built: a vendor, a plugin or a tool that is not meant to ship
+                var before = ReleaseGate.CheckProject();
+                foreach (var problem in before) Debug.LogError("RELEASE GATE: " + problem);
+                if (before.Count > 0) { EditorApplication.Exit(1); return; }
+            }
             try
             {
                 // the store takes an App Bundle; the test builds stay APKs to install by hand
@@ -51,6 +58,13 @@ namespace Game.Editor.Build
                 });
                 result = report.summary.result;
                 if (result == BuildResult.Succeeded) BuildSizes.Append(variant, PlayerSettings.bundleVersion, report.summary.totalSize);
+                if (result == BuildResult.Succeeded && variant == "release")
+                {
+                    // the file itself, not what was meant to go into it
+                    var found = ReleaseGate.Artifact(report.summary.outputPath);
+                    foreach (var problem in found) Debug.LogError("RELEASE GATE: " + problem);
+                    if (found.Count > 0) result = BuildResult.Failed;
+                }
             }
             finally
             {

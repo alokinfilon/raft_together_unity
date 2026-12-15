@@ -12,7 +12,7 @@ namespace Game.DevTools
     public sealed class FaultingSaveStore : ISaveStore
     {
         public const string Preference = "dev_save_fault.txt";
-        public const string Recovered = "recovered", Fresh = "fresh", Newer = "newer";
+        public const string Recovered = "recovered", Fresh = "fresh", Newer = "newer", Truncated = "truncated";
 
         readonly Dictionary<SaveFile, byte[]> _files = new Dictionary<SaveFile, byte[]>();
 
@@ -39,7 +39,7 @@ namespace Game.DevTools
             if (!File.Exists(path)) return "";
             var wanted = File.ReadAllText(path).Trim();
             File.Delete(path);
-            return wanted == Recovered || wanted == Fresh || wanted == Newer ? wanted : "";
+            return wanted == Recovered || wanted == Fresh || wanted == Newer || wanted == Truncated ? wanted : "";
         }
 
         public void DiscardUnfinished() { }

@@ -18,6 +18,14 @@ namespace Game.Core.Common
         public ProfileSavedInfo(bool success, CommitReason reason) { Success = success; Reason = reason; }
     }
 
+    /// <summary>A level that could not be made ready, and how.</summary>
+    public readonly struct LoadFailure
+    {
+        public readonly string LevelId;
+        public readonly OpStatus Status;
+        public LoadFailure(string levelId, OpStatus status) { LevelId = levelId; Status = status; }
+    }
+
     /// <summary>Which setting changed, never its value.</summary>
     public readonly struct SettingChange
     {
@@ -34,6 +42,7 @@ namespace Game.Core.Common
         public readonly EventSignal<MemoryPressure> LowMemory;
         public readonly EventSignal<ProfileSavedInfo> ProfileSaved;
         public readonly EventSignal<SettingChange> SettingsChanged;
+        public readonly EventSignal<LoadFailure> LoadFailed;
 
         public AppEvents(ILog log)
         {
@@ -43,17 +52,18 @@ namespace Game.Core.Common
             LowMemory = new EventSignal<MemoryPressure>("low_memory", log);
             ProfileSaved = new EventSignal<ProfileSavedInfo>("profile_saved", log);
             SettingsChanged = new EventSignal<SettingChange>("settings_changed", log);
+            LoadFailed = new EventSignal<LoadFailure>("load_failed", log);
         }
 
         public int SubscriberCount => AppStateChanged.SubscriberCount + LifecycleChanged.SubscriberCount
             + PauseChanged.SubscriberCount + LowMemory.SubscriberCount + ProfileSaved.SubscriberCount
-            + SettingsChanged.SubscriberCount;
+            + SettingsChanged.SubscriberCount + LoadFailed.SubscriberCount;
 
         /// <summary>One line for each signal: its name and how many handlers it has.</summary>
         public string DescribeSubscribers() =>
             $"app_state {AppStateChanged.SubscriberCount}, lifecycle {LifecycleChanged.SubscriberCount}, "
             + $"pause {PauseChanged.SubscriberCount}, low_memory {LowMemory.SubscriberCount}, "
-            + $"profile_saved {ProfileSaved.SubscriberCount}, settings {SettingsChanged.SubscriberCount}";
+            + $"profile_saved {ProfileSaved.SubscriberCount}, settings {SettingsChanged.SubscriberCount}, load_failed {LoadFailed.SubscriberCount}";
 
         /// <summary>Development builds: tells the observer of every publication.</summary>
         public void Observe(IEventObserver observer)
@@ -64,6 +74,7 @@ namespace Game.Core.Common
             LowMemory.Observer = observer;
             ProfileSaved.Observer = observer;
             SettingsChanged.Observer = observer;
+            LoadFailed.Observer = observer;
         }
 
         public void Dispose()
@@ -74,6 +85,7 @@ namespace Game.Core.Common
             LowMemory.Dispose();
             ProfileSaved.Dispose();
             SettingsChanged.Dispose();
+            LoadFailed.Dispose();
         }
     }
 }

@@ -11,6 +11,11 @@ namespace Game.Core.Common
     {
         bool IsEnabled(LogCategory category, LogLevel level);
         void Write(LogCategory category, LogLevel level, string message);
+
+        /// <summary>A fault with its type and stack. A sink that can forward it as a non-fatal
+        /// overrides this; the default writes it as an error line.</summary>
+        void Exception(LogCategory category, System.Exception exception, string context) =>
+            Write(category, LogLevel.Error, context + ": " + exception);
     }
 
     public static class LogExtensions

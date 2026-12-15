@@ -416,7 +416,8 @@ namespace Game.Tests.EditMode
         sealed class Spy : IAnalytics
         {
             public int Count;
-            public void Track(AnalyticsEvent analyticsEvent) => Count++;
+            public void Track(in AnalyticsEvent evt) => Count++;
+            public System.Threading.Tasks.Task FlushAsync(System.Threading.CancellationToken ct) => System.Threading.Tasks.Task.CompletedTask;
         }
 
         [Test]

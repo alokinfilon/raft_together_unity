@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 using Game.Core.Common;
 
 namespace Game.Core.Ports
@@ -122,22 +124,57 @@ namespace Game.Core.Ports
         }
     }
 
+    /// <summary>The one door through which a measurement could leave the device. Neither call
+    /// may throw or block; a vendor adapter queues and returns.</summary>
     public interface IAnalytics
     {
-        void Track(AnalyticsEvent analyticsEvent);
+        void Track(in AnalyticsEvent evt);
+        Task FlushAsync(CancellationToken ct);
     }
 
-    /// <summary>Forwards only while consent is granted. Denied events are dropped, never queued.</summary>
+    /// <summary>Forwards only while consent is granted. Denied events are dropped, never queued.
+    /// A vendor that throws, or a flush that never ends, changes nothing for the game.</summary>
     public sealed class ConsentGatedAnalytics : IAnalytics
     {
+        public const int FlushDeadlineMs = 2000;
+
         readonly IAnalytics _inner;
         readonly IConsentService _consent;
+        readonly ILog _log;
+        readonly int _deadlineMs;
 
-        public ConsentGatedAnalytics(IAnalytics inner, IConsentService consent) { _inner = inner; _consent = consent; }
-
-        public void Track(AnalyticsEvent analyticsEvent)
+        public ConsentGatedAnalytics(IAnalytics inner, IConsentService consent, ILog log = null, int flushDeadlineMs = FlushDeadlineMs)
         {
-            if (_consent.IsAllowed(ConsentCategory.Analytics)) _inner.Track(analyticsEvent);
+            _inner = inner;
+            _consent = consent;
+            _log = log;
+            _deadlineMs = flushDeadlineMs;
+        }
+
+        public void Track(in AnalyticsEvent evt)
+        {
+            if (!_consent.IsAllowed(ConsentCategory.Analytics)) return;
+            try { _inner.Track(evt); }
+            catch (Exception error) { _log?.Write(LogCategory.Consent, LogLevel.Warning, "analytics track failed: " + error.GetType().Name + ": " + error.Message); }
+        }
+
+        public async Task FlushAsync(CancellationToken ct)
+        {
+            if (!_consent.IsAllowed(ConsentCategory.Analytics)) return;
+            using (var stop = CancellationTokenSource.CreateLinkedTokenSource(ct))
+            {
+                try
+                {
+                    var work = _inner.FlushAsync(stop.Token);
+                    var done = await Task.WhenAny(work, Task.Delay(_deadlineMs, stop.Token)).ConfigureAwait(false);
+                    stop.Cancel();
+                    if (done == work) await work.ConfigureAwait(false);
+                    else if (!ct.IsCancellationRequested)
+                        _log?.Write(LogCategory.Consent, LogLevel.Warning, "analytics flush passed its deadline");
+                }
+                catch (OperationCanceledException) { }
+                catch (Exception error) { _log?.Write(LogCategory.Consent, LogLevel.Warning, "analytics flush failed: " + error.GetType().Name + ": " + error.Message); }
+            }
         }
     }
 }

@@ -135,7 +135,7 @@ namespace Game.Tests.PlayMode
             yield return Open();
             Assert.That(_app.BootReport.Succeeded, Is.True);
             Assert.That(_app.BootReport.Stages.Select(stage => stage.Name),
-                Is.EqualTo(new[] { "diagnostics", "shell", "settings", "platform", "profile", "consent", "services", "lifecycle" }));
+                Is.EqualTo(new[] { "diagnostics", "shell", "settings", "platform", "profile", "consent", "services", "crash reporter", "lifecycle" }));
             Assert.That(_app.BootReport.Stages.Select(stage => stage.Outcome), Is.All.EqualTo(StageOutcome.Done));
             Assert.That(_app.BootReport.Stages.Where(stage => stage.Required).Select(stage => stage.Name),
                 Is.EqualTo(new[] { "shell", "profile" }), "only the shell and the profile are required");

@@ -22,12 +22,13 @@ namespace Game.Tests.EditMode
             public readonly List<int> Hits = new List<int>();
             public readonly List<int> Checkpoints = new List<int>();
             public readonly List<int> Pickups = new List<int>();
+            public readonly RecordingLog Log = new RecordingLog();
             public RaftIntent Applied;
             int _tick;
 
             public Play(RunRules rules, bool observed = true)
             {
-                var log = new RecordingLog();
+                var log = Log;
                 Energy = new EnergyModel(rules);
                 var events = new RunEvents(log);
                 Machine = new RunStateMachine(events, log);
@@ -363,6 +364,25 @@ namespace Game.Tests.EditMode
         [Test]
         public void ForceIsRefusedOutsideActive() =>
             Assert.IsFalse(new Play(Rules()).Referee.Force(RunOutcome.Won));
+
+        [Test]
+        public void ForceInTheCountdownOrAfterLosingIsRefusedAndLogged()
+        {
+            var play = new Play(Rules());
+            Assert.AreEqual(RunPhase.Countdown, play.Phase);
+            Assert.IsFalse(play.Referee.Force(RunOutcome.Won));
+            Assert.That(play.Log.Lines.Exists(line => line.Contains("refused")), "the refusal is logged");
+            Assert.AreEqual(RunPhase.Countdown, play.Phase, "nothing moved");
+            play.Start();
+            Assert.IsTrue(play.Referee.Force(RunOutcome.Lost));
+            play.Step(3);
+            Assert.AreEqual(RunPhase.Lost, play.Phase);
+            play.Log.Lines.Clear();
+            Assert.IsFalse(play.Referee.Force(RunOutcome.Won), "no force after the end");
+            Assert.That(play.Log.Lines.Exists(line => line.Contains("refused")));
+            play.Step(3);
+            Assert.AreEqual(RunPhase.Lost, play.Phase, "a refused force changes nothing");
+        }
 
         [Test]
         public void EmptyEnergyCanEndTheRunIfTheRulesSaySo()

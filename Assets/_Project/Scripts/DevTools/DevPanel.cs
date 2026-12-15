@@ -27,8 +27,18 @@ namespace Game.DevTools
         /// <summary>What the last tool had to say.</summary>
         public string Status { get; private set; } = "";
 
+        /// <summary>The switches behind the fault buttons; set by the hooks that wrapped the ports.</summary>
+        public DevFaults Faults = new DevFaults();
+
+        const int RecentKept = 24;
+        const int ThreeFingerSeconds = 1;
+
         AppRoot _app;
         Transform _canvas;
+        string _console = "";
+        readonly string[] _recent = new string[RecentKept];
+        int _recentNext, _recentCount;
+        float _fingers;
         GameObject _panel;
         Text _readout;
         PauseHold _hold;
@@ -85,6 +95,7 @@ namespace Game.DevTools
             Frames.Add(Time.unscaledDeltaTime);
             var keys = Keyboard.current;
             if (keys != null && keys.f10Key.wasPressedThisFrame) Toggle();
+            if (ThreeFingerHold()) Toggle();
             if (_checkDue)
             {
                 _checkDue = false;
@@ -94,6 +105,20 @@ namespace Game.DevTools
             if (_wait > 0f) return;
             _wait = ReadoutSeconds;
             _readout.text = Readout();
+        }
+
+        /// <summary>Three fingers down for a second: the gesture for a phone, where there is no key.</summary>
+        bool ThreeFingerHold()
+        {
+            var screen = Touchscreen.current;
+            var down = 0;
+            if (screen != null)
+                for (var index = 0; index < screen.touches.Count; index++)
+                    if (screen.touches[index].press.isPressed) down++;
+            if (down < 3) { _fingers = 0f; return false; }
+            var before = _fingers;
+            _fingers += Time.unscaledDeltaTime;
+            return before < ThreeFingerSeconds && _fingers >= ThreeFingerSeconds;
         }
 
         public void Toggle()
@@ -117,6 +142,11 @@ namespace Game.DevTools
             var root = Ui.Stretch(Ui.Node(_canvas, "DevPanel"));
             _panel = root.gameObject;
             Ui.Fill(root, "Back", new Color(0f, 0f, 0f, 0.8f), true);
+            if (_console.Length > 0)
+            {
+                BuildConsole(root);
+                return;
+            }
 
             var grid = Ui.Stretch(Ui.Node(root, "Grid")).gameObject.AddComponent<GridLayoutGroup>();
             grid.padding = new RectOffset(48, 48, 180, 48);
@@ -127,6 +157,13 @@ namespace Game.DevTools
                 _actions[label] = action;
                 Ui.Button(grid.transform, "dev." + label, 30, grid.cellSize, action).SetText(label);
             }
+            void AddFault(string label, Action turnOn) => Add(label, () =>
+            {
+                turnOn();
+                Status = Faults.Describe();
+                Say("fault: " + Faults.Describe());
+                Refresh();
+            });
 
             if (_app.Host.Current != null)
             {
@@ -139,9 +176,20 @@ namespace Game.DevTools
                     ContactKind.Checkpoint, 0, 0, run.Referee.CheckpointIndex + 1))));
                 Add("finish", () => InRun(run => Report(run, ContactKind.Finish)));
                 Add("energy 0", () => InRun(run => run.Energy.Set(0)));
+                Add("energy half", () => InRun(run => run.Energy.Set(run.Energy.Maximum / 2)));
+                Add("energy full", () => InRun(run => run.Energy.Set(run.Energy.Maximum)));
+                Add("state", () => Show(DevReport.State(_app)));
                 Add("hide HUD", () => InRun(_ => _app.ToggleHud()));
-                Add("subscribers", () => Say(_app.Events.DescribeSubscribers()));
             }
+            Add("events", () => Show("Recent publications, newest last\n" + RecentEvents() + "\nListeners now\n" + _app.Events.DescribeSubscribers()
+                + (_app.Host.Current != null ? "\nrun: " + _app.Host.Current.Events.SubscriberCount : "")));
+            Add("log", () => Show(LastLines(30)));
+            Add("low memory", () =>
+            {
+                _app.GetComponent<LifecycleRelay>().MemoryWarning();
+                Say("low memory signalled");
+                Refresh();
+            });
             foreach (var level in _app.Catalogue.Levels)
             {
                 var id = level.Id;
@@ -154,12 +202,26 @@ namespace Game.DevTools
                     Close();
                     gameObject.AddComponent<PerformanceRun>().Begin(_app);
                 });
+                Add("unlock all levels", UnlockAllLevels);
                 Add("erase progress now", () =>
                 {
                     Status = _app.Profile.Reset() ? "progress erased" : "could not erase";
                     Refresh();
                 });
-                foreach (var fault in new[] { FaultingSaveStore.Recovered, FaultingSaveStore.Fresh, FaultingSaveStore.Newer })
+                AddFault("load fails", () => Faults.Load = LoadFault.Fail);
+                AddFault("load times out", () => Faults.Load = LoadFault.TimedOut);
+                AddFault("load hangs", () => Faults.Load = LoadFault.Hang);
+                AddFault("analytics throws", () => Faults.AnalyticsThrows = true);
+                AddFault("analytics hangs", () => Faults.AnalyticsHangs = true);
+                AddFault("crash reporter throws", () => Faults.CrashThrows = true);
+                AddFault("faults off", () => Faults.Clear());
+                Add("next start: consent hangs", () =>
+                {
+                    StageHang.Ask(_app.DataDirectory, "consent");
+                    Status = "restart the game";
+                    Refresh();
+                });
+                foreach (var fault in new[] { FaultingSaveStore.Recovered, FaultingSaveStore.Fresh, FaultingSaveStore.Newer, FaultingSaveStore.Truncated })
                     Add("next start: " + fault, () =>
                     {
                         FaultingSaveStore.Ask(_app.DataDirectory, fault);
@@ -179,7 +241,71 @@ namespace Game.DevTools
             _panel.transform.SetSiblingIndex(0);
         }
 
+        void BuildConsole(RectTransform root)
+        {
+            var holder = Ui.Stretch(Ui.Node(root, "Console"));
+            holder.offsetMin = new Vector2(48f, 170f);
+            holder.offsetMax = new Vector2(-48f, -190f);
+            var text = Ui.Label(holder, "ConsoleText", 24, null, TextAnchor.UpperLeft);
+            Ui.Stretch(text.rectTransform);
+            text.horizontalOverflow = HorizontalWrapMode.Wrap;
+            text.text = _console;
+            Action back = () =>
+            {
+                _console = "";
+                Refresh();
+            };
+            _actions["back"] = back;
+            var button = Ui.Button(root, "dev.back", 30, new Vector2(300f, 90f), back);
+            button.SetText("back");
+            Ui.Pin((RectTransform)button.transform, new Vector2(0.5f, 0f), new Vector2(0f, 48f), new Vector2(300f, 90f));
+            _panel.transform.SetSiblingIndex(0);
+        }
+
+        void Show(string text)
+        {
+            _console = text;
+            Refresh();
+        }
+
+        string RecentEvents()
+        {
+            var lines = new List<string>();
+            var first = _recentCount < RecentKept ? 0 : _recentNext;
+            for (var index = 0; index < _recentCount; index++) lines.Add(_recent[(first + index) % RecentKept]);
+            return lines.Count > 0 ? string.Join("\n", lines) : "(none yet)";
+        }
+
+        string LastLines(int count)
+        {
+            var all = _app.RecentLog();
+            return string.Join("\n", all.Skip(Math.Max(0, all.Length - count)));
+        }
+
+        /// <summary>Gives every level a recorded win through the same rule a real win goes through, so
+        /// the profile owner stays the only writer.</summary>
+        void UnlockAllLevels()
+        {
+            foreach (var level in _app.Catalogue.Levels)
+            {
+                var bytes = Guid.NewGuid().ToByteArray();
+                _app.Profile.ApplyRunResult(new RunResult
+                {
+                    RunId = new RunId(bytes), LevelId = level.Id, Outcome = RunOutcome.Won, Seconds = 60, Stars = 1,
+                });
+            }
+            _app.Profile.Commit(Game.Core.Ports.CommitReason.Milestone);
+            Status = "every level has a win";
+            Refresh();
+        }
+
         void Close()
+        {
+            _console = "";
+            Teardown();
+        }
+
+        void Teardown()
         {
             if (_panel != null)
             {
@@ -194,7 +320,7 @@ namespace Game.DevTools
 
         void Refresh()
         {
-            Close();
+            Teardown();
             Open();
         }
 
@@ -288,6 +414,12 @@ namespace Game.DevTools
 
         void Say(RunScope run, string what) => Say($"tick {run.Ticker.Tick} {what}");
 
-        void Say(string what) => _app.Log.Write(LogCategory.Events, LogLevel.Info, what);
+        void Say(string what)
+        {
+            _recent[_recentNext] = what;
+            _recentNext = (_recentNext + 1) % RecentKept;
+            if (_recentCount < RecentKept) _recentCount++;
+            _app.Log.Write(LogCategory.Events, LogLevel.Info, what);
+        }
     }
 }
