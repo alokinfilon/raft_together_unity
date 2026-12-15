@@ -21,3 +21,6 @@
 
 # written by a build, removed after it
 /Assets/_Project/Resources/stamp.txt*
+
+# reference documents, never committed
+/all the games/
