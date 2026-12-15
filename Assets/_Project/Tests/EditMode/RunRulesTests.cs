@@ -362,6 +362,21 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void QuittingWhileAFinishIsLatchedProducesNoResult()
+        {
+            var play = Started();
+            play.Send(ContactKind.Hazard);
+            play.Step();
+            play.Send(ContactKind.Finish);
+            play.Step();
+            Assert.AreEqual(RunPhase.Recovering, play.Phase);
+            play.Machine.TryMove(RunPhase.Leaving);
+            play.Step(20);
+            Assert.IsEmpty(play.Results);
+            Assert.AreEqual(RunPhase.Leaving, play.Phase);
+        }
+
+        [Test]
         public void ForceIsRefusedOutsideActive() =>
             Assert.IsFalse(new Play(Rules()).Referee.Force(RunOutcome.Won));
 

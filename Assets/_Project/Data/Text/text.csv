@@ -104,3 +104,16 @@ cosmetic.hat.cone,Party cone
 cosmetic.hat.top,Top hat
 cosmetic.hat.crown,Crown
 settings.battery_saver,Battery saver
+settings.vibration,Vibration
+settings.reduce_shake,Calmer screen
+settings.sensitivity,Steering sensitivity
+settings.music,Music volume
+settings.sfx,Sound effects volume
+settings.ui_sound,Button sounds volume
+settings.tutorial,Play the tutorial again
+tutorial.skip,Skip
+tutorial.basics.thrust,Hold Push to move the raft
+tutorial.basics.steer,Use the arrows to turn both ways
+tutorial.basics.energy,Pushing uses energy. Let it fill back up
+tutorial.basics.collect,Float into a coin to collect it
+tutorial.basics.finish,Reach the finish!

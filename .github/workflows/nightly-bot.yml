@@ -1,0 +1,15 @@
+# DRAFT, never run, manual only. The bot completing every catalogue level is part of the PlayMode suite
+# (LevelTests.TheBotFinishesTheLevel), so this job just runs the suite on the self-hosted runner.
+name: nightly-bot
+on:
+  workflow_dispatch:
+jobs:
+  suite:
+    runs-on: [self-hosted, windows, unity]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - name: Run tests
+        shell: powershell
+        run: ./Tools/test.ps1

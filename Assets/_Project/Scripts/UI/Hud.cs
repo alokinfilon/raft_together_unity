@@ -34,6 +34,7 @@ namespace Game.UI
         Image _flash, _energyFill;
         Text _energyLabel, _tries, _coins, _count, _toast, _guide;
         RectTransform _top, _pips;
+        Transform _safe;
         int _digit, _coinCount;
         float _goLeft, _toastLeft, _flashLeft, _guideLeft, _pulse;
         bool _low, _finished, _inRun, _paused;
@@ -52,6 +53,7 @@ namespace Game.UI
             _intent = intent;
             _flash = Ui.Fill(transform, "Flash", new Color(0.9f, 0.2f, 0.1f, 0.35f));
             var safe = SafeAreaFit.Under(transform);
+            _safe = safe;
 
             _top = Ui.Node(safe, "Top");
             Ui.Pin(_top, new Vector2(0.5f, 1f), new Vector2(0f, -24f), new Vector2(440f, 190f));
@@ -135,7 +137,7 @@ namespace Game.UI
             _coinCount = 0;
             _goLeft = _toastLeft = _flashLeft = _pulse = 0f;
             _finished = false;
-            _guideLeft = profile.HasMilestone(Milestones.FtueSeen) ? 0f : GuideSeconds;
+            _guideLeft = SuppressGuide || profile.HasMilestone(Milestones.FtueSeen) ? 0f : GuideSeconds;
             _count.gameObject.SetActive(false);
             _toast.gameObject.SetActive(false);
             _flash.gameObject.SetActive(false);
@@ -182,6 +184,24 @@ namespace Game.UI
                 Apply();
             }));
             Apply();
+        }
+
+        /// <summary>Where a tutorial prompt goes.</summary>
+        public Transform SafeRoot => _safe;
+
+        /// <summary>Set before Bind while a tutorial is on, so the old five-second hint stays away.</summary>
+        public bool SuppressGuide { get; set; }
+
+        /// <summary>The control a tutorial step points at; null for none.</summary>
+        public RectTransform ControlNode(string control)
+        {
+            switch (control)
+            {
+                case "thrust": return (RectTransform)_thrust.transform;
+                case "steer": return (RectTransform)_steer.transform;
+                case "energy": return _top;
+                default: return null;
+            }
         }
 
         public void Unbind()

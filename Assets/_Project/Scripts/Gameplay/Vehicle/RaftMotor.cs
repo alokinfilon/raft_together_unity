@@ -25,6 +25,8 @@ namespace Game.Gameplay.Vehicle
 
         /// <summary>Whether thrust was applied this tick. Effects read this, not the touch.</summary>
         public bool GrantedThrust { get; private set; }
+        /// <summary>The steer of the player's own rider in the last step, -1 to 1.</summary>
+        public float AppliedSteer { get; private set; }
         /// <summary>How much of the first rider's push each other rider gives. 1 unless the run says less.</summary>
         public float CrewShare { get; set; } = 1f;
         /// <summary>How fast the raft is turning after a hit, radians a second, and how far it has
@@ -102,6 +104,7 @@ namespace Game.Gameplay.Vehicle
             SpinAngle = Wrap(SpinAngle + Spin * deltaSeconds);
             var pushed = Vector3.zero;
             GrantedThrust = false;
+            AppliedSteer = intents.Count > 0 ? intents[0].Steer : 0f;
             for (var index = 0; index < _riders.Length; index++)
             {
                 var intent = index < intents.Count ? intents[index] : default;

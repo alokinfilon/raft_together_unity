@@ -38,19 +38,45 @@ namespace Game.Systems.Audio
         readonly CueLimiter _limiter = new CueLimiter();
         readonly HashSet<string> _missing = new HashSet<string>();
         readonly List<Loop> _loops = new List<Loop>();
+        readonly List<AudioSource>[] _byBus = { new List<AudioSource>(), new List<AudioSource>(), new List<AudioSource>() };
+        readonly BusVolumes _volumes = new BusVolumes();
         readonly Stack<AudioSource> _loopSources = new Stack<AudioSource>();
         int _musicVoice = -1;
 
         public AudioService(Transform parent, ILog log)
         {
             _log = log;
+            _volumes.Changed = ApplyVolumes;
             _host = new GameObject("Audio");
             _host.transform.SetParent(parent, false);
-            for (var i = 0; i < SfxVoices; i++) _sfx[i] = Player(true, false);
-            for (var i = 0; i < UiVoices; i++) _ui[i] = Player(true, false);
-            for (var i = 0; i < MusicVoices; i++) _music[i] = Player(true, true);
-            for (var i = 0; i < LoopVoices; i++) _loopSources.Push(Player(false, true));
+            for (var i = 0; i < SfxVoices; i++) _sfx[i] = Player(true, false, AudioBus.Sfx);
+            for (var i = 0; i < UiVoices; i++) _ui[i] = Player(true, false, AudioBus.Ui);
+            for (var i = 0; i < MusicVoices; i++) _music[i] = Player(true, true, AudioBus.Music);
+            for (var i = 0; i < LoopVoices; i++) _loopSources.Push(Player(false, true, AudioBus.Sfx));
         }
+
+        /// <summary>The player's volume for a bus, 0 to 1.</summary>
+        public void SetVolume(AudioBus bus, float value) => _volumes.Set(bus, value);
+
+        /// <summary>Takes this share off the music until the handle is disposed (a sting plays over it).</summary>
+        public IDisposable Duck(float depth) => _volumes.Duck(depth);
+
+        public float Volume(AudioBus bus) => _volumes.Effective(bus);
+
+        void ApplyVolumes()
+        {
+            for (var bus = 0; bus < _byBus.Length; bus++)
+            {
+                var gain = _volumes.Effective((AudioBus)bus);
+                foreach (var player in _byBus[bus])
+                    if (player != null) player.volume = gain;
+            }
+        }
+
+        /// <summary>Ducks that end by themselves: when they end (unscaled time) and the handle to let go.</summary>
+        readonly List<(double End, IDisposable Handle)> _timedDucks = new List<(double, IDisposable)>();
+
+        void DuckFor(float depth, double seconds) => _timedDucks.Add((Now + seconds, _volumes.Duck(depth)));
 
         static double Now => Time.unscaledTimeAsDouble;
 
@@ -72,6 +98,7 @@ namespace Game.Systems.Audio
             player.Stop();
             player.clip = clip;
             player.Play();
+            if (cue == AudioCues.Win || cue == AudioCues.Lose) DuckFor(0.5f, clip.length);
             Sounded?.Invoke(cue);
         }
 
@@ -109,6 +136,12 @@ namespace Game.Systems.Audio
         {
             for (var i = _loops.Count - 1; i >= 0; i--)
                 if (!_loops[i].IsPlaying) _loops[i].End();
+            for (var i = _timedDucks.Count - 1; i >= 0; i--)
+                if (Now >= _timedDucks[i].End)
+                {
+                    _timedDucks[i].Handle.Dispose();
+                    _timedDucks.RemoveAt(i);
+                }
         }
 
         public void Dispose()
@@ -123,12 +156,14 @@ namespace Game.Systems.Audio
             _loopSources.Push(loop.Source);
         }
 
-        AudioSource Player(bool throughPause, bool loop)
+        AudioSource Player(bool throughPause, bool loop, AudioBus bus)
         {
             var player = _host.AddComponent<AudioSource>();
             player.playOnAwake = false;
             player.ignoreListenerPause = throughPause;
             player.loop = loop;
+            player.volume = _volumes.Effective(bus);
+            _byBus[(int)bus].Add(player);
             return player;
         }
 

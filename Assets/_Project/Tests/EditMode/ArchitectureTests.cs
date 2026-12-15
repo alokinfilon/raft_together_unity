@@ -163,6 +163,16 @@ namespace Game.Tests.EditMode
             Assert.That(wrong, Is.Empty);
         }
 
+        /// <summary>Doc 17: events are plain typed signals. No UnityEvent anywhere, and a plain C# `event`
+        /// only in the input layer, which owns the device callbacks.</summary>
+        [Test]
+        public void NoUnityEventAndPlainEventsOnlyWhereDevicesAreRead()
+        {
+            Assert.That(Offenders(@"\bUnityEvent\b"), Is.Empty, "UnityEvent");
+            Assert.That(Offenders(@"^\s*(public|internal|private|protected)?\s*(static\s+)?event\s+", "Systems/Input/DeviceControls.cs"),
+                Is.Empty, "plain event");
+        }
+
         /// <summary>Every subscription is kept by something that releases it. A bare `x.Subscribe(...);`
         /// throws the handle away and can never be undone.</summary>
         [Test]

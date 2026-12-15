@@ -45,6 +45,8 @@ namespace Game.Core.Ports
     public sealed class SettingKey<T> where T : IComparable<T>
     {
         public readonly string Name;
+        public T Minimum => _minimum;
+        public T Maximum => _maximum;
         public readonly T Default;
         readonly bool _ranged;
         readonly T _minimum, _maximum;
@@ -78,6 +80,15 @@ namespace Game.Core.Ports
         public static readonly SettingKey<bool> HighFps = new SettingKey<bool>("settings.display.high_fps", false);
         /// <summary>Whether three crew mates ride with the player. Off, the player rides alone.</summary>
         public static readonly SettingKey<bool> CrewOn = new SettingKey<bool>("settings.crew.on", true);
+        /// <summary>A short buzz on pickups, checkpoints, hits and results.</summary>
+        public static readonly SettingKey<bool> Vibration = new SettingKey<bool>("settings.vibration", true);
+        /// <summary>Calmer presentation: no camera shake, thinner effects. Never changes a rule.</summary>
+        public static readonly SettingKey<bool> ReduceShake = new SettingKey<bool>("settings.reduceshake", false);
+        /// <summary>How strongly a steering input counts, 1 being as it is.</summary>
+        public static readonly SettingKey<double> Sensitivity = new SettingKey<double>("settings.controls.sensitivity", 1.0, 0.5, 1.5);
+        public static readonly SettingKey<double> MusicVolume = new SettingKey<double>("settings.audio.music", 0.8, 0.0, 1.0);
+        public static readonly SettingKey<double> SfxVolume = new SettingKey<double>("settings.audio.sfx", 1.0, 0.0, 1.0);
+        public static readonly SettingKey<double> UiVolume = new SettingKey<double>("settings.audio.ui", 1.0, 0.0, 1.0);
     }
 
     public interface ISettingsStore

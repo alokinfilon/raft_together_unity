@@ -22,6 +22,14 @@ namespace Game.Gameplay.Run
         public IIntentSource Intent;
         /// <summary>Share of each effect burst made; a weak phone asks for less.</summary>
         public float ParticleScale = 1f;
+        /// <summary>Calmer presentation: no camera shake and thinner effects. Rules never read it.</summary>
+        public bool ReduceMotion;
+        /// <summary>How long the finishing shot may last; the result screen opens after this.</summary>
+        public float FinishShotSeconds = 1.2f;
+#if UNITY_EDITOR || GAME_DEV
+        /// <summary>Development only: changes the rules of this run for trial tuning; never set in release.</summary>
+        public Func<RunRules, RunRules> RulesAdjust;
+#endif
         /// <summary>Crew mates riding with the player, 0 to 3.</summary>
         public int CrewSize;
         /// <summary>How the raft is dressed.</summary>
@@ -86,6 +94,9 @@ namespace Game.Gameplay.Run
             // first, so that no one else reacts to a result before it is applied
             if (request.OnFinished != null) scope.Bag.Add(events.RunFinished.Subscribe(request.OnFinished));
             var rules = definition.Tuning.ToRules(definition.StarTargets());
+#if UNITY_EDITOR || GAME_DEV
+            if (request.RulesAdjust != null) rules = request.RulesAdjust(rules);
+#endif
             var energy = new EnergyModel(rules);
             var referee = new RunReferee(rules, energy, machine, events, scope.RunId, definition.Id, log);
 
@@ -126,7 +137,9 @@ namespace Game.Gameplay.Run
             RaftDresser.Apply(motor, request.Look);
             if (request.Camera != null)
             {
-                request.Camera.Bind(motor.transform);
+                var course = new List<Vector3>();
+                foreach (var point in level.Waypoints) course.Add(point.position);
+                request.Camera.Bind(motor.transform, course);
                 scope.Own(request.Camera.Unbind);
             }
 
@@ -156,6 +169,7 @@ namespace Game.Gameplay.Run
             var sources = new List<IIntentSource> { leader };
             for (var mate = 1; mate <= crew; mate++)
                 sources.Add(new CrewIntentSource(leader, motor, mate, Seed(definition.Id + "/crew/" + mate)));
+            ticker.Log = log;
             ticker.Construct(machine, referee, motor, scope.Contacts, sources, checkpoints,
                 level.Movers, level.Spawners);
             ticker.Respawned = () =>
@@ -166,8 +180,23 @@ namespace Game.Gameplay.Run
             scope.Assemble(ticker, source, motor, level, energy, referee);
             var vfx = runRoot.AddComponent<VfxDirector>();
             vfx.Construct(scope, request.Camera, request.ParticleMaterial, request.RippleMaterial);
-            vfx.ParticleScale = request.ParticleScale;
+            vfx.ParticleScale = request.ReduceMotion ? Mathf.Min(request.ParticleScale, 0.5f) : request.ParticleScale;
+            if (request.Camera != null) request.Camera.ShakeAllowed = !request.ReduceMotion;
+            if (request.Camera != null)
+            {
+                var follow = request.Camera;
+                var opening = rules.CountdownSeconds;
+                var finish = request.FinishShotSeconds;
+                scope.Bag.Add(events.PhaseChanged.Subscribe(change =>
+                {
+                    if (change.To == RunPhase.Countdown) follow.Play(ShotKind.Opening, (float)opening);
+                    else if (change.To == RunPhase.Won) follow.Play(ShotKind.Won, finish);
+                    else if (change.To == RunPhase.Lost) follow.Play(ShotKind.Lost, finish);
+                    else if (change.To == RunPhase.Active && follow.Shot == ShotKind.Opening) follow.Play(ShotKind.None, 0f);
+                }));
+            }
             scope.Effects = vfx;
+            scope.View = request.Camera;
             return scope;
         }
 

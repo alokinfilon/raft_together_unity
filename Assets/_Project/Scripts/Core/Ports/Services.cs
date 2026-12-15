@@ -28,8 +28,8 @@ namespace Game.Core.Ports
 
     public enum HapticKind { Light, Medium, Heavy }
 
-    /// <summary>A short buzz. Nothing buzzes yet; <see cref="NullHaptics"/> stands in until a device
-    /// adapter exists.</summary>
+    /// <summary>A short buzz. <see cref="NullHaptics"/> stands in where the device cannot buzz; the
+    /// phone adapter is in Systems.</summary>
     public interface IHaptics
     {
         void Pulse(HapticKind kind);
@@ -38,6 +38,35 @@ namespace Game.Core.Ports
     public sealed class NullHaptics : IHaptics
     {
         public void Pulse(HapticKind kind) { }
+    }
+
+    /// <summary>Lets a pulse through only while vibration is on, and never more often than one in
+    /// a hundred milliseconds, so a burst of events cannot become a continuous buzz.</summary>
+    public sealed class GatedHaptics : IHaptics
+    {
+        public const double MinGapSeconds = 0.1;
+
+        readonly IHaptics _inner;
+        readonly Func<bool> _enabled;
+        readonly Func<double> _now;
+        double _last = double.NegativeInfinity;
+
+        public GatedHaptics(IHaptics inner, Func<bool> enabled, Func<double> now)
+        {
+            _inner = inner;
+            _enabled = enabled;
+            _now = now;
+        }
+
+        public void Pulse(HapticKind kind)
+        {
+            if (!_enabled()) return;
+            var now = _now();
+            if (now - _last < MinGapSeconds) return;
+            _last = now;
+            try { _inner.Pulse(kind); }
+            catch (Exception) { /* a device that cannot buzz never harms a run */ }
+        }
     }
 
     /// <summary>Holds that stop the game from running: the pause menu, a load, the result, the
@@ -181,5 +210,20 @@ namespace Game.Core.Ports
     {
         public int GetInt(string key, int fallback) => fallback;
         public bool GetBool(string key, bool fallback) => fallback;
+    }
+
+    /// <summary>The names, shipped answers and allowed ranges of the values that may change after
+    /// release. An answer outside its range is replaced by the shipped one, so a bad value from
+    /// outside can never break a run.</summary>
+    public static class RemoteKeys
+    {
+        public const string LoadDeadline = "run.load_deadline_seconds";
+        public const int LoadDeadlineDefault = 10, LoadDeadlineMin = 3, LoadDeadlineMax = 30;
+
+        public static int LoadDeadlineSeconds(IRemoteConfig config)
+        {
+            var value = config == null ? LoadDeadlineDefault : config.GetInt(LoadDeadline, LoadDeadlineDefault);
+            return value < LoadDeadlineMin || value > LoadDeadlineMax ? LoadDeadlineDefault : value;
+        }
     }
 }

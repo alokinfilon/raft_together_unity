@@ -19,6 +19,8 @@ namespace Game.Gameplay.Content
         [SerializeField, FormerlySerializedAs("prefab")] LevelRoot _prefab;
         [SerializeField, FormerlySerializedAs("starMaxHits")] int _starMaxHits = 5;
         [SerializeField, FormerlySerializedAs("starParSeconds")] float _starParSeconds;
+        [SerializeField] LevelTargets _targets = new LevelTargets();
+        [SerializeField] TutorialDefinition _tutorial;
 
         public string DisplayName => _displayName;
         /// <summary>The key of the name the player reads.</summary>
@@ -33,6 +35,11 @@ namespace Game.Gameplay.Content
         public int StarMaxHits => _starMaxHits;
         /// <summary>The third star: finish within this many seconds. 0 means no third star.</summary>
         public float StarParSeconds => _starParSeconds;
+
+        /// <summary>The band and ranges this level is measured against (phase 25).</summary>
+        public LevelTargets Targets => _targets ?? new LevelTargets();
+        /// <summary>The tutorial played on this level for a first-time player; may be empty.</summary>
+        public TutorialDefinition Tutorial => _tutorial;
 
         public StarTargets StarTargets() => new StarTargets { MaxHits = _starMaxHits, ParSeconds = _starParSeconds };
     }

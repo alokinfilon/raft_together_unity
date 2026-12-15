@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f6347ebae99f4e1bbfaecbba206c17ef, type: 3}
+  m_Name: Tutorial_Basics
+  m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Content.TutorialDefinition
+  _id: tutorial.basics
+  _steps:
+  - _id: thrust
+    _condition: 0
+    _threshold: 1
+    _timeoutSeconds: 12
+    _textKey: tutorial.basics.thrust
+    _control: thrust
+    _cueId: 
+  - _id: steer
+    _condition: 1
+    _threshold: 0.3
+    _timeoutSeconds: 12
+    _textKey: tutorial.basics.steer
+    _control: steer
+    _cueId: 
+  - _id: energy
+    _condition: 2
+    _threshold: 0.6
+    _timeoutSeconds: 15
+    _textKey: tutorial.basics.energy
+    _control: energy
+    _cueId: 
+  - _id: collect
+    _condition: 3
+    _threshold: 1
+    _timeoutSeconds: 20
+    _textKey: tutorial.basics.collect
+    _control: course
+    _cueId: 
+  - _id: finish
+    _condition: 4
+    _threshold: 0
+    _timeoutSeconds: 0
+    _textKey: tutorial.basics.finish
+    _control: none
+    _cueId: 
+  _milestoneId: milestone.tutorial.basics

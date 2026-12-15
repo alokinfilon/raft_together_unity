@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using Game.Gameplay.Content;
 using UnityEditor;
 using UnityEngine;
 
@@ -35,6 +36,75 @@ namespace Game.Editor.Build
                 if (File.Exists(path)) row.Bytes += new FileInfo(path).Length;
             }
             return rows.Values.OrderByDescending(row => row.Bytes).ToList();
+        }
+
+        /// <summary>Texture memory the whole catalogue may hold at once, in megabytes. A starting value,
+        /// to be set from measurement on the reference phone.</summary>
+        public const long TextureBudgetMegabytes = 100;
+
+        public sealed class LevelRow
+        {
+            public string LevelId;
+            public long UniqueBytes, SharedBytes;
+            public int UniqueAssets, SharedAssets;
+        }
+
+        /// <summary>Each level's assets, split into those only it uses (unique) and those another level or the
+        /// boot scene also uses (shared). Sizes are the runtime estimate of the loaded asset.</summary>
+        public static List<LevelRow> PerLevel(GameCatalogue catalogue, string scene, out long textureBytes)
+        {
+            var users = new Dictionary<string, int>();
+            var byLevel = new Dictionary<string, HashSet<string>>();
+            foreach (var level in catalogue.Levels)
+            {
+                if (level == null) continue;
+                var set = new HashSet<string>();
+                foreach (var path in AssetDatabase.GetDependencies(AssetDatabase.GetAssetPath(level), true))
+                    if (!path.EndsWith(".cs") && !path.StartsWith("Packages/")) set.Add(path);
+                byLevel[level.Id] = set;
+                foreach (var path in set) users[path] = users.TryGetValue(path, out var count) ? count + 1 : 1;
+            }
+            var boot = new HashSet<string>(AssetDatabase.GetDependencies(scene, true));
+            var rows = new List<LevelRow>();
+            var counted = new HashSet<string>();
+            textureBytes = 0;
+            foreach (var pair in byLevel)
+            {
+                var row = new LevelRow { LevelId = pair.Key };
+                foreach (var path in pair.Value)
+                {
+                    var size = SizeOf(path);
+                    if (users[path] > 1 || boot.Contains(path)) { row.SharedAssets++; row.SharedBytes += size; }
+                    else { row.UniqueAssets++; row.UniqueBytes += size; }
+                    if (counted.Add(path) && AssetDatabase.GetMainAssetTypeAtPath(path) == typeof(Texture2D)) textureBytes += size;
+                }
+                rows.Add(row);
+            }
+            return rows;
+        }
+
+        static long SizeOf(string path)
+        {
+            var asset = AssetDatabase.LoadMainAssetAtPath(path);
+            if (asset == null) return 0;
+            return asset is GameObject || asset is ScriptableObject ? 0 : UnityEngine.Profiling.Profiler.GetRuntimeMemorySizeLong(asset);
+        }
+
+        /// <summary>For batch mode: writes the per-level list to Logs/residency.txt and exits 1 when the
+        /// texture total is over its budget.</summary>
+        public static void WriteArtifact()
+        {
+            var catalogue = AssetDatabase.LoadAssetAtPath<GameCatalogue>(ContentPaths.Catalogue);
+            var rows = PerLevel(catalogue, ProjectSetup.BootScene, out var textures);
+            var text = new StringBuilder(Text(Of(ProjectSetup.BootScene)));
+            text.AppendLine("Per level (estimated runtime memory):");
+            foreach (var row in rows)
+                text.AppendLine($"  {row.LevelId}: unique {row.UniqueAssets} assets {row.UniqueBytes / 1024} KB, shared {row.SharedAssets} assets {row.SharedBytes / 1024} KB");
+            text.AppendLine($"Textures of the catalogue: {textures / 1048576.0:0.0} MB of {TextureBudgetMegabytes} MB");
+            Directory.CreateDirectory("Logs");
+            File.WriteAllText("Logs/residency.txt", text.ToString());
+            Debug.Log(text.ToString());
+            EditorApplication.Exit(textures > TextureBudgetMegabytes * 1048576L ? 1 : 0);
         }
 
         public static string Text(List<Row> rows)

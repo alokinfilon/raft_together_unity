@@ -41,7 +41,7 @@ namespace Game.DevTools
 
         public static string Text(AppRoot app, FrameMeter frames)
         {
-            var stamp = app.buildStamp;
+            var stamp = app.BuildStamp;
             var facts = new List<(string, string)>
             {
                 ("build", Application.version),

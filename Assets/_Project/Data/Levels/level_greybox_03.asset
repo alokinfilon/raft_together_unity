@@ -22,3 +22,8 @@ MonoBehaviour:
   _prefab: {fileID: 727909950819084468, guid: f4f1929d782f33b47848b09a552b6cba, type: 3}
   _starMaxHits: 4
   _starParSeconds: 190
+  _targets:
+    _band: 3
+    _minSeconds: 60
+    _maxSeconds: 190
+    _expectedHits: 4

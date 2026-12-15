@@ -32,6 +32,23 @@ namespace Game.Editor.Build
             Debug.Log($"Content check: {problems.Count} problem(s)");
         }
 
+        /// <summary>For batch mode (-executeMethod): every level and the rest of the content, each problem
+        /// on a line led by the level id, the warnings after them; exits 1 when there is an error.</summary>
+        public static void ValidateAllLevels()
+        {
+            var problems = All();
+            foreach (var one in problems) Debug.LogError("CONTENT " + one);
+            var catalogue = AssetDatabase.LoadAssetAtPath<GameCatalogue>(ContentPaths.Catalogue);
+            if (catalogue != null)
+                foreach (var level in catalogue.Levels)
+                    if (level != null && level.Prefab != null)
+                        foreach (var finding in Game.Editor.Validators.LevelValidator.Check(level.Prefab, AssetDatabase.GetAssetPath(level.Prefab)))
+                            if (finding.Severity == Game.Editor.Validators.Severity.Warning)
+                                Debug.LogWarning($"CONTENT {level.Id}: {finding.Text}");
+            Debug.Log($"Level validation: {problems.Count} error(s)");
+            EditorApplication.Exit(problems.Count == 0 ? 0 : 1);
+        }
+
         public static List<string> All()
         {
             var found = new List<string>();
@@ -57,6 +74,7 @@ namespace Game.Editor.Build
                 if (catalogue.RetiredIds.Contains(id)) found.Add($"{path}: the id {id} was retired and may not be used again");
             }
             found.AddRange(Cosmetics(catalogue, texts));
+            found.AddRange(Game.Editor.Validators.LevelValidator.Errors(catalogue));
             foreach (var level in catalogue.Levels)
             {
                 if (level == null)
@@ -74,7 +92,7 @@ namespace Game.Editor.Build
         static bool Listed(GameCatalogue catalogue, ContentDefinition one) =>
             catalogue.Levels.Contains(one as LevelDefinition) || catalogue.Cosmetics.Contains(one as CosmeticDefinition)
             || catalogue.Rafts.Contains(one as RaftDefinition) || catalogue.Hazards.Contains(one as HazardDefinition)
-            || catalogue.Pickups.Contains(one as PickupDefinition) || catalogue.Tunings.Contains(one as TuningProfile);
+            || catalogue.Pickups.Contains(one as PickupDefinition) || catalogue.Tunings.Contains(one as TuningProfile) || catalogue.Tutorials.Contains(one as TutorialDefinition);
 
         /// <summary>The things to wear: each slot has one plain free item to fall back to, and every
         /// item has a name, a real slot and a look that fits the slot.</summary>
@@ -117,6 +135,10 @@ namespace Game.Editor.Build
             var root = level.Prefab;
             if (root == null) found.Add("no level prefab");
             else found.AddRange(Root(root, speed, Time.fixedDeltaTime));
+            found.AddRange(DifficultyChecks.Level(level, root));
+            if (level.Tutorial != null)
+                foreach (var problem in TutorialChecks.Definition(level.Tutorial, texts, root, level.Tuning != null ? level.Tuning.AttemptLimit : 0))
+                    found.Add("tutorial: " + problem);
             return found;
         }
 

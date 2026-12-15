@@ -64,7 +64,7 @@ namespace Game.Tests.PlayMode
                 new LoadSceneParameters(LoadSceneMode.Additive));
             _app = Object.FindAnyObjectByType<AppRoot>();
             Assert.That(_app, Is.Not.Null);
-            _app.resultDelaySeconds = 0.1f;
+            _app.ResultDelaySeconds = 0.1f;
             yield return null;
         }
 
@@ -110,11 +110,11 @@ namespace Game.Tests.PlayMode
             yield return Open();
             foreach (var (name, reference) in new (string, Object)[]
             {
-                ("catalogue", _app.catalogue), ("texts", _app.texts), ("buildStamp", _app.buildStamp),
-                ("backdrop", _app.backdrop), ("markDone", _app.markDone), ("markLocked", _app.markLocked),
-                ("placeholderThumbnail", _app.placeholderThumbnail),
-                ("particleMaterial", _app.particleMaterial), ("rippleMaterial", _app.rippleMaterial),
-                ("inputActions", _app.inputActions),
+                ("catalogue", _app.Catalogue), ("texts", _app.TextTableAsset), ("buildStamp", _app.BuildStamp),
+                ("backdrop", _app.Backdrop), ("markDone", _app.MarkDone), ("markLocked", _app.MarkLocked),
+                ("placeholderThumbnail", _app.PlaceholderThumbnail),
+                ("particleMaterial", _app.ParticleMaterial), ("rippleMaterial", _app.RippleMaterial),
+                ("inputActions", _app.InputActions),
             })
                 Assert.That(reference != null, Is.True, "AppRoot." + name + " is empty");
             Assert.That(_app.Catalogue.Levels, Is.Not.Empty);
@@ -190,8 +190,8 @@ namespace Game.Tests.PlayMode
             yield return Open();
             foreach (ScreenId id in Enum.GetValues(typeof(ScreenId)))
                 Assert.That(_app.Router.IsRegistered(id), Is.True, id + " has no screen");
-            Assert.That(_app.inputActions.FindActionMap("Run"), Is.Not.Null);
-            Assert.That(_app.inputActions.FindActionMap("UI").FindAction("Cancel"), Is.Not.Null);
+            Assert.That(_app.InputActions.FindActionMap("Run"), Is.Not.Null);
+            Assert.That(_app.InputActions.FindActionMap("UI").FindAction("Cancel"), Is.Not.Null);
         }
 
         /// <summary>Puts the raft on the finish and waits for the result screen.</summary>

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Game.Core.Common;
 using Game.Core.Intent;
 using Game.Core.Run;
 using Game.Gameplay.Contacts;
@@ -62,7 +63,32 @@ namespace Game.Gameplay.Run
             _postDue = false;
         }
 
-        void FixedUpdate() => Step(Time.fixedDeltaTime);
+        /// <summary>Where a long frame is reported. Optional.</summary>
+        public ILog Log { get; set; }
+        /// <summary>Frames in which the engine had to catch up by the most it allows.</summary>
+        public int Hitches { get; private set; }
+        int _frame = -1, _ticksThisFrame;
+
+        /// <summary>One fixed step arrived in the given frame. When as many arrive in one frame as the
+        /// maximum allowed timestep holds, the frame was a hitch: it is counted and warned about once.
+        /// The run goes on without a burst of extra ticks, because the engine itself stops catching up.</summary>
+        public void CountTickIn(int frame, int mostPerFrame)
+        {
+            if (frame != _frame)
+            {
+                _frame = frame;
+                _ticksThisFrame = 0;
+            }
+            if (++_ticksThisFrame != mostPerFrame) return;
+            if (Hitches++ == 0)
+                Log?.Write(LogCategory.Physics, LogLevel.Warning, $"a frame needed the most catch-up allowed ({mostPerFrame} ticks)");
+        }
+
+        void FixedUpdate()
+        {
+            CountTickIn(Time.frameCount, Mathf.Max(2, Mathf.RoundToInt(Time.maximumDeltaTime / Time.fixedDeltaTime)));
+            Step(Time.fixedDeltaTime);
+        }
 
         /// <summary>One tick, up to the physics step.</summary>
         public void Step(float delta)

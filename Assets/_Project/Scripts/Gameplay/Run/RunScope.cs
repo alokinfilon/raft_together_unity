@@ -22,6 +22,8 @@ namespace Game.Gameplay.Run
         public readonly ContactResolver Contacts;
         /// <summary>The effects of this run, if it has any.</summary>
         public Game.Gameplay.Vfx.VfxDirector Effects { get; internal set; }
+        /// <summary>The camera that follows this run; empty in a test with no camera.</summary>
+        public Game.Gameplay.Cameras.FollowCamera View { get; internal set; }
         public RunTicker Ticker { get; private set; }
         public IIntentSource Intent { get; private set; }
         public RaftMotor Motor { get; private set; }

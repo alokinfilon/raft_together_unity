@@ -19,6 +19,7 @@ using Game.Systems.Persistence;
 using Game.Systems.Platform;
 using Game.UI;
 using UnityEngine;
+using UnityEngine.Serialization;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
@@ -36,22 +37,39 @@ namespace Game.Boot.Root
         public DevAccess Dev { get; } = new DevAccess();
 #endif
 
-        /// <summary>Shown while no play scene is, and the home of the audio listener.</summary>
-        public Camera menuCamera;
         // Everything the game shows or reads is reached from here: nothing is loaded by name.
-        /// <summary>The root of all game content.</summary>
-        public GameCatalogue catalogue;
-        public TextAsset texts;
-        public UnityEngine.InputSystem.InputActionAsset inputActions;
+        // The old public field names are kept for the scene, which still holds them.
+        [SerializeField, FormerlySerializedAs("menuCamera")] Camera _menuCamera;
+        [SerializeField, FormerlySerializedAs("catalogue")] GameCatalogue _catalogue;
+        [SerializeField, FormerlySerializedAs("texts")] TextAsset _textAsset;
+        [SerializeField, FormerlySerializedAs("inputActions")] UnityEngine.InputSystem.InputActionAsset _inputActions;
+        [SerializeField, FormerlySerializedAs("backdrop")] Texture2D _backdrop;
+        [SerializeField, FormerlySerializedAs("markDone")] Texture2D _markDone;
+        [SerializeField, FormerlySerializedAs("markLocked")] Texture2D _markLocked;
+        [SerializeField, FormerlySerializedAs("placeholderThumbnail")] Texture2D _placeholderThumbnail;
+        [SerializeField, FormerlySerializedAs("particleMaterial")] Material _particleMaterial;
+        [SerializeField, FormerlySerializedAs("rippleMaterial")] Material _rippleMaterial;
+        [SerializeField, FormerlySerializedAs("buildStamp")] TextAsset _buildStamp;
+        [SerializeField, FormerlySerializedAs("resumeCountdownSeconds")] float _resumeCountdownSeconds = 1.5f;
+        [SerializeField, FormerlySerializedAs("resultDelaySeconds")] float _resultDelaySeconds = 1.5f;
+
+        /// <summary>Shown while no play scene is, and the home of the audio listener.</summary>
+        public Camera MenuCamera => _menuCamera;
+        public TextAsset TextTableAsset => _textAsset;
+        public UnityEngine.InputSystem.InputActionAsset InputActions => _inputActions;
         /// <summary>Pictures of the screens. The placeholder stands in for a level without a picture.</summary>
-        public Texture2D backdrop, markDone, markLocked, placeholderThumbnail;
-        public Material particleMaterial, rippleMaterial;
+        public Texture2D Backdrop => _backdrop;
+        public Texture2D MarkDone => _markDone;
+        public Texture2D MarkLocked => _markLocked;
+        public Texture2D PlaceholderThumbnail => _placeholderThumbnail;
+        public Material ParticleMaterial => _particleMaterial;
+        public Material RippleMaterial => _rippleMaterial;
         /// <summary>The commit a build was made from, written by the build script.</summary>
-        public TextAsset buildStamp;
+        public TextAsset BuildStamp => _buildStamp;
         /// <summary>The count before a paused run goes on; 0 means none.</summary>
-        public float resumeCountdownSeconds = 1.5f;
+        public float ResumeCountdownSeconds => _resumeCountdownSeconds;
         /// <summary>Between the end of a run and its result screen.</summary>
-        public float resultDelaySeconds = 1.5f;
+        public float ResultDelaySeconds { get => _resultDelaySeconds; set => _resultDelaySeconds = value; }
 
         public AppFlow Flow { get; private set; }
         public ScreenRouter Router { get; private set; }
@@ -79,6 +97,7 @@ namespace Game.Boot.Root
         /// <summary>Where this start of the game keeps its files.</summary>
         public string DataDirectory { get; private set; }
         AudioDirector _sounds;
+        RunHaptics _buzz;
         public GameCatalogue Catalogue { get; private set; }
         /// <summary>What is for sale, what is owned and what is worn.</summary>
         public ShopService Shop { get; private set; }
@@ -92,6 +111,7 @@ namespace Game.Boot.Root
         AppEvents _events;
         DeviceControls _controls;
         TextTable _texts;
+        readonly Game.Core.Tutorial.TutorialGate _tutorialGate = new Game.Core.Tutorial.TutorialGate();
         LevelOrder _order;
         SuspendHandler _suspend;
         LifecycleRelay _lifecycle;
@@ -137,31 +157,36 @@ namespace Game.Boot.Root
 #endif
             Profile = new ProfileRepository(store, serializer,
                 new ProfileMigrator(), _clock, _events, _log);
-            _texts = new TextTable(texts != null ? texts.text : "", _log);
-            Catalogue = catalogue;
+            _texts = new TextTable(_textAsset != null ? _textAsset.text : "", _log);
+            Catalogue = _catalogue;
             Shop = new ShopService(ShopItems(), Profile, _log);
             _controls = gameObject.AddComponent<DeviceControls>();
-            _controls.Use(inputActions, _log);
+            _controls.Use(_inputActions, _log);
             _controls.Cancelled += () => { if (_started) Back(); };
             _controls.Collector.Tune(() => (float)Settings.Get(SettingKeys.SteerDeadZone),
-                () => (float)Settings.Get(SettingKeys.SteerCurve));
+                () => (float)Settings.Get(SettingKeys.SteerCurve), () => (float)Settings.Get(SettingKeys.Sensitivity));
 
             var entries = new List<LevelEntry>();
             if (Catalogue != null)
                 foreach (var level in Catalogue.Levels) entries.Add(new LevelEntry(level.Id, level.AlwaysOpen));
             _order = new LevelOrder(entries, Profile);
 
-            Scenes = new SceneFlow(gameObject.scene, menuCamera, _log);
+            Scenes = new SceneFlow(gameObject.scene, _menuCamera, _log);
             Host = gameObject.AddComponent<RunHost>();
             Host.Catalogue = Catalogue;
             Host.Scenes = Scenes;
             Host.Intent = _controls.Collector;
-            Host.ParticleMaterial = particleMaterial;
-            Host.RippleMaterial = rippleMaterial;
+            Host.ParticleMaterial = _particleMaterial;
+            Host.RippleMaterial = _rippleMaterial;
             Host.CrewSize = () => Settings.Get(SettingKeys.CrewOn) ? CrewMates : 0;
             Host.Look = WornLook;
             Host.ParticleScale = () => _policy != null ? _policy.Tier.ParticleScale : 1f;
+            Host.ReduceMotion = () => Settings != null && Settings.Get(SettingKeys.ReduceShake);
+            Host.FinishShotSeconds = Mathf.Max(0f, _resultDelaySeconds * 0.9f);
             Host.Log = _log;
+#if UNITY_EDITOR || GAME_DEV
+            Host.RulesAdjust = rules => Dev.RulesAdjust != null ? Dev.RulesAdjust(rules) : rules;
+#endif
 #if UNITY_EDITOR || GAME_DEV
             Host.Observer = new EventLogObserver(_log);
 #endif
@@ -209,7 +234,7 @@ namespace Game.Boot.Root
             new DelegateStage("profile", true, LoadProfile),
             new DelegateStage("consent", false, ResolveConsent, () => Consent = new ConsentService("")),
             new DelegateStage("services", false, MakeServices, MakeServices),
-            new DelegateStage("crash reporter", false, StartCrashReporter),
+            new DelegateStage("crash reporter", false, StartCrashReporterAsync),
             new DelegateStage("lifecycle", false, WatchLifecycle),
         };
 
@@ -223,6 +248,9 @@ namespace Game.Boot.Root
             Host.OnProgress = _cover.Progress;
             Audio = _scope.Add(new AudioService(transform, _log));
             _sounds = _scope.Add(new AudioDirector(Audio, Pause));
+            Haptics = new GatedHaptics(MakeBuzzer(), () => Settings == null || Settings.Get(SettingKeys.Vibration),
+                () => Time.unscaledTimeAsDouble);
+            _buzz = new RunHaptics(Haptics);
             // the first screen of all comes while the app is still starting, without a click
             _scope.Add(Router.ScreenChanged.Subscribe(top =>
             {
@@ -231,16 +259,37 @@ namespace Game.Boot.Root
             _presenter.Attach(new AppShell
             {
                 Router = Router, Prompts = Prompts, Hud = _hud, Cover = _cover, PauseScreen = _pauseScreen,
-                ResultScreen = _resultScreen, Notices = _notices, Sounds = _sounds, Settings = Settings,
-                ResultDelaySeconds = resultDelaySeconds, StartCoroutine = routine => StartCoroutine(routine),
+                ResultScreen = _resultScreen, Notices = _notices, Sounds = _sounds, Buzz = _buzz, Settings = Settings,
+                ResultDelaySeconds = _resultDelaySeconds, StartCoroutine = routine => StartCoroutine(routine),
+                TutorialFor = TutorialOf, TutorialGate = _tutorialGate, Texts = _texts,
             });
             _shellBuilt = true;
+        }
+
+        Game.Gameplay.Content.TutorialDefinition TutorialOf(string levelId)
+        {
+            var level = Catalogue != null ? Catalogue.Level(levelId) : null;
+            return level != null ? level.Tutorial : null;
+        }
+
+        /// <summary>The first level that carries a tutorial, played with its prompts again.</summary>
+        void ReplayTutorial()
+        {
+            if (Catalogue == null || Flow.State != AppState.Menu) return;
+            foreach (var level in Catalogue.Levels)
+            {
+                if (level.Tutorial == null || !_order.IsOpen(level.Id)) continue;
+                _tutorialGate.RequestReplay(level.Tutorial.Id);
+                Flow.PlayLevel(level.Id);
+                return;
+            }
         }
 
         void OpenSettings()
         {
             Settings.Open();
             ApplyMute();
+            ApplyVolumes();
         }
 
         void StartPlatformPolicy()
@@ -277,7 +326,6 @@ namespace Game.Boot.Root
             _analyticsMapper = _scope.Add(new AppAnalyticsMapper(_events, Analytics, () => Host.Current, () => Host.LevelId,
                 () => _clock.SinceStart, name => AnalyticsCodes.Setting(Settings, name)));
             _analyticsMapper.ProfileLoaded(Profile.Status);
-            Haptics = new NullHaptics();
             Crash = new ConsentGatedCrashReporter(reporter, Consent, _log);
             _log.Reporter = Crash;
             if (!_crashKeysBound)
@@ -290,11 +338,12 @@ namespace Game.Boot.Root
                 }));
             }
             Remote = new DefaultRemoteConfig();
+            if (Host != null) Host.loadDeadlineSeconds = RemoteKeys.LoadDeadlineSeconds(Remote);
         }
 
         /// <summary>Starts the reporter late, behind its own consent, with a deadline. A refusal or a
         /// failure leaves the game exactly as it was.</summary>
-        async Task StartCrashReporter(CancellationToken token)
+        async Task StartCrashReporterAsync(CancellationToken token)
         {
             Crash.SetKey(CrashKeys.Build, Application.version);
             if (Tier != null) Crash.SetKey(CrashKeys.Tier, Tier.Level.ToString());
@@ -323,9 +372,9 @@ namespace Game.Boot.Root
         }
 
         /// <summary>Starts, or starts again after a required stage failed.</summary>
-        void StartUp() => _ = Boot();
+        void StartUp() => _ = BootAsync();
 
-        async Task Boot()
+        async Task BootAsync()
         {
             if (_booting) return;
             _booting = true;
@@ -416,17 +465,17 @@ namespace Game.Boot.Root
                 Texts = _texts,
                 Router = Router,
                 Prompts = Prompts,
-                Backdrop = backdrop,
-                MarkDone = markDone,
-                MarkLocked = markLocked,
+                Backdrop = _backdrop,
+                MarkDone = _markDone,
+                MarkLocked = _markLocked,
             };
             // the two screens of a run are made now, so neither is built in the middle of one
-            _pauseScreen = new PauseScreen(context, Pause, Flow, resumeCountdownSeconds);
+            _pauseScreen = new PauseScreen(context, Pause, Flow, _resumeCountdownSeconds);
             _resultScreen = new ResultScreen(context, Pause, Flow);
             Router.Register(ScreenId.Home, () => new HomeScreen(context, Profile), true);
             Router.Register(ScreenId.LevelSelect,
                 () => new LevelSelectScreen(context, Tiles, Flow.PlayLevel, _events));
-            Router.Register(ScreenId.Settings, () => new SettingsScreen(context, Settings, reset, _events), true);
+            Router.Register(ScreenId.Settings, () => new SettingsScreen(context, Settings, reset, _events, ReplayTutorial), true);
             Router.Register(ScreenId.Privacy, () => new PrivacyScreen(context), true);
             Router.Register(ScreenId.Shop, () => new ShopScreen(context, Shop, Catalogue), true);
             Router.Register(ScreenId.Notice, () => new DialogScreen(context, false));
@@ -507,7 +556,7 @@ namespace Game.Boot.Root
                     Id = level.Id,
                     Name = _texts.Text(level.NameKey),
                     Picture = level.Thumbnail != null ? level.Thumbnail
-                        : placeholderThumbnail,
+                        : _placeholderThumbnail,
                     Status = status,
                     Completed = completed,
                     Stars = record != null ? record.Stars : 0,
@@ -522,6 +571,26 @@ namespace Game.Boot.Root
         void OnSettingsChanged(SettingChange change)
         {
             if (change.Key == SettingKeys.AudioMute.Name) ApplyMute();
+            else if (change.Key == SettingKeys.MusicVolume.Name || change.Key == SettingKeys.SfxVolume.Name
+                || change.Key == SettingKeys.UiVolume.Name) ApplyVolumes();
+        }
+
+        /// <summary>The phone's own buzzer where there is one; nothing in the editor.</summary>
+        static IHaptics MakeBuzzer()
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            return new AndroidHaptics();
+#else
+            return new NullHaptics();
+#endif
+        }
+
+        void ApplyVolumes()
+        {
+            if (Audio == null || Settings == null) return;
+            Audio.SetVolume(AudioBus.Music, (float)Settings.Get(SettingKeys.MusicVolume));
+            Audio.SetVolume(AudioBus.Sfx, (float)Settings.Get(SettingKeys.SfxVolume));
+            Audio.SetVolume(AudioBus.Ui, (float)Settings.Get(SettingKeys.UiVolume));
         }
 
         void ApplyMute() => AudioListener.volume = Settings.Get(SettingKeys.AudioMute) ? 0f : 1f;

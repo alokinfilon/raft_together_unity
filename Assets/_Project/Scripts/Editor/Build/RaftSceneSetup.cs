@@ -131,17 +131,17 @@ namespace Game.Editor.Build
 
             var type = Type.GetType("Game.Boot.Root.AppRoot, Game.Boot", true);
             var data = new SerializedObject(new GameObject("App").AddComponent(type));
-            data.FindProperty("menuCamera").objectReferenceValue = camera;
-            Reference(data, "catalogue", ContentPaths.Catalogue);
-            Reference(data, "texts", ContentPaths.TextTable);
-            Reference(data, "inputActions", "Assets/_Project/Settings/Input/InputActions.inputactions");
-            Reference(data, "buildStamp", ContentPaths.BuildStamp);
-            Reference(data, "backdrop", ContentPaths.Interface + "backdrop.png");
-            Reference(data, "markDone", ContentPaths.Interface + "mark_done.png");
-            Reference(data, "markLocked", ContentPaths.Interface + "mark_locked.png");
-            Reference(data, "placeholderThumbnail", ContentPaths.Interface + "thumbnail_placeholder.png");
-            Reference(data, "particleMaterial", ContentPaths.Effects + "Particle.mat");
-            Reference(data, "rippleMaterial", ContentPaths.Effects + "Ripple.mat");
+            data.FindProperty("_menuCamera").objectReferenceValue = camera;
+            Reference(data, "_catalogue", ContentPaths.Catalogue);
+            Reference(data, "_textAsset", ContentPaths.TextTable);
+            Reference(data, "_inputActions", "Assets/_Project/Settings/Input/InputActions.inputactions");
+            Reference(data, "_buildStamp", ContentPaths.BuildStamp);
+            Reference(data, "_backdrop", ContentPaths.Interface + "backdrop.png");
+            Reference(data, "_markDone", ContentPaths.Interface + "mark_done.png");
+            Reference(data, "_markLocked", ContentPaths.Interface + "mark_locked.png");
+            Reference(data, "_placeholderThumbnail", ContentPaths.Interface + "thumbnail_placeholder.png");
+            Reference(data, "_particleMaterial", ContentPaths.Effects + "Particle.mat");
+            Reference(data, "_rippleMaterial", ContentPaths.Effects + "Ripple.mat");
             data.ApplyModifiedPropertiesWithoutUndo();
             EditorSceneManager.SaveScene(scene, ProjectSetup.BootScene);
         }

@@ -179,7 +179,7 @@ namespace Game.Tests.PlayMode
         public IEnumerator ThePlaySceneComesForARunAndGoesAtHome()
         {
             yield return Open();
-            var menuCamera = _app.menuCamera;
+            var menuCamera = _app.MenuCamera;
             Assert.That(menuCamera.enabled, Is.True);
             yield return Playing("level.greybox.01");
 
@@ -264,6 +264,39 @@ namespace Game.Tests.PlayMode
             yield return null;
             yield return null;
             Assert.That(_app.Flow.State, Is.EqualTo(AppState.Menu));
+            Assert.That(_app.Host.Current, Is.Null);
+        }
+
+        /// <summary>G-09: quitting while the run is being prepared or loaded ends at the menu with
+        /// nothing held and nothing half made left behind.</summary>
+        [UnityTest]
+        public IEnumerator QuittingWhileALoadIsUnderWayEndsAtTheMenuWithNothingLeft()
+        {
+            yield return Open();
+            var scenes = new ScriptedScenes();
+            _app.Host.Scenes = scenes;
+            _app.Flow.PlayLevel("level.greybox.01");
+            Assert.That(_app.Flow.State, Is.EqualTo(AppState.LoadingLevel));
+            _app.Flow.CancelLoad();
+            yield return Until(() => _app.Flow.State == AppState.Menu, "the menu after quitting");
+            Assert.That(_app.Pause.IsPaused, Is.False);
+            Assert.That(_app.Host.Current, Is.Null);
+            Assert.That(scenes.Unloads, Is.EqualTo(1), "what was half made is taken away");
+            scenes.Load.SetResult(OpStatus.Succeeded); // an answer that comes late changes nothing
+            yield return null;
+            yield return null;
+            Assert.That(_app.Flow.State, Is.EqualTo(AppState.Menu));
+        }
+
+        [UnityTest]
+        public IEnumerator QuittingTheRealLoadAtOnceLeavesNoPlaySceneAndNoHold()
+        {
+            yield return Open();
+            _app.Flow.PlayLevel("level.greybox.01");
+            _app.Flow.CancelLoad();
+            yield return Until(() => _app.Flow.State == AppState.Menu, "the menu");
+            yield return Until(() => !PlayIsLoaded, "the play scene to go");
+            Assert.That(_app.Pause.IsPaused, Is.False);
             Assert.That(_app.Host.Current, Is.Null);
         }
 

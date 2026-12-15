@@ -218,6 +218,12 @@ namespace Game.Core.Run
             + HazardHit.SubscriberCount + CheckpointReached.SubscriberCount + PickupCollected.SubscriberCount
             + RunFinished.SubscriberCount + ActionUsed.SubscriberCount;
 
+        /// <summary>One line for each signal: its name and how many handlers it has.</summary>
+        public string DescribeSubscribers() =>
+            $"phase {PhaseChanged.SubscriberCount}, energy {EnergyChanged.SubscriberCount}, hazard {HazardHit.SubscriberCount}, "
+            + $"checkpoint {CheckpointReached.SubscriberCount}, pickup {PickupCollected.SubscriberCount}, "
+            + $"finished {RunFinished.SubscriberCount}, action {ActionUsed.SubscriberCount}";
+
         /// <summary>Development builds: tells the observer of every publication.</summary>
         public void Observe(IEventObserver observer)
         {

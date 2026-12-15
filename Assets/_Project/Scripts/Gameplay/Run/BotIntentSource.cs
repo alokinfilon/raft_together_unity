@@ -22,6 +22,14 @@ namespace Game.Gameplay.Run
         /// <summary>The point being steered for.</summary>
         public int Next { get; private set; } = 1;
 
+        /// <summary>How the bot plays; the defaults are the original steady bot, so existing tests do not move.</summary>
+        public BotStyle Style { get; set; } = new BotStyle();
+
+        System.Random _noise;
+        RaftIntent[] _late = System.Array.Empty<RaftIntent>();
+        int _lateAt;
+        float _share;
+
         IReadOnlyList<Vector3> _path;
         RaftMotor _motor;
 
@@ -30,6 +38,7 @@ namespace Game.Gameplay.Run
             _path = path;
             _motor = motor;
             Next = 1;
+            Restart();
         }
 
         public void Unbind()
@@ -38,13 +47,16 @@ namespace Game.Gameplay.Run
             _motor = null;
         }
 
-        public RaftIntent Sample(int tick)
+        public RaftIntent Sample(int tick) => Delayed(Decide());
+
+        RaftIntent Decide()
         {
             if (_motor == null || _path == null || _path.Count < 2) return default;
             var at = _motor.Position;
             if (Vector3.Distance(at, _path[Next]) > Lost) Next = Nearest(at);
             while (Next < _path.Count - 1 && Vector3.Distance(at, _path[Next]) < Reached) Next++;
-            var aim = (_path[Next] - at).normalized;
+            var aimAt = Mathf.Min(Next + Style.LookAheadPoints, _path.Count - 1);
+            var aim = (_path[aimAt] - at).normalized;
             var sliding = _motor.Velocity - aim * Vector3.Dot(_motor.Velocity, aim);
             var to = aim - sliding * Damping;
             var ahead = _motor.Forward;
@@ -52,10 +64,38 @@ namespace Game.Gameplay.Run
             // the rider goes opposite to where the raft should go
             var wanted = Mathf.Atan2(-Vector3.Dot(to, right), Vector3.Dot(to, ahead));
             var error = Mathf.DeltaAngle(_motor.RiderAngle * Mathf.Rad2Deg, wanted * Mathf.Rad2Deg) * Mathf.Deg2Rad;
-            return new RaftIntent(Mathf.Clamp(error * SteerGain, -1f, 1f), Mathf.Abs(error) < Aim);
+            if (_noise != null && Style.SteerError > 0f) error += (float)(_noise.NextDouble() * 2.0 - 1.0) * Style.SteerError;
+            return new RaftIntent(Mathf.Clamp(error * SteerGain, -1f, 1f), Mathf.Abs(error) < Aim && Spend());
         }
 
-        public void Reset() { } // it holds no input
+        public void Reset() => Restart();
+
+        void Restart()
+        {
+            _noise = new System.Random(Style.Seed);
+            _late = new RaftIntent[Mathf.Max(0, Style.ReactionTicks)];
+            _lateAt = 0;
+            _share = 0f;
+        }
+
+        /// <summary>Pushes only a share of the time it is aimed, evenly spread.</summary>
+        bool Spend()
+        {
+            if (Style.ThrustShare >= 1f) return true;
+            _share += Mathf.Max(0f, Style.ThrustShare);
+            if (_share < 1f) return false;
+            _share -= 1f;
+            return true;
+        }
+
+        RaftIntent Delayed(RaftIntent now)
+        {
+            if (_late.Length == 0) return now;
+            var before = _late[_lateAt];
+            _late[_lateAt] = now;
+            _lateAt = (_lateAt + 1) % _late.Length;
+            return before;
+        }
 
         int Nearest(Vector3 at)
         {
@@ -64,5 +104,23 @@ namespace Game.Gameplay.Run
                 if (Vector3.Distance(at, _path[index]) < Vector3.Distance(at, _path[best])) best = index;
             return best;
         }
+    }
+}
+
+namespace Game.Gameplay.Run
+{
+    /// <summary>How a measuring bot plays. The defaults are the steady bot the tests already use.
+    /// All randomness comes from <see cref="Seed"/>, so a measurement can be repeated.</summary>
+    public sealed class BotStyle
+    {
+        /// <summary>How many ticks late it reacts to what it sees.</summary>
+        public int ReactionTicks;
+        /// <summary>How many path points past the next one it aims at.</summary>
+        public int LookAheadPoints;
+        /// <summary>Largest aiming mistake in radians, drawn per tick from the seeded generator.</summary>
+        public float SteerError;
+        /// <summary>The share of aimed ticks on which it pushes: 1 always, 0.5 every other tick.</summary>
+        public float ThrustShare = 1f;
+        public int Seed = 1;
     }
 }

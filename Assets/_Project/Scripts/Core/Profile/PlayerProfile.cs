@@ -9,6 +9,7 @@ namespace Game.Core.Profile
     {
         public const string WelcomeSeen = "milestone.welcome.seen";
         public const string FtueSeen = "milestone.ftue.seen";
+        public const string TutorialBasics = "milestone.tutorial.basics";
     }
 
     /// <summary>What the profile holds about one level. A copy, and a value: it cannot be changed.</summary>

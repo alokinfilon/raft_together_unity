@@ -44,4 +44,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: adda1f0ed82767d4ead89027dee7b479, type: 2}
   _tunings:
   - {fileID: 11400000, guid: 6f9b84c9ac19d2345977d8c29021f562, type: 2}
+  - {fileID: 11400000, guid: 5b0aaa2e434642d9bdf9ceb3c1ecb126, type: 2}
+  _tutorials:
+  - {fileID: 11400000, guid: 5e3fb60206764d8596c9409c6690ce68, type: 2}
   _retiredIds: []

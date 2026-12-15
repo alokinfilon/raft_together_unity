@@ -24,6 +24,66 @@ namespace Game.Core.App
         }
     }
 
+    /// <summary>What the player chose for each bus, and what a duck takes off the music. A slider is a
+    /// linear gain from 0 to 1, which on the decibel scale is 20 × log10, floored at −80 dB.</summary>
+    public sealed class BusVolumes
+    {
+        public const float FloorDecibels = -80f;
+
+        readonly float[] _level = { 1f, 1f, 1f };
+        readonly List<float> _ducks = new List<float>();
+
+        /// <summary>Told whenever an effective volume may have changed.</summary>
+        public Action Changed;
+
+        public void Set(AudioBus bus, float value)
+        {
+            _level[(int)bus] = float.IsNaN(value) ? 1f : Math.Max(0f, Math.Min(1f, value));
+            Changed?.Invoke();
+        }
+
+        public float Level(AudioBus bus) => _level[(int)bus];
+
+        /// <summary>The gain for a bus: the player's choice, and for music also the deepest duck.</summary>
+        public float Effective(AudioBus bus)
+        {
+            var gain = _level[(int)bus];
+            if (bus != AudioBus.Music || _ducks.Count == 0) return gain;
+            var deepest = 0f;
+            foreach (var depth in _ducks) deepest = Math.Max(deepest, depth);
+            return gain * (1f - deepest);
+        }
+
+        /// <summary>Takes this share off the music until the returned handle is disposed. Several at once:
+        /// the deepest wins; each ends on its own.</summary>
+        public IDisposable Duck(float depth)
+        {
+            depth = float.IsNaN(depth) ? 0f : Math.Max(0f, Math.Min(1f, depth));
+            _ducks.Add(depth);
+            Changed?.Invoke();
+            return new Release(this, depth);
+        }
+
+        public static float Decibels(float gain) => gain <= 0.0001f ? FloorDecibels : 20f * (float)Math.Log10(gain);
+
+        sealed class Release : IDisposable
+        {
+            readonly BusVolumes _owner;
+            readonly float _depth;
+            bool _done;
+
+            public Release(BusVolumes owner, float depth) { _owner = owner; _depth = depth; }
+
+            public void Dispose()
+            {
+                if (_done) return;
+                _done = true;
+                _owner._ducks.Remove(_depth);
+                _owner.Changed?.Invoke();
+            }
+        }
+    }
+
     /// <summary>The play rules of every cue, in one place.</summary>
     public static class CueSpecs
     {

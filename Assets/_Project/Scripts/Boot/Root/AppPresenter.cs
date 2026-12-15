@@ -21,6 +21,11 @@ namespace Game.Boot.Root
         public ResultScreen ResultScreen;
         public ProfileNotices Notices;
         public AudioDirector Sounds;
+        public RunHaptics Buzz;
+        /// <summary>The tutorial of a level, or null; and whether the player has finished any level.</summary>
+        public Func<string, Game.Gameplay.Content.TutorialDefinition> TutorialFor;
+        public Game.Core.Tutorial.TutorialGate TutorialGate;
+        public ITextSource Texts;
         public ISettingsStore Settings;
         /// <summary>Between the end of a run and its result screen.</summary>
         public float ResultDelaySeconds;
@@ -51,7 +56,12 @@ namespace Game.Boot.Root
         ResultScreen _resultScreen;
         ProfileNotices _notices;
         AudioDirector _sounds;
+        RunHaptics _buzz;
         bool _attached, _returnToLevels, _leftWhileLoading;
+        Func<string, Game.Gameplay.Content.TutorialDefinition> _tutorialFor;
+        Game.Core.Tutorial.TutorialGate _gate;
+        ITextSource _texts;
+        TutorialPresenter _tutorial;
 
         public AppPresenter(AppFlow flow, IPauseService pause, RunHost host, IProfileRepository profile,
             LevelOrder order, AppEvents events)
@@ -78,6 +88,10 @@ namespace Game.Boot.Root
             _resultScreen = shell.ResultScreen;
             _notices = shell.Notices;
             _sounds = shell.Sounds;
+            _buzz = shell.Buzz;
+            _tutorialFor = shell.TutorialFor;
+            _gate = shell.TutorialGate;
+            _texts = shell.Texts;
             _settings = shell.Settings;
             _resultDelaySeconds = shell.ResultDelaySeconds;
             _start = shell.StartCoroutine;
@@ -122,6 +136,7 @@ namespace Game.Boot.Root
             switch (state)
             {
                 case AppState.Menu:
+                    _gate?.ClearReplay();
                     _leftWhileLoading = false;
                     _cover.Show(false);
                     ShowMenu();
@@ -165,11 +180,32 @@ namespace Game.Boot.Root
         {
             var run = _host.Current;
             _hud.ApplyLayout(_settings.Get(SettingKeys.ControlsSwapped), (float)_settings.Get(SettingKeys.ControlsScale));
+            var tutorial = _gate != null ? _tutorialFor?.Invoke(_flow.LevelId) : null;
+            var showTutorial = tutorial != null && tutorial.Steps.Count > 0 && _gate.ShouldRun(tutorial.Id,
+                _profile.Current.HasMilestone(tutorial.MilestoneId), _order.AnyCompleted());
+            _hud.SuppressGuide = showTutorial;
             _hud.Bind(run, _profile.Current);
             run.Own(_hud.Unbind);
             _sounds.Bind(run);
             run.Own(_sounds.Unbind);
+            _buzz?.Bind(run.Events);
+            run.Own(() => _buzz?.Unbind());
+            if (showTutorial) StartTutorial(run, tutorial);
             PresentHud();
+        }
+
+        void StartTutorial(Game.Gameplay.Run.RunScope run, Game.Gameplay.Content.TutorialDefinition tutorial)
+        {
+            var view = TutorialPromptView.Make(_hud.SafeRoot, _texts, () => _tutorial?.Skip());
+            view.Calm = _settings.Get(SettingKeys.ReduceShake);
+            var sequence = new Game.Core.Tutorial.TutorialSequence(tutorial.ToSteps());
+            _tutorial = new TutorialPresenter(sequence, run, _texts, view, _hud.ControlNode, skipped =>
+            {
+                // finished or skipped: remembered, and the replay request is spent
+                _gate.ClearReplay();
+                _profile.MarkMilestone(tutorial.MilestoneId);
+            });
+            run.Own(() => _tutorial = null);
         }
 
         /// <summary>The result is already applied and written; the screen follows a moment later.</summary>

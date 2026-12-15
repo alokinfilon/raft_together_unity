@@ -13,3 +13,6 @@
 
 The folder tests (`EveryAssemblyIsCutAsDeclared` and the architecture tests) are the real rule;
 names above are accepted differences, not open work.
+
+## Import presets
+The phase documents ask for preset assets under `Settings/Presets` applied by folder. The repository applies the same rules in code (`ImportRules`, an asset postprocessor: size cap, ASTC on Android, read/write off, mips off for UI, model compression) and `AssetChecks` fails a file that is out of bounds. Accepted: one place to read, and a test that can fail. Nothing was viewed on a phone for banding or blur (open).

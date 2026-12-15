@@ -236,11 +236,12 @@ namespace Game.Tests.PlayMode
                 .Where(collider => collider.GetComponentInParent<SceneryPiece>() != null), Is.Empty, "looks only");
         }
 
-        [TestCase("greybox_01")]
-        [TestCase("greybox_02")]
-        [TestCase("greybox_03")]
-        [TestCase("demo_wheel")]
-        [TestCase("demo_swing")]
+        /// <summary>Every level in the catalogue, so a level added later is run without editing a test.</summary>
+        public static IEnumerable<string> CatalogueLevels() =>
+            UnityEditor.AssetDatabase.LoadAssetAtPath<GameCatalogue>("Assets/_Project/Data/Catalogue/Catalogue.asset")
+                .Levels.Select(level => level.Id.Substring("level.".Length).Replace('.', '_'));
+
+        [TestCaseSource(nameof(CatalogueLevels))]
         public void TheBotFinishesTheLevel(string id)
         {
             var bot = new BotIntentSource();
@@ -255,6 +256,44 @@ namespace Game.Tests.PlayMode
             Assert.That(results.Count, Is.EqualTo(1), "one result");
             Assert.That(results[0].Stars, Is.EqualTo(3), "a clean run at the bot's pace earns every star");
             TestContext.WriteLine($"{id}: {results[0].Seconds:0.0} s, {results[0].HitCount} hits, {results[0].PickupCount} coins");
+        }
+
+        (bool Won, float Seconds, int Hits) Measure(string id, BotStyle style)
+        {
+            var bot = new BotIntentSource { Style = style };
+            Open(id, bot);
+            foreach (var ball in _run.Level.GetComponentsInChildren<SphereCollider>()) ball.radius -= Graze;
+            var results = new List<RunResult>();
+            _run.Bag.Add(_run.Events.RunFinished.Subscribe(results.Add));
+            while (_run.Phase != RunPhase.Won && _run.Phase != RunPhase.Lost && _run.Ticker.Tick < TickLimit) Tick();
+            Tick(10);
+            return results.Count == 1
+                ? (results[0].Outcome == RunOutcome.Won, (float)results[0].Seconds, results[0].HitCount)
+                : (false, _run.Ticker.Tick * Dt, _run.Referee.HitCount);
+        }
+
+        /// <summary>Phase 25: each level is run by a steady bot and by a careless one (late, shaky,
+        /// pushing four times in five), the rows are written to Logs/difficulty-record.csv, and the
+        /// steady bot must win inside the level's written targets.</summary>
+        [TestCaseSource(nameof(CatalogueLevels))]
+        public void TheLevelIsMeasuredAgainstItsTargets(string id)
+        {
+            var targets = Level(id).Targets;
+            var rows = new List<string>();
+            var steady = Measure(id, new BotStyle());
+            rows.Add($"{id},steady,0,{steady.Won},{steady.Seconds:0.0},{steady.Hits}");
+            for (var seed = 1; seed <= 3; seed++)
+            {
+                var careless = Measure(id, new BotStyle { ReactionTicks = 5, SteerError = 0.1f, ThrustShare = 0.8f, Seed = seed });
+                rows.Add($"{id},careless,{seed},{careless.Won},{careless.Seconds:0.0},{careless.Hits}");
+            }
+            var path = System.IO.Path.Combine(Application.dataPath, "..", "Logs", "difficulty-record.csv");
+            System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path));
+            System.IO.File.AppendAllLines(path, rows);
+            foreach (var row in rows) TestContext.WriteLine(row);
+            Assert.That(steady.Won, Is.True, "the steady bot finishes " + id);
+            Assert.That(targets.Holds(steady.Seconds, steady.Hits), Is.True,
+                $"{id}: {steady.Seconds:0.0} s and {steady.Hits} hits against {targets.MinSeconds}-{targets.MaxSeconds} s and {targets.ExpectedHits} hits");
         }
 
         [Test]
@@ -303,6 +342,80 @@ namespace Game.Tests.PlayMode
             Assert.That(Vector3.Angle(_run.Motor.Forward, marker.transform.forward), Is.LessThan(1f), "facing down the course");
         }
 
+        /// <summary>G-06: the fastest the raft can go still meets a finish that is only a thin trigger.</summary>
+        [Test]
+        public void TheFastestRaftDoesNotTunnelThroughTheFinish()
+        {
+            Open("greybox_01");
+            Play();
+            var start = _run.Motor.transform.position;
+            var target = _run.Level.Finish.GetComponentInChildren<Collider>().bounds.center;
+            var way = target - start;
+            way.y = 0f;
+            var direction = way.normalized;
+            var speed = Level("greybox_01").Raft.MaxSpeed;
+            _run.Motor.Teleport(new Vector3(target.x, 0f, target.z) - direction * 6f, direction * speed);
+            for (var index = 0; index < 200 && _run.Phase == RunPhase.Active; index++) Tick();
+            Assert.That(_run.Phase, Is.EqualTo(RunPhase.Won), "met at " + speed + " m/s");
+        }
+
+        /// <summary>G-12: a trigger entered in tick N is judged at the start of tick N+1, and not before.</summary>
+        [Test]
+        public void ATriggerEnteredInOneTickIsJudgedAtTheStartOfTheNext()
+        {
+            Open("demo_swing");
+            Play();
+            PutOn(_run.Level.Finish);
+            Tick(1);
+            Assert.That(_run.Phase, Is.EqualTo(RunPhase.Active), "the contact is only reported after the step");
+            Tick(1);
+            Assert.That(_run.Phase, Is.EqualTo(RunPhase.Won));
+        }
+
+        /// <summary>A frame that needed the most catch-up allowed is counted and warned about once,
+        /// and the run goes on.</summary>
+        [Test]
+        public void AFrameOfMaximumCatchUpIsWarnedAboutOnce()
+        {
+            var log = new Warned();
+            Open("greybox_01");
+            _run.Ticker.Log = log;
+            for (var frame = 10; frame < 13; frame++)
+                for (var tick = 0; tick < 5; tick++) _run.Ticker.CountTickIn(frame, 5);
+            _run.Ticker.CountTickIn(20, 5); // an ordinary frame of one tick
+            Assert.That(_run.Ticker.Hitches, Is.EqualTo(3));
+            Assert.That(log.Warnings, Is.EqualTo(1), "once, however many frames");
+            Tick(5);
+            Assert.That(_run.Phase, Is.Not.EqualTo(RunPhase.Leaving), "the run goes on");
+        }
+
+        sealed class Warned : ILog
+        {
+            public int Warnings;
+            public bool IsEnabled(LogCategory category, LogLevel level) => true;
+            public void Write(LogCategory category, LogLevel level, string message)
+            {
+                if (level == LogLevel.Warning) Warnings++;
+            }
+        }
+
+        /// <summary>G-12, variant: the same ticks in any rhythm of frames give the same judgement.</summary>
+        [Test]
+        public void TheOrderingHoldsWhateverTheFrameRhythm()
+        {
+            Open("demo_swing");
+            Play();
+            PutOn(_run.Level.Finish);
+            // two ticks stepped before the physics catches up with them, as a slow frame would
+            _run.Ticker.Step(Dt);
+            _run.Ticker.Step(Dt);
+            Physics.Simulate(Dt);
+            _run.Ticker.Step(Dt);
+            Physics.Simulate(Dt);
+            Tick(2);
+            Assert.That(_run.Phase, Is.EqualTo(RunPhase.Won));
+        }
+
         [Test]
         public void ReachingTheFinishWins()
         {
@@ -338,7 +451,7 @@ namespace Game.Tests.PlayMode
             var level = run.Level.gameObject;
             var raft = run.Motor.gameObject;
             Close();
-            Assert.That(run.Events.SubscriberCount, Is.Zero);
+            Assert.That(run.Events.SubscriberCount, Is.Zero, run.Events.DescribeSubscribers());
             Assert.That(level.activeSelf || raft.activeSelf, Is.False);
         }
 
@@ -457,7 +570,7 @@ namespace Game.Tests.PlayMode
                 var token = run.Token;
                 Close();
                 Assert.That(token.IsCancellationRequested, Is.True);
-                Assert.That(run.Events.SubscriberCount, Is.Zero);
+                Assert.That(run.Events.SubscriberCount, Is.Zero, run.Events.DescribeSubscribers());
                 yield return null;
             }
             Assert.That(Live(), Is.EqualTo(baseline));

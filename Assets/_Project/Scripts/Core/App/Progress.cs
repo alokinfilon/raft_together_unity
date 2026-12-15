@@ -34,6 +34,17 @@ namespace Game.Core.App
             return record != null && record.Completed;
         }
 
+        /// <summary>True once any level has been finished.</summary>
+        public bool AnyCompleted()
+        {
+            foreach (var level in _levels)
+            {
+                var record = _profile.Current.FindLevel(level.Id);
+                if (record != null && record.Completed) return true;
+            }
+            return false;
+        }
+
         /// <summary>Empty after the last.</summary>
         public string Following(string levelId)
         {

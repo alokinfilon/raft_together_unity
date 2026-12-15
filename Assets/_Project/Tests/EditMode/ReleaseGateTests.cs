@@ -191,6 +191,17 @@ namespace Game.Tests.EditMode
                 Assert.That(ReleaseGate.Archive(key, Allowed()).Any(one => one.Contains("key material")));
         }
 
+        /// <summary>Regression for RG-001: a private path written in JSON has doubled backslashes and
+        /// slipped past the pattern, which only knew single ones.</summary>
+        [Test]
+        public void Regression_RG001_APrivatePathInJsonIsFound()
+        {
+            using (var json = Zip(("assets/config.json", "{\"path\":\"C:\\\\Users\\\\someone\\\\keys\"}")))
+                Assert.That(ReleaseGate.Archive(json, Allowed()).Any(one => one.Contains("private path")));
+            using (var plain = Zip(("assets/notes.txt", "C:\\Users\\someone\\keys")))
+                Assert.That(ReleaseGate.Archive(plain, Allowed()).Any(one => one.Contains("private path")));
+        }
+
         [Test]
         public void ADevelopmentToolIsFineInAQaBuildAndNowhereElse()
         {

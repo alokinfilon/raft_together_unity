@@ -165,8 +165,20 @@ namespace Game.DevTools
                 Refresh();
             });
 
+            Add("residency", () =>
+            {
+                Status = ResidencyProbe.Describe();
+                Say(Status);
+                Refresh();
+            });
+
             if (_app.Host.Current != null)
             {
+                Add("free camera", () => InRun(run => FreeCamera.Toggle(run.View)));
+                Add("cam forward", () => InRun(run => FreeCamera.Nudge(run.View, Vector3.forward)));
+                Add("cam back", () => InRun(run => FreeCamera.Nudge(run.View, Vector3.back)));
+                Add("cam up", () => InRun(run => FreeCamera.Nudge(run.View, Vector3.up)));
+                Add("cam down", () => InRun(run => FreeCamera.Nudge(run.View, Vector3.down)));
                 Add("win", () => InRun(run => run.Referee.Force(RunOutcome.Won)));
                 Add("lose", () => InRun(run => run.Referee.Force(RunOutcome.Lost)));
                 Add("hit", () => InRun(run => Report(run, ContactKind.Hazard, HitEnergy)));

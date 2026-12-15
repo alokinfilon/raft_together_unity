@@ -51,6 +51,8 @@ namespace Game.Core.App
         readonly Func<string, string> _following;
         readonly ILog _log;
         string _levelId = "";
+        /// <summary>The level being played or loaded; empty before the first.</summary>
+        public string LevelId => _levelId;
         RunId _applied;
         PauseHold _loading;
 

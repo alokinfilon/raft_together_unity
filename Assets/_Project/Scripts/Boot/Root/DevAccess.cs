@@ -19,6 +19,8 @@ namespace Game.Boot.Root
 
         /// <summary>Where progress and settings are kept. Left empty, the device's own folder.</summary>
         public string DataFolder;
+        /// <summary>Trial tuning: changes the rules of every run before it starts (phase 25). Never set in release.</summary>
+        public Func<Game.Core.Run.RunRules, Game.Core.Run.RunRules> RulesAdjust;
         /// <summary>Called once the root is composed, before it starts.</summary>
         public Action<AppRoot> Composed;
         /// <summary>What the root settled on, set before it applies the wrappers, for a wrapper to read.</summary>

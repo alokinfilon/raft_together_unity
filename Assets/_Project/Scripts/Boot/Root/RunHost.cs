@@ -27,6 +27,14 @@ namespace Game.Boot.Root
         public Func<RaftLook> Look;
         /// <summary>Asked when a run is composed: the share of each effect burst to make.</summary>
         public Func<float> ParticleScale;
+        /// <summary>Asked when a run is composed: whether the player wants a calmer screen.</summary>
+        public Func<bool> ReduceMotion;
+        /// <summary>How long the camera may spend on the finishing shot.</summary>
+        public float FinishShotSeconds = 1.2f;
+#if UNITY_EDITOR || GAME_DEV
+        /// <summary>Development only: trial tuning applied to each run's rules.</summary>
+        public Func<RunRules, RunRules> RulesAdjust;
+#endif
         public ILog Log;
         public IEventObserver Observer;
         /// <summary>Given to every run as the first listener for its result.</summary>
@@ -74,7 +82,7 @@ namespace Game.Boot.Root
             _deadline = new Deadline(loadDeadlineSeconds);
             _loading = true;
             _loadStarted = Time.realtimeSinceStartup;
-            _ = LoadThenCompose(++_ticket, again);
+            _ = LoadThenComposeAsync(++_ticket, again);
         }
 
         void Update()
@@ -107,10 +115,10 @@ namespace Game.Boot.Root
             _loading = false;
             DisposeRun();
             _level = null;
-            _ = UnloadScene(done);
+            _ = UnloadSceneAsync(done);
         }
 
-        async Task UnloadScene(Action done)
+        async Task UnloadSceneAsync(Action done)
         {
             try
             {
@@ -129,7 +137,7 @@ namespace Game.Boot.Root
             done?.Invoke();
         }
 
-        async Task LoadThenCompose(int ticket, bool again)
+        async Task LoadThenComposeAsync(int ticket, bool again)
         {
             try
             {
@@ -184,6 +192,11 @@ namespace Game.Boot.Root
                     CrewSize = CrewSize != null ? CrewSize() : 0,
                     Look = Look != null ? Look() : RaftLook.Plain,
                     ParticleScale = ParticleScale != null ? ParticleScale() : 1f,
+                    ReduceMotion = ReduceMotion != null && ReduceMotion(),
+                    FinishShotSeconds = FinishShotSeconds,
+#if UNITY_EDITOR || GAME_DEV
+                    RulesAdjust = RulesAdjust,
+#endif
                     Camera = anchor.Follow,
                     LevelSlot = anchor.LevelSlot,
                     Log = Log,

@@ -87,3 +87,37 @@ namespace Game.Tests.EditMode
         protected override bool Move(string from, string to) => --StepsLeft >= 0 && base.Move(from, to);
     }
 }
+
+namespace Game.Tests.EditMode
+{
+    /// <summary>A consent service that answers as the test says and counts questions.</summary>
+    sealed class FakeConsentService : Game.Core.Ports.IConsentService
+    {
+        readonly System.Collections.Generic.HashSet<Game.Core.Ports.ConsentCategory> _allowed =
+            new System.Collections.Generic.HashSet<Game.Core.Ports.ConsentCategory>();
+        public Game.Core.Common.EventSignal<Game.Core.Ports.ConsentCategory> Changed { get; } =
+            new Game.Core.Common.EventSignal<Game.Core.Ports.ConsentCategory>("consent_changed");
+        public bool IsAllowed(Game.Core.Ports.ConsentCategory category) => _allowed.Contains(category);
+        public void SetAllowed(Game.Core.Ports.ConsentCategory category, bool allowed)
+        {
+            if (allowed ? _allowed.Add(category) : _allowed.Remove(category)) Changed.Publish(category);
+        }
+    }
+}
+
+namespace Game.Tests.EditMode
+{
+    /// <summary>Records every pulse asked of it.</summary>
+    sealed class RecordingHaptics : Game.Core.Ports.IHaptics
+    {
+        public readonly System.Collections.Generic.List<Game.Core.Ports.HapticKind> Pulses =
+            new System.Collections.Generic.List<Game.Core.Ports.HapticKind>();
+        public bool Throws;
+
+        public void Pulse(Game.Core.Ports.HapticKind kind)
+        {
+            if (Throws) throw new System.InvalidOperationException("no buzzer");
+            Pulses.Add(kind);
+        }
+    }
+}

@@ -35,12 +35,14 @@ namespace Game.Systems.Input
         int _serial;
         Func<float> _deadZone = () => InputConditioning.DeadZone;
         Func<float> _curve = () => InputConditioning.Curve;
+        Func<float> _sensitivity = () => 1f;
 
         /// <summary>Where the dead zone and curve come from, read at every sample.</summary>
-        public void Tune(Func<float> deadZone, Func<float> curve)
+        public void Tune(Func<float> deadZone, Func<float> curve, Func<float> sensitivity = null)
         {
             _deadZone = deadZone ?? _deadZone;
             _curve = curve ?? _curve;
+            _sensitivity = sensitivity ?? _sensitivity;
         }
 
         /// <summary>Negative is left, positive right, zero lets go.</summary>
@@ -65,7 +67,7 @@ namespace Game.Systems.Input
 
         public RaftIntent Sample(int tick)
         {
-            var steer = Strongest(_right) - Strongest(_left);
+            var steer = Math.Max(-1f, Math.Min(1f, (Strongest(_right) - Strongest(_left)) * _sensitivity()));
             var intent = new RaftIntent(InputConditioning.Steer(steer, _deadZone(), _curve()), _tapped || _thrust.Count > 0, _serial);
             _tapped = false;
             return intent;
