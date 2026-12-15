@@ -49,6 +49,13 @@ namespace Game.Tests.EditMode
                 "Systems/Audio/AudioService.cs", "Boot/Root/AppRoot.cs"), Is.Empty);
 
         [Test]
+        public void NothingReachesForAddressablesBeforeADecisionRecordAllowsIt()
+        {
+            Assert.That(Offenders(@"\bAddressables\b|UnityEngine\.AddressableAssets|AssetReference"), Is.Empty);
+            Assert.That(File.ReadAllText("Packages/manifest.json"), Does.Not.Contain("com.unity.addressables"));
+        }
+
+        [Test]
         public void NothingMakesAMaterialCopyAtRunTime() =>
             Assert.That(Offenders(@"\.\s*material\b(?!s)"), Is.Empty, "use the shared material or a property block");
 

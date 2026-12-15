@@ -20,6 +20,8 @@ namespace Game.Gameplay.Run
         public readonly RunStateMachine Machine;
         public readonly SubscriptionBag Bag = new SubscriptionBag();
         public readonly ContactResolver Contacts;
+        /// <summary>The effects of this run, if it has any.</summary>
+        public Game.Gameplay.Vfx.VfxDirector Effects { get; internal set; }
         public RunTicker Ticker { get; private set; }
         public IIntentSource Intent { get; private set; }
         public RaftMotor Motor { get; private set; }

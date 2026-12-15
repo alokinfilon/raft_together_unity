@@ -23,12 +23,49 @@ namespace Game.Tests.EditMode
         [Test]
         public void APhoneWithLittleMemoryOrFewCoresDrawsLessAndACapsLower()
         {
-            Assert.That(QualityTier.For(true, 2048, 8).Level, Is.EqualTo(TierLevel.Low));
-            Assert.That(QualityTier.For(true, 6000, 4).Level, Is.EqualTo(TierLevel.Low));
-            Assert.That(QualityTier.For(true, 6000, 8).Level, Is.EqualTo(TierLevel.Standard));
-            Assert.That(QualityTier.For(false, 1024, 2).Level, Is.EqualTo(TierLevel.Standard), "a computer");
+            Assert.That(QualityTier.Choose(0, "", true, 2048, 8, "", null, out _).Level, Is.EqualTo(TierLevel.Low));
+            Assert.That(QualityTier.Choose(0, "", true, 6000, 4, "", null, out _).Level, Is.EqualTo(TierLevel.Low));
+            Assert.That(QualityTier.Choose(0, "", true, 6000, 8, "", null, out _).Level, Is.EqualTo(TierLevel.Standard));
+            Assert.That(QualityTier.Choose(0, "", false, 1024, 2, "", null, out _).Level, Is.EqualTo(TierLevel.Standard), "a computer");
             Assert.That(QualityTier.Low.RenderScale, Is.LessThan(QualityTier.Standard.RenderScale));
             Assert.That(QualityTier.Low.MaxFrameRate, Is.LessThanOrEqualTo(QualityTier.Standard.MaxFrameRate));
+        }
+
+        static QualityTier Pick(int choice = 0, string model = "phone", bool mobile = true, int memory = 6000,
+            int cores = 8, string gpu = "Adreno (TM) 740", DeviceException[] list = null) =>
+            QualityTier.Choose(choice, model, mobile, memory, cores, gpu, list, out _);
+
+        [Test]
+        public void ThePlayersChoiceBeatsEverythingElse()
+        {
+            Assert.That(Pick(choice: 1).Level, Is.EqualTo(TierLevel.Low));
+            Assert.That(Pick(choice: 2, memory: 1000).Level, Is.EqualTo(TierLevel.Standard));
+            Assert.That(Pick(choice: 2, list: new[] { new DeviceException("phone", TierLevel.Low) }).Level, Is.EqualTo(TierLevel.Standard));
+        }
+
+        [Test]
+        public void ADeviceOnTheExceptionListGetsItsTierWhateverItsNumbersSay()
+        {
+            var list = new[] { new DeviceException("Hot Phone", TierLevel.Low) };
+            Assert.That(Pick(model: "ACME Hot Phone 5", list: list).Level, Is.EqualTo(TierLevel.Low));
+            Assert.That(Pick(model: "Other", list: list).Level, Is.EqualTo(TierLevel.Standard));
+        }
+
+        [Test]
+        public void APhoneThatCannotSayWhatItHasIsLowAndAWeakChipIsLow()
+        {
+            Assert.That(Pick(memory: 0).Level, Is.EqualTo(TierLevel.Low));
+            Assert.That(Pick(memory: 3500).Level, Is.EqualTo(TierLevel.Low), "at the weak limit");
+            Assert.That(Pick(memory: 3600).Level, Is.EqualTo(TierLevel.Standard));
+            Assert.That(Pick(gpu: "Mali-T720").Level, Is.EqualTo(TierLevel.Low));
+        }
+
+        [Test]
+        public void LowDrawsAtEightyPercentWithNoRealTimeShadows()
+        {
+            Assert.That(QualityTier.Low.RenderScale, Is.EqualTo(0.8f));
+            Assert.That(QualityTier.Low.ShadowDistance, Is.EqualTo(0f));
+            Assert.That(QualityTier.Low.ParticleScale, Is.EqualTo(0.6f));
         }
 
         [Test]

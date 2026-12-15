@@ -68,13 +68,21 @@ namespace Game.Gameplay.Run
         public void Step(float delta)
         {
             if (_stopped) return;
+            using (RunMarkers.Tick.Auto()) StepInner(delta);
+        }
+
+        void StepInner(float delta)
+        {
             if (_postDue)
             {
                 _postDue = false;
-                _contacts.Flush(_referee);
-                // only the first rider pays for thrust; the crew rows for free but stops with the energy
-                var thrust = _intents.Length > 0 && _intents[0].Thrust;
-                _referee.Step(Tick, delta, new RaftIntent(Applied.Steer, thrust, Applied.ActionSerial));
+                using (RunMarkers.Referee.Auto())
+                {
+                    _contacts.Flush(_referee);
+                    // only the first rider pays for thrust; the crew rows for free but stops with the energy
+                    var thrust = _intents.Length > 0 && _intents[0].Thrust;
+                    _referee.Step(Tick, delta, new RaftIntent(Applied.Steer, thrust, Applied.ActionSerial));
+                }
             }
             var phase = _machine.Phase;
             if (phase != RunPhase.Countdown && phase != RunPhase.Active && phase != RunPhase.Recovering) return;
@@ -102,7 +110,8 @@ namespace Game.Gameplay.Run
             if (_referee.TakeAction()) _motor.ApplyBurst();
             var runTime = Tick * delta;
             foreach (var mover in _movers) mover.PoseAt(runTime);
-            foreach (var spawner in _spawners) spawner.Tick(runTime);
+            using (RunMarkers.Spawners.Auto())
+                foreach (var spawner in _spawners) spawner.Tick(runTime);
             _postDue = true;
         }
     }

@@ -40,4 +40,4 @@ $run = Start-Process -FilePath $Unity -Wait -PassThru -ArgumentList @('-batchmod
     '-raftVariant', $Variant, '-raftVersion', $Version, '-raftBuildNumber', $BuildNumber, '-raftCommit', $commit,
     '-logFile', "`"$log`"")
 if ($run.ExitCode -ne 0) { Write-Host "BUILD FAILED. Log: $log" -ForegroundColor Red; exit 1 }
-Write-Host "Built $(Join-Path $root "Builds\raft-$Variant.apk")"
+Write-Host "Built $(Join-Path $root "Builds\raft-$Variant.$(if ($Variant -eq 'release') { 'aab' } else { 'apk' })")"

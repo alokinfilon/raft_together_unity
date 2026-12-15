@@ -123,6 +123,68 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator TheScriptedPerformanceRunWritesItsRecord()
+        {
+            yield return Open();
+            Press("common.ok");
+            var run = _app.gameObject.AddComponent<Game.DevTools.PerformanceRun>();
+            run.RetryCount = 2;
+            run.SecondsPerLevel = 1f;
+            run.MaxLevels = 1;
+            run.Begin(_app);
+            yield return Until(() => run.Finished, "the performance run", 90f);
+            Assert.That(run.RecordPath, Is.Not.Empty);
+            var text = File.ReadAllText(run.RecordPath);
+            foreach (var field in new[] { "\"p95Ms\"", "\"hitches\"", "\"bytesPerFrame\"", "\"retrySeconds\"", "\"memoryMb\"", "\"bootStagesMs\"" })
+                Assert.That(text, Does.Contain(field));
+            Assert.That(_app.Flow.State, Is.EqualTo(AppState.Menu));
+            Object.Destroy(run);
+        }
+
+        [UnityTest]
+        public IEnumerator LowMemoryInTheMenuAndInARunLeavesTheGamePlayable()
+        {
+            yield return Open();
+            Press("common.ok");
+            Press("settings.title");
+            _app.Back();
+            Assert.That(_app.Router.ScreenOf(ScreenId.Settings), Is.Not.Null);
+            _app.Events.LowMemory.Publish(MemoryPressure.Low);
+            yield return null;
+            Assert.That(_app.Router.ScreenOf(ScreenId.Settings), Is.Null, "a hidden screen is dropped");
+            Press("settings.title");
+            Assert.That(_app.Router.Top, Is.EqualTo(ScreenId.Settings), "and made again when wanted");
+            _app.Back();
+
+            Press("menu.play");
+            Press(First);
+            yield return Playing();
+            _app.Events.LowMemory.Publish(MemoryPressure.Low);
+            for (var frame = 0; frame < 5; frame++) yield return null;
+            Assert.That(_app.Host.Current.Phase, Is.EqualTo(RunPhase.Active));
+            Assert.That(_app.Host.Current.Effects.ParticleScale, Is.LessThanOrEqualTo(0.5f));
+        }
+
+        [UnityTest]
+        public IEnumerator ASteadyRunAllocatesLittlePerFrame()
+        {
+            yield return Open();
+            Press("common.ok");
+            Press("menu.play");
+            Press(First);
+            yield return Playing();
+            for (var frame = 0; frame < 30; frame++) yield return null; // the first frames warm things up
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            const int frames = 120;
+            for (var frame = 0; frame < frames; frame++) yield return null;
+            var perFrame = (GC.GetAllocatedBytesForCurrentThread() - before) / (double)frames;
+            TestContext.WriteLine("allocated per frame: " + perFrame.ToString("F1") + " B");
+            // 0 B was measured here; the small margin is for the editor. The phone figure comes from
+            // the scripted performance run
+            Assert.That(perFrame, Is.LessThan(64.0));
+        }
+
+        [UnityTest]
         public IEnumerator EveryScreenIdHasAScreenAndTheActionsAssetHasItsMaps()
         {
             yield return Open();

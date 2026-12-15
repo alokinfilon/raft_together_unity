@@ -149,6 +149,11 @@ namespace Game.DevTools
             }
             if (_app.Flow.State == AppState.Menu)
             {
+                Add("performance run", () =>
+                {
+                    Close();
+                    gameObject.AddComponent<PerformanceRun>().Begin(_app);
+                });
                 Add("erase progress now", () =>
                 {
                     Status = _app.Profile.Reset() ? "progress erased" : "could not erase";
@@ -212,6 +217,16 @@ namespace Game.DevTools
             _app.Flow.PlayLevel(levelId);
         }
 
+        readonly FrameTiming[] _timings = new FrameTiming[1];
+
+        /// <summary>Where the time goes, from the engine's frame timing; empty where the phone does not report it.</summary>
+        string Timing()
+        {
+            FrameTimingManager.CaptureFrameTimings();
+            if (FrameTimingManager.GetLatestTimings(1, _timings) == 0) return "cpu/gpu n/a";
+            return $"cpu {_timings[0].cpuFrameTime:0.0} ms, gpu {_timings[0].gpuFrameTime:0.0} ms";
+        }
+
         string Readout()
         {
             var run = _app.Host.Current;
@@ -222,6 +237,7 @@ namespace Game.DevTools
                 + $"holds {string.Join(", ", _app.Pause.Reasons.Select(one => one.ToString()))}\n"
                 + $"{Frames.Fps:0} fps, cap {Application.targetFrameRate}\n"
                 + $"slowest {Frames.WorstMs:0} ms, run {Frames.WorstOfRunMs:0} ms\n"
+                + Timing() + "\n"
                 + $"steer {intent.Steer:+0.00;-0.00} thrust {(intent.Thrust ? "ON" : "off")}\n"
                 + $"speed {speed:0.0} m/s";
         }

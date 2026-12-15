@@ -69,6 +69,10 @@ namespace Game.Core.Ports
         public static readonly SettingKey<double> SteerDeadZone = new SettingKey<double>("settings.controls.dead_zone", 0.15, 0.0, 0.5);
         /// <summary>1 is linear; higher is gentler near the middle.</summary>
         public static readonly SettingKey<double> SteerCurve = new SettingKey<double>("settings.controls.curve", 1.0, 1.0, 3.0);
+        /// <summary>Holds the game at 30 fps to save the battery.</summary>
+        public static readonly SettingKey<bool> BatterySaver = new SettingKey<bool>("settings.display.battery_saver", false);
+        /// <summary>0 chooses the quality for the phone, 1 forces Low, 2 forces Standard.</summary>
+        public static readonly SettingKey<double> QualityOverride = new SettingKey<double>("settings.display.quality_override", 0.0, 0.0, 2.0);
         public static readonly SettingKey<bool> HighFps = new SettingKey<bool>("settings.display.high_fps", false);
         /// <summary>Whether three crew mates ride with the player. Off, the player rides alone.</summary>
         public static readonly SettingKey<bool> CrewOn = new SettingKey<bool>("settings.crew.on", true);

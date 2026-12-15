@@ -120,6 +120,20 @@ namespace Game.Editor.Build
             return found;
         }
 
+        /// <summary>A spawner that refuses a spawn is a level defect, so its room must cover its schedule
+        /// unless it is declared to recycle the oldest.</summary>
+        public static List<string> SpawnerRoom(Spawner spawner)
+        {
+            var found = new List<string>();
+            if (spawner.Actor == null) found.Add(spawner.name + " has no actor");
+            if (!(spawner.EverySeconds > 0f)) found.Add(spawner.name + " has no interval");
+            if (found.Count > 0) return found;
+            var needed = (int)Math.Ceiling(spawner.LifetimeSeconds / spawner.EverySeconds - 0.001f);
+            if (spawner.Overflow != Game.Core.Run.OverflowRule.RecycleOldest && needed > spawner.MaxLive)
+                found.Add($"{spawner.name} needs room for {needed} at once but has {spawner.MaxLive}");
+            return found;
+        }
+
         public static List<string> Root(LevelRoot level, float maxSpeed, float tickSeconds)
         {
             var found = level.Problems();
@@ -129,6 +143,7 @@ namespace Game.Editor.Build
             Listed(found, level, "hazards", level.Hazards);
             Listed(found, level, "pickups", level.Pickups);
             Listed(found, level, "spawners", level.Spawners);
+            foreach (var spawner in level.Spawners) found.AddRange(SpawnerRoom(spawner));
             Listed(found, level, "movers", level.Movers);
             for (var index = 0; index < level.Checkpoints.Count; index++)
                 if (level.Checkpoints[index].Index != index)

@@ -69,6 +69,8 @@ namespace Game.Boot.Root
         public IHaptics Haptics { get; private set; }
         /// <summary>How each stage of the last start went and how long it took.</summary>
         public BootReport BootReport { get; private set; }
+        /// <summary>The quality tier in force; null until the platform stage has run.</summary>
+        public QualityTier Tier => _policy?.Tier;
         public AppEvents Events => _events;
         public ILog Log => _log;
         /// <summary>Where this start of the game keeps its files.</summary>
@@ -91,6 +93,7 @@ namespace Game.Boot.Root
         SuspendHandler _suspend;
         LifecycleRelay _lifecycle;
         PlatformPolicy _policy;
+        MemoryResponder _memory;
         AppAnalyticsMapper _analyticsMapper;
         AppPresenter _presenter;
         LoadingCover _cover;
@@ -152,6 +155,7 @@ namespace Game.Boot.Root
             Host.RippleMaterial = rippleMaterial;
             Host.CrewSize = () => Settings.Get(SettingKeys.CrewOn) ? CrewMates : 0;
             Host.Look = WornLook;
+            Host.ParticleScale = () => _policy != null ? _policy.Tier.ParticleScale : 1f;
             Host.Log = _log;
 #if UNITY_EDITOR || GAME_DEV
             Host.Observer = new EventLogObserver(_log);
@@ -167,6 +171,11 @@ namespace Game.Boot.Root
             _lifecycle.Handler = _suspend.Handle;
 
             _scope.Add(_events.SettingsChanged.Subscribe(OnSettingsChanged));
+            // back from the background: what the settings say is put on again
+            _scope.Add(_events.LifecycleChanged.Subscribe(state =>
+            {
+                if (state == LifecycleState.Foreground) ApplyMute();
+            }));
 
             _boot = new BootSequence(Stages(), _log);
 #if UNITY_EDITOR || GAME_DEV
@@ -222,7 +231,7 @@ namespace Game.Boot.Root
 
         void StartPlatformPolicy()
         {
-            if (_policy == null) _policy = _scope.Add(new PlatformPolicy(_events, Pause, Settings));
+            if (_policy == null) _policy = _scope.Add(new PlatformPolicy(_events, Pause, Settings, null, new AndroidPowerProbe(), _log));
         }
 
         /// <summary>Only a file that cannot be read stops the start, damaged data does not.</summary>
@@ -256,6 +265,10 @@ namespace Game.Boot.Root
         void WatchLifecycle()
         {
             _lifecycle.Events = _events;
+            if (_memory == null)
+                _memory = _scope.Add(new MemoryResponder(_events, () => Flow.State, () => Host.LevelId,
+                    () => Router.TrimHidden(), () => Host.Current?.Effects?.Lighten(),
+                    () => Resources.UnloadUnusedAssets(), _log));
             _started = true;
         }
 
@@ -368,12 +381,12 @@ namespace Game.Boot.Root
             // the two screens of a run are made now, so neither is built in the middle of one
             _pauseScreen = new PauseScreen(context, Pause, Flow, resumeCountdownSeconds);
             _resultScreen = new ResultScreen(context, Pause, Flow);
-            Router.Register(ScreenId.Home, () => new HomeScreen(context, Profile));
+            Router.Register(ScreenId.Home, () => new HomeScreen(context, Profile), true);
             Router.Register(ScreenId.LevelSelect,
                 () => new LevelSelectScreen(context, Tiles, Flow.PlayLevel, _events));
-            Router.Register(ScreenId.Settings, () => new SettingsScreen(context, Settings, reset, _events));
-            Router.Register(ScreenId.Privacy, () => new PrivacyScreen(context));
-            Router.Register(ScreenId.Shop, () => new ShopScreen(context, Shop, Catalogue));
+            Router.Register(ScreenId.Settings, () => new SettingsScreen(context, Settings, reset, _events), true);
+            Router.Register(ScreenId.Privacy, () => new PrivacyScreen(context), true);
+            Router.Register(ScreenId.Shop, () => new ShopScreen(context, Shop, Catalogue), true);
             Router.Register(ScreenId.Notice, () => new DialogScreen(context, false));
             Router.Register(ScreenId.Confirm, () => new DialogScreen(context, true));
             Router.Register(ScreenId.Pause, () => _pauseScreen);
@@ -474,8 +487,19 @@ namespace Game.Boot.Root
         /// <summary>Synchronous: the process may die as soon as this returns.</summary>
         void SaveNow(CommitReason reason)
         {
-            Profile.Commit(reason);
-            Settings.Flush();
+            var at = Time.realtimeSinceStartup;
+            using (SaveMarker.Auto())
+            {
+                Profile.Commit(reason);
+                Settings.Flush();
+            }
+            // a save over the budget is the signal to move the write off the main thread
+            var ms = (Time.realtimeSinceStartup - at) * 1000f;
+            if (ms > SaveBudgetMs)
+                _log.Write(LogCategory.Perf, LogLevel.Warning, "save (" + reason + ") took " + ms.ToString("F1") + " ms");
         }
+
+        const float SaveBudgetMs = 4f;
+        static readonly Unity.Profiling.ProfilerMarker SaveMarker = new Unity.Profiling.ProfilerMarker("Raft.SaveCommit");
     }
 }

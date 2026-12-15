@@ -33,6 +33,12 @@ namespace Game.Gameplay.Vfx
         /// <summary>The room each effect gets: splash, sparkle, checkpoint, confetti, blast, smoke, puff, wake.</summary>
         public static readonly int[] Caps = { 40, 40, 40, 60, 128, 64, 64, 64 };
 
+        /// <summary>Share of each burst that is made: a weak phone gets less, and low memory halves it.</summary>
+        public float ParticleScale { get; set; } = 1f;
+
+        /// <summary>Under memory pressure the effects thin out for the rest of the run.</summary>
+        public void Lighten() => ParticleScale = Mathf.Min(ParticleScale, 0.5f);
+
         RunScope _run;
         Transform _visual;
         ParticleSystem _splash, _sparkle, _ring, _confetti, _blast, _smoke, _puff, _wake;
@@ -108,11 +114,12 @@ namespace Game.Gameplay.Vfx
             return made;
         }
 
-        static void Burst(ParticleSystem into, int amount, Vector3 at, float spread, float slow, float fast,
+        void Burst(ParticleSystem into, int amount, Vector3 at, float spread, float slow, float fast,
             float lifetime, float smallest, float largest, Color colour, Vector3? direction = null)
         {
             var way = Quaternion.FromToRotation(Vector3.up, direction ?? Vector3.up);
-            for (var index = 0; index < amount; index++)
+            var count = amount <= 0 ? 0 : Mathf.Max(1, Mathf.RoundToInt(amount * ParticleScale));
+            for (var index = 0; index < count; index++)
             {
                 var tilt = Random.Range(0f, spread);
                 var turn = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * Quaternion.Euler(tilt, 0f, 0f);
@@ -168,7 +175,7 @@ namespace Game.Gameplay.Vfx
             Rings(motor, at, side, velocity.magnitude > WakeSpeed, delta);
         }
 
-        static void Stream(ParticleSystem into, ref float due, float perSecond, float delta, Vector3 at,
+        void Stream(ParticleSystem into, ref float due, float perSecond, float delta, Vector3 at,
             Vector3 direction, float spread, float slow, float fast, float lifetime, float size, Color colour)
         {
             due += delta * perSecond;

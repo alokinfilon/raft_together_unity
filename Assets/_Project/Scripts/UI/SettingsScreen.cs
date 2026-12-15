@@ -15,7 +15,7 @@ namespace Game.UI
         readonly ISettingsStore _settings;
         readonly ResetProgressFlow _reset;
         readonly AppEvents _events;
-        readonly Switch _mute, _swap, _fps, _crew;
+        readonly Switch _mute, _swap, _fps, _crew, _battery;
         readonly Text _scaleLabel, _readOnly;
         readonly Slider _scale;
         readonly GameObject _erase;
@@ -45,6 +45,8 @@ namespace Game.UI
                 value => settings.Set(SettingKeys.HighFps, value));
             _crew = new Switch(column, "settings.crew", Text("settings.crew"),
                 value => settings.Set(SettingKeys.CrewOn, value));
+            _battery = new Switch(column, "settings.battery_saver", Text("settings.battery_saver"),
+                value => settings.Set(SettingKeys.BatterySaver, value));
             _scaleLabel = Ui.Label(column, "ScaleLabel", 40);
             _scale = MakeSlider(column);
             _scale.onValueChanged.AddListener(value =>
@@ -67,6 +69,7 @@ namespace Game.UI
             _swap.Show(_settings.Get(SettingKeys.ControlsSwapped));
             _fps.Show(_settings.Get(SettingKeys.HighFps));
             _crew.Show(_settings.Get(SettingKeys.CrewOn));
+            _battery.Show(_settings.Get(SettingKeys.BatterySaver));
             var scale = _settings.Get(SettingKeys.ControlsScale);
             _scale.SetValueWithoutNotify((float)scale);
             ShowScale(scale);

@@ -27,9 +27,12 @@ namespace Game.Editor.Build
             var versionBefore = PlayerSettings.bundleVersion;
             var codeBefore = PlayerSettings.Android.bundleVersionCode;
             var stampBefore = File.ReadAllText(Stamp);
+            var bundleBefore = EditorUserBuildSettings.buildAppBundle;
             BuildResult result;
             try
             {
+                // the store takes an App Bundle; the test builds stay APKs to install by hand
+                EditorUserBuildSettings.buildAppBundle = variant == "release";
                 PlayerSettings.SetApplicationIdentifier(target, id);
                 PlayerSettings.productName = name;
                 PlayerSettings.bundleVersion = Argument("-raftVersion", versionBefore);
@@ -40,7 +43,7 @@ namespace Game.Editor.Build
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
                 {
                     scenes = new[] { ProjectSetup.BootScene, RaftSceneSetup.PlayScene },
-                    locationPathName = $"Builds/raft-{variant}.apk",
+                    locationPathName = $"Builds/raft-{variant}." + (variant == "release" ? "aab" : "apk"),
                     target = BuildTarget.Android,
                     options = options,
                     // the development tools exist only in a build that asks for them
@@ -52,6 +55,7 @@ namespace Game.Editor.Build
             finally
             {
                 File.WriteAllText(Stamp, stampBefore);
+                EditorUserBuildSettings.buildAppBundle = bundleBefore;
                 AssetDatabase.ImportAsset(Stamp);
                 PlayerSettings.SetApplicationIdentifier(target, idBefore);
                 PlayerSettings.productName = nameBefore;

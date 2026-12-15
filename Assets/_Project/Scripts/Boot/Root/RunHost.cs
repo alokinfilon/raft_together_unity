@@ -19,12 +19,14 @@ namespace Game.Boot.Root
     {
         public GameCatalogue Catalogue;
         public ISceneFlow Scenes;
-        public IntentCollector Intent;
+        public Game.Core.Intent.IIntentSource Intent;
         /// <summary>The materials of the effects of every run.</summary>
         public Material ParticleMaterial, RippleMaterial;
         /// <summary>Asked when a run is composed: how many crew mates ride, and how the raft is dressed.</summary>
         public Func<int> CrewSize;
         public Func<RaftLook> Look;
+        /// <summary>Asked when a run is composed: the share of each effect burst to make.</summary>
+        public Func<float> ParticleScale;
         public ILog Log;
         public IEventObserver Observer;
         /// <summary>Given to every run as the first listener for its result.</summary>
@@ -119,7 +121,9 @@ namespace Game.Boot.Root
                     if (patience.Advance(Time.unscaledDeltaTime)) break;
                     await Awaitable.NextFrameAsync();
                 }
+                var unloadStarted = Time.realtimeSinceStartup;
                 Resources.UnloadUnusedAssets();
+                Step("unload unused assets", unloadStarted);
             }
             catch (Exception error) { Log.Failure(LogCategory.Content, "unload", error.ToString()); }
             done?.Invoke();
@@ -159,6 +163,10 @@ namespace Game.Boot.Root
 
         bool Compose()
         {
+            var composeStarted = Time.realtimeSinceStartup;
+#if UNITY_EDITOR || GAME_DEV
+            if (Current != null) Log.Failure(LogCategory.Run, _level.Id, "a second run is being made while one exists");
+#endif
             var anchor = Scenes.Anchor;
             if (anchor == null)
             {
@@ -175,6 +183,7 @@ namespace Game.Boot.Root
                     Intent = Intent,
                     CrewSize = CrewSize != null ? CrewSize() : 0,
                     Look = Look != null ? Look() : RaftLook.Plain,
+                    ParticleScale = ParticleScale != null ? ParticleScale() : 1f,
                     Camera = anchor.Follow,
                     LevelSlot = anchor.LevelSlot,
                     Log = Log,
@@ -187,6 +196,7 @@ namespace Game.Boot.Root
                 Log.Failure(LogCategory.Run, _level.Id, thrown.ToString());
                 Current = null;
             }
+            Step("compose run", composeStarted);
             return Current != null;
         }
 
@@ -205,8 +215,22 @@ namespace Game.Boot.Root
 
         void DisposeRun()
         {
-            Current?.Dispose();
+            if (Current == null) return;
+            var at = Time.realtimeSinceStartup;
+            Current.Dispose();
             Current = null;
+            Step("dispose run", at);
+        }
+
+        /// <summary>One line per step of a level change: how long it took and, in a development build,
+        /// how much memory the engine holds after it.</summary>
+        void Step(string what, float startedAt)
+        {
+            var text = what + " " + ((Time.realtimeSinceStartup - startedAt) * 1000f).ToString("F0") + " ms";
+#if UNITY_EDITOR || GAME_DEV
+            text += ", " + (UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() / (1024 * 1024)) + " MB allocated";
+#endif
+            Log.Write(LogCategory.Perf, LogLevel.Info, text);
         }
 
         void OnDestroy() => DisposeRun();

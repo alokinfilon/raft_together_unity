@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Game.Core.Run;
 using Game.Gameplay.Contacts;
 using UnityEngine;
 using UnityEngine.Serialization;
@@ -33,77 +34,129 @@ namespace Game.Gameplay.Level
         /// <summary>Clear everything when the raft is put back at a checkpoint.</summary>
         public bool ResetOnRespawn => _resetOnRespawn;
 
-        sealed class Live
+        /// <summary>An object of the pool and what has to be put back when it is returned.</summary>
+        sealed class Piece
         {
             public GameObject Node;
+            public ContactZone Zone;
+            public RunMover Mover;
+            public IPooledActor[] Actors;
+            public Rigidbody[] Bodies;
+            public ParticleSystem[] Particles;
+            public TrailRenderer[] Trails;
+            public Vector3 LocalPosition;
+            public Quaternion LocalRotation;
             public float Born;
         }
 
-        readonly List<Live> _out = new List<Live>();
-        readonly Stack<GameObject> _idle = new Stack<GameObject>();
+        readonly List<Piece> _pieces = new List<Piece>();
         Action<ContactZone> _register, _release;
         Random _dice;
         float _next;
+        SlotPool _pool;
 
-        public int LiveCount => _out.Count;
+        public int LiveCount => _pool == null ? 0 : _pool.Live;
+        /// <summary>Its counters: most out at once, refusals, recycles.</summary>
+        public SlotPool Pool => _pool;
+        public OverflowRule Overflow => _recycleOldest ? OverflowRule.RecycleOldest : OverflowRule.RefuseAndLog;
 
         /// <summary>register gives a zone its id before it can be touched.</summary>
-        public void Construct(Action<ContactZone> register, Action<ContactZone> release, int seed)
+        public void Construct(Action<ContactZone> register, Action<ContactZone> release, int seed,
+            Game.Core.Common.ILog log = null)
         {
             _register = register;
             _release = release;
             _dice = new Random(seed);
             _next = _firstAfterSeconds;
-            // made ahead of need, so nothing is created during play
-            while (_idle.Count + _out.Count < _maxLive)
+            using (Game.Gameplay.Run.RunMarkers.PoolPrewarm.Auto())
             {
-                var made = Instantiate(_actor, transform);
-                made.SetActive(false);
-                _idle.Push(made);
+                _pool = new SlotPool(name, _maxLive, Overflow, log);
+                _pieces.Clear();
+                // made ahead of need, so nothing is created during play
+                for (var slot = 0; slot < _maxLive; slot++) _pieces.Add(Make());
             }
+        }
+
+        Piece Make()
+        {
+            var node = Instantiate(_actor, transform);
+            node.SetActive(false);
+            return new Piece
+            {
+                Node = node,
+                Zone = node.GetComponentInChildren<ContactZone>(true),
+                Mover = node.GetComponent<RunMover>(),
+                Actors = node.GetComponentsInChildren<IPooledActor>(true),
+                Bodies = node.GetComponentsInChildren<Rigidbody>(true),
+                Particles = node.GetComponentsInChildren<ParticleSystem>(true),
+                Trails = node.GetComponentsInChildren<TrailRenderer>(true),
+                LocalPosition = node.transform.localPosition,
+                LocalRotation = node.transform.localRotation,
+            };
         }
 
         public void Tick(float runTime)
         {
-            for (var index = _out.Count - 1; index >= 0; index--)
-                if (runTime - _out[index].Born + Slack >= _lifetimeSeconds) Return(index);
+            var live = _pool.LiveSlots;
+            for (var index = live.Count - 1; index >= 0; index--)
+            {
+                var slot = live[index];
+                if (runTime - _pieces[slot].Born + Slack >= _lifetimeSeconds) Return(slot);
+            }
             if (runTime + Slack >= _next)
             {
                 // counted from the schedule, so there is never a burst to catch up
                 _next += _everySeconds;
                 Spawn(runTime);
             }
-            foreach (var one in _out)
-                if (one.Node.TryGetComponent<RunMover>(out var mover)) mover.PoseAt(runTime - one.Born);
+            for (var index = 0; index < live.Count; index++)
+            {
+                var piece = _pieces[live[index]];
+                if (piece.Mover != null) piece.Mover.PoseAt(runTime - piece.Born);
+            }
         }
 
         public void ReturnAll()
         {
-            for (var index = _out.Count - 1; index >= 0; index--) Return(index);
+            if (_pool == null) return;
+            var live = _pool.LiveSlots;
+            for (var index = live.Count - 1; index >= 0; index--) Return(live[index]);
         }
 
         void Spawn(float runTime)
         {
-            if (_idle.Count == 0)
-            {
-                if (!_recycleOldest || _out.Count == 0) return;
-                Return(0);
-            }
-            var node = _idle.Pop();
-            node.transform.localPosition = new Vector3(0f, 0f, (float)(_dice.NextDouble() * 2.0 - 1.0) * _spread);
-            _register(node.GetComponentInChildren<ContactZone>(true));
-            node.SetActive(true);
-            if (node.TryGetComponent<RunMover>(out var mover)) mover.Construct();
-            _out.Add(new Live { Node = node, Born = runTime });
+            if (!_pool.TryRent(out var handle, out var recycled)) return;
+            if (recycled >= 0) PutBack(_pieces[recycled]);
+            while (_pieces.Count < _pool.Capacity) _pieces.Add(Make());
+            var piece = _pieces[handle.Slot];
+            piece.Node.transform.localPosition = new Vector3(0f, 0f, (float)(_dice.NextDouble() * 2.0 - 1.0) * _spread);
+            _register(piece.Zone);
+            piece.Node.SetActive(true);
+            if (piece.Mover != null) piece.Mover.Construct();
+            piece.Born = runTime;
         }
 
-        void Return(int index)
+        void Return(int slot)
         {
-            var node = _out[index].Node;
-            _out.RemoveAt(index);
-            _release(node.GetComponentInChildren<ContactZone>(true));
-            node.SetActive(false);
-            _idle.Push(node);
+            _pool.Return(_pool.HandleOf(slot));
+            PutBack(_pieces[slot]);
+        }
+
+        /// <summary>The reset contract: nothing of the last use is left.</summary>
+        void PutBack(Piece piece)
+        {
+            _release(piece.Zone);
+            piece.Node.SetActive(false);
+            foreach (var body in piece.Bodies)
+            {
+                if (body.isKinematic) continue;
+                body.linearVelocity = Vector3.zero;
+                body.angularVelocity = Vector3.zero;
+            }
+            foreach (var particles in piece.Particles) particles.Clear(true);
+            foreach (var trail in piece.Trails) trail.Clear();
+            foreach (var actor in piece.Actors) actor.ResetForReuse();
+            piece.Node.transform.SetLocalPositionAndRotation(piece.LocalPosition, piece.LocalRotation);
         }
     }
 }

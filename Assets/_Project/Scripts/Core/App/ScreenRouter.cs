@@ -57,7 +57,29 @@ namespace Game.Core.App
             ScreenChanged = new EventSignal<ScreenId?>("screen_changed", log);
         }
 
-        public void Register(ScreenId id, Func<IScreen> factory) => _factories[id] = factory;
+        readonly HashSet<ScreenId> _rebuildable = new HashSet<ScreenId>();
+
+        /// <summary>rebuildable: the screen holds nothing no one else holds, so it may be thrown away
+        /// when memory is short and made again when wanted.</summary>
+        public void Register(ScreenId id, Func<IScreen> factory, bool rebuildable = false)
+        {
+            _factories[id] = factory;
+            if (rebuildable) _rebuildable.Add(id);
+        }
+
+        /// <summary>Destroys the rebuildable screens that are not on the stack. Returns how many.</summary>
+        public int TrimHidden()
+        {
+            var gone = new List<ScreenId>();
+            foreach (var pair in _made)
+                if (_rebuildable.Contains(pair.Key) && !Holds(pair.Key)) gone.Add(pair.Key);
+            foreach (var id in gone)
+            {
+                (_made[id] as IDisposable)?.Dispose();
+                _made.Remove(id);
+            }
+            return gone.Count;
+        }
 
         public ScreenId? Top => _stack.Count == 0 ? (ScreenId?)null : _stack[_stack.Count - 1].Id;
 

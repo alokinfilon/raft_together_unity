@@ -5,7 +5,7 @@ namespace Game.Gameplay.Level
 {
     /// <summary>Something the run ticker poses in the pre step of every tick. Where it is depends
     /// on run time alone, so a pause holds it and a retry repeats it.</summary>
-    public abstract class RunMover : MonoBehaviour
+    public abstract class RunMover : MonoBehaviour, IPooledActor
     {
         [SerializeField, FormerlySerializedAs("periodSeconds")] float _periodSeconds = 4f;
         [SerializeField, FormerlySerializedAs("phase")] float _phase;
@@ -20,6 +20,7 @@ namespace Game.Gameplay.Level
         public abstract Transform Moving { get; }
 
         public virtual void Construct() => PoseAt(0f);
+        public virtual void ResetForReuse() => PoseAt(0f);
         public abstract void PoseAt(float runTime);
         /// <summary>Metres a second at the fastest point.</summary>
         public abstract float Speed();

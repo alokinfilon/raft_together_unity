@@ -12,6 +12,17 @@ namespace Game.Core.Ports
         string Text(string key, params object[] args);
     }
 
+    /// <summary>Whether the phone itself is in its power-saving mode.</summary>
+    public interface IPowerProbe
+    {
+        bool IsPowerSave { get; }
+    }
+
+    public sealed class NullPowerProbe : IPowerProbe
+    {
+        public bool IsPowerSave => false;
+    }
+
     public enum HapticKind { Light, Medium, Heavy }
 
     /// <summary>A short buzz. Nothing buzzes yet; <see cref="NullHaptics"/> stands in until a device

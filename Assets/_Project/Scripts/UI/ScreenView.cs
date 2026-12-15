@@ -1,10 +1,11 @@
 using Game.Core.App;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace Game.UI
 {
     /// <summary>One screen: its nodes and what they show.</summary>
-    public abstract class ScreenView : IScreen
+    public abstract class ScreenView : IScreen, System.IDisposable
     {
         public virtual ScreenLayer Layer => ScreenLayer.Screens;
         public abstract BackBehaviour Back { get; }
@@ -29,6 +30,12 @@ namespace Game.UI
         {
             var parent = layer == ScreenLayer.Popups ? Context.Popups : Context.Screens;
             if (Root.parent != parent) Root.SetParent(parent, false);
+        }
+
+        /// <summary>Takes the screen out of the scene; the router makes a new one when it is wanted.</summary>
+        public void Dispose()
+        {
+            if (Root != null) Object.Destroy(Root.gameObject);
         }
 
         public void BringToFront() => Root.SetAsLastSibling();

@@ -356,6 +356,41 @@ namespace Game.Tests.PlayMode
         }
 
         [Test]
+        public void AReturnedActorIsAsGoodAsNewAndAFullPoolRefuses()
+        {
+            var actor = new GameObject("actor");
+            _made.Add(actor);
+            actor.AddComponent<HazardZone>();
+            var body = actor.AddComponent<Rigidbody>();
+            var node = new GameObject("spawner");
+            _made.Add(node);
+            var spawner = node.AddComponent<Spawner>();
+            var fields = new UnityEditor.SerializedObject(spawner);
+            fields.FindProperty("_actor").objectReferenceValue = actor;
+            fields.FindProperty("_maxLive").intValue = 1;
+            fields.FindProperty("_firstAfterSeconds").floatValue = 1f;
+            fields.FindProperty("_everySeconds").floatValue = 1f;
+            fields.FindProperty("_lifetimeSeconds").floatValue = 10f;
+            fields.ApplyModifiedPropertiesWithoutUndo();
+            var id = 0;
+            spawner.Construct(zone => zone.EntityId = ++id, zone => { }, 3);
+            spawner.Tick(1f);
+            var piece = node.transform.GetChild(0);
+            var home = piece.localPosition;
+            var rented = piece.GetComponent<Rigidbody>();
+            rented.linearVelocity = new Vector3(4f, 0f, 1f);
+            piece.localPosition = new Vector3(9f, 9f, 9f);
+            spawner.Tick(2f);
+            Assert.That(spawner.Pool.Refusals, Is.EqualTo(1), "one slot, one at a time");
+            spawner.ReturnAll();
+            Assert.That(piece.gameObject.activeSelf, Is.False);
+            Assert.That(piece.localPosition, Is.EqualTo(home));
+            Assert.That(rented.linearVelocity, Is.EqualTo(Vector3.zero));
+            Assert.That(spawner.Pool.Live, Is.EqualTo(0));
+            Assert.That(body != null, Is.True);
+        }
+
+        [Test]
         public void ASpawnerReusesItsPoolAndForgetsWhatLeaves()
         {
             var actor = new GameObject("actor");

@@ -20,6 +20,8 @@ namespace Game.Gameplay.Run
         /// <summary>The materials of the effects of a run; empty in a test.</summary>
         public Material ParticleMaterial, RippleMaterial;
         public IIntentSource Intent;
+        /// <summary>Share of each effect burst made; a weak phone asks for less.</summary>
+        public float ParticleScale = 1f;
         /// <summary>Crew mates riding with the player, 0 to 3.</summary>
         public int CrewSize;
         /// <summary>How the raft is dressed.</summary>
@@ -136,7 +138,7 @@ namespace Game.Gameplay.Run
             {
                 var spawner = level.Spawners[index];
                 // the same choices on every attempt at a level
-                spawner.Construct(scope.Register, scope.Release, Seed(definition.Id + "/" + index));
+                spawner.Construct(scope.Register, scope.Release, Seed(definition.Id + "/" + index), log);
                 scope.Own(spawner.ReturnAll);
             }
             if (source is BotIntentSource bot)
@@ -164,6 +166,8 @@ namespace Game.Gameplay.Run
             scope.Assemble(ticker, source, motor, level, energy, referee);
             var vfx = runRoot.AddComponent<VfxDirector>();
             vfx.Construct(scope, request.Camera, request.ParticleMaterial, request.RippleMaterial);
+            vfx.ParticleScale = request.ParticleScale;
+            scope.Effects = vfx;
             return scope;
         }
 

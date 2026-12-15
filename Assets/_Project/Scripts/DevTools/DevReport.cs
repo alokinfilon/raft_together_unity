@@ -33,10 +33,15 @@ namespace Game.DevTools
                 facts.Add(("checkpoint", run.Referee.CheckpointIndex.ToString()));
                 facts.Add(("tick", run.Ticker.Tick.ToString()));
                 facts.Add(("intent", $"steer {Number(intent.Steer)} thrust {intent.Thrust} action {intent.ActionSerial}"));
+                foreach (var spawner in run.Level.Spawners)
+                    facts.Add(("pool " + spawner.name, $"live {spawner.Pool.Live} of {spawner.Pool.Capacity}, most {spawner.Pool.HighWater}, refused {spawner.Pool.Refusals}, recycled {spawner.Pool.Recycles}"));
             }
             var holds = string.Join(", ", app.Pause.Reasons.Select(one => one.ToString()));
             facts.Add(("pause holds", holds.Length > 0 ? holds : "none"));
             facts.Add(("frame cap", Application.targetFrameRate.ToString()));
+            facts.Add(("quality tier", app.Tier != null ? app.Tier.Level.ToString() : "not chosen"));
+            facts.Add(("memory MB", (UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() / (1024 * 1024)) + " allocated, " + (UnityEngine.Profiling.Profiler.GetTotalReservedMemoryLong() / (1024 * 1024)) + " reserved"));
+            facts.Add(("listeners", app.Events.DescribeSubscribers()));
             facts.Add(("frames a second", Number(frames.Fps)));
             facts.Add(("slowest frame ms", Number(frames.WorstMs) + " now, " + Number(frames.WorstOfRunMs) + " this run"));
             return "Raft Together report\n" + string.Concat(facts.Select(fact => fact.Item1 + ": " + fact.Item2 + "\n"));

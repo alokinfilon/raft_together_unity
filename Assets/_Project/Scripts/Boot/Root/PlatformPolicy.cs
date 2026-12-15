@@ -11,7 +11,8 @@ namespace Game.Boot.Root
 {
     /// <summary>The only writer of the frame cap, screen sleep and quality tier. The screen stays on only
     /// while a run is being played. The tier sets the render scale and shadow distance of the pipeline
-    /// asset and caps the frame rate; both are put back when the policy ends.</summary>
+    /// asset and caps the frame rate; both are put back when the policy ends. Battery saver, from the
+    /// player or the phone, holds the game at 30 fps. Everything is set again when the app comes back.</summary>
     public sealed class PlatformPolicy : IDisposable
     {
         const int FrameCap = 30;
@@ -19,44 +20,55 @@ namespace Game.Boot.Root
 
         readonly ISettingsStore _settings;
         readonly IPauseService _pause;
+        readonly IPowerProbe _power;
+        readonly ILog _log;
         readonly SubscriptionBag _bag = new SubscriptionBag();
         readonly int _capBefore, _syncBefore;
         readonly UniversalRenderPipelineAsset _pipeline;
         readonly float _scaleBefore, _shadowBefore;
+        readonly QualityTier _fixedTier;
         bool _inRun;
 
-        public QualityTier Tier { get; }
+        public QualityTier Tier { get; private set; }
+        /// <summary>Why the tier is what it is.</summary>
+        public string TierReason { get; private set; } = "";
+        public bool BatterySaving { get; private set; }
 
-        public PlatformPolicy(AppEvents events, IPauseService pause, ISettingsStore settings, QualityTier tier = null)
+        public PlatformPolicy(AppEvents events, IPauseService pause, ISettingsStore settings,
+            QualityTier tier = null, IPowerProbe power = null, ILog log = null)
         {
-            Tier = tier ?? QualityTier.For(Application.isMobilePlatform, SystemInfo.systemMemorySize,
-                SystemInfo.processorCount);
+            _pause = pause;
+            _settings = settings;
+            _power = power ?? new NullPowerProbe();
+            _log = log;
+            _fixedTier = tier;
+            _capBefore = Application.targetFrameRate;
+            _syncBefore = QualitySettings.vSyncCount;
             _pipeline = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
             if (_pipeline != null)
             {
                 _scaleBefore = _pipeline.renderScale;
                 _shadowBefore = _pipeline.shadowDistance;
-                _pipeline.renderScale = Tier.RenderScale;
-                _pipeline.shadowDistance = Tier.ShadowDistance;
             }
-            _pause = pause;
-            _settings = settings;
-            _capBefore = Application.targetFrameRate;
-            _syncBefore = QualitySettings.vSyncCount;
             QualitySettings.vSyncCount = 0; // or a computer ignores the cap
             GameLayers.Configure();
-            Cap();
+            Apply();
             _bag.Add(events.AppStateChanged.Subscribe(state =>
             {
                 _inRun = state == AppState.InRun;
                 Sleep();
             }));
             _bag.Add(events.PauseChanged.Subscribe(_ => Sleep()));
+            _bag.Add(events.LifecycleChanged.Subscribe(state =>
+            {
+                // the phone may have changed while away: its power mode, the screen, the sleep setting
+                if (state == LifecycleState.Foreground) Apply();
+            }));
             _bag.Add(events.SettingsChanged.Subscribe(change =>
             {
-                if (change.Key == SettingKeys.HighFps.Name) Cap();
+                if (change.Key == SettingKeys.HighFps.Name || change.Key == SettingKeys.BatterySaver.Name
+                    || change.Key == SettingKeys.QualityOverride.Name) Apply();
             }));
-            Sleep();
         }
 
         public void Dispose()
@@ -72,8 +84,34 @@ namespace Game.Boot.Root
             Screen.sleepTimeout = SleepTimeout.SystemSetting;
         }
 
-        void Cap() => Application.targetFrameRate = Math.Min(Tier.MaxFrameRate,
-            _settings.Get(SettingKeys.HighFps) ? HighFrameCap : FrameCap);
+        /// <summary>Chooses the tier and sets everything this policy owns.</summary>
+        public void Apply()
+        {
+            var before = Tier;
+            if (_fixedTier != null)
+            {
+                Tier = _fixedTier;
+                TierReason = "given";
+            }
+            else
+            {
+                Tier = QualityTier.Choose((int)Math.Round(_settings.Get(SettingKeys.QualityOverride)),
+                    SystemInfo.deviceModel, Application.isMobilePlatform, SystemInfo.systemMemorySize,
+                    SystemInfo.processorCount, SystemInfo.graphicsDeviceName, null, out var reason);
+                TierReason = reason;
+            }
+            if (before != Tier)
+                _log?.Write(LogCategory.Perf, LogLevel.Info, "quality tier " + Tier.Level + ": " + TierReason);
+            if (_pipeline != null)
+            {
+                _pipeline.renderScale = Tier.RenderScale;
+                _pipeline.shadowDistance = Tier.ShadowDistance;
+            }
+            BatterySaving = _settings.Get(SettingKeys.BatterySaver) || _power.IsPowerSave;
+            Application.targetFrameRate = Math.Min(Tier.MaxFrameRate,
+                BatterySaving ? FrameCap : _settings.Get(SettingKeys.HighFps) ? HighFrameCap : FrameCap);
+            Sleep();
+        }
 
         void Sleep() => Screen.sleepTimeout = _inRun && !_pause.IsPaused
             ? SleepTimeout.NeverSleep : SleepTimeout.SystemSetting;
