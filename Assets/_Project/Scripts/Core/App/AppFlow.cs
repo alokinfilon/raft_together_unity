@@ -27,7 +27,8 @@ namespace Game.Core.App
         void Begin();
         /// <summary>The run stops being played, before it is taken down.</summary>
         void Leave();
-        void Unload();
+        /// <summary>Takes the run and what it was made in away; done is called once, now or later.</summary>
+        void Unload(Action done);
     }
 
     /// <summary>The only writer of the application state.</summary>
@@ -119,9 +120,11 @@ namespace Game.Core.App
                 return;
             }
             Move(AppState.Unloading);
-            _host.Unload();
-            MenuMessageKey = "";
-            Move(AppState.Menu);
+            _host.Unload(() =>
+            {
+                MenuMessageKey = "";
+                Move(AppState.Menu);
+            });
         }
 
         public void CancelLoad()
@@ -155,9 +158,14 @@ namespace Game.Core.App
                 Move(AppState.InRun);
                 return;
             }
-            _host.Unload();
-            MenuMessageKey = status == OpStatus.Cancelled ? "" : LoadFailedKey;
-            Move(AppState.Menu);
+            // taking the half-made run away counts as unloading, and cannot be cancelled
+            Move(AppState.Unloading);
+            var message = status == OpStatus.Cancelled ? "" : LoadFailedKey;
+            _host.Unload(() =>
+            {
+                MenuMessageKey = message;
+                Move(AppState.Menu);
+            });
         }
 
         /// <summary>The game stays paused while loading and unloading.</summary>

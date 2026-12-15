@@ -22,7 +22,7 @@ namespace Game.Tests.EditMode
             public void CancelLoad() => Answer(OpStatus.Cancelled);
             public void Begin() => Did.Add("begin");
             public void Leave() => Did.Add("leave");
-            public void Unload() => Did.Add("unload");
+            public void Unload(Action done) { Did.Add("unload"); done?.Invoke(); }
 
             public void Answer(OpStatus status)
             {

@@ -18,10 +18,10 @@ namespace Game.DevTools
             SceneManager.sceneLoaded += Attach;
         }
 
-        static ISaveStore Wrap(ISaveStore real, string folder, IProfileSerializer serializer)
+        static ISaveStore Wrap(DevAccess dev, ISaveStore real)
         {
-            var fault = FaultingSaveStore.Take(folder);
-            return fault.Length == 0 ? real : new FaultingSaveStore(real, fault, serializer);
+            var fault = FaultingSaveStore.Take(dev.Folder);
+            return fault.Length == 0 ? real : new FaultingSaveStore(real, fault, dev.Serializer);
         }
 
         // a scene's objects have woken but not started: the root composes itself in its Start
@@ -31,7 +31,8 @@ namespace Game.DevTools
             {
                 var app = root.GetComponentInChildren<AppRoot>();
                 if (app == null) continue;
-                app.Dev.WrapStore = Wrap;
+                var dev = app.Dev;
+                dev.Wrap<ISaveStore>(real => Wrap(dev, real));
                 app.Dev.Composed = composed =>
                 {
                     if (composed.GetComponent<DevPanel>() == null) composed.gameObject.AddComponent<DevPanel>();

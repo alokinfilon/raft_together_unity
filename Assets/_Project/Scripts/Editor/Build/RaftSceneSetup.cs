@@ -41,13 +41,7 @@ namespace Game.Editor.Build
             AssetDatabase.SaveAssets();
             LevelImporter.Apply();
             ProgressionContent.Apply();
-            BuildPlayScene();
-            EditorBuildSettings.scenes = new[]
-            {
-                new EditorBuildSettingsScene(ProjectSetup.BootScene, true),
-                new EditorBuildSettingsScene(PlayScene, true),
-            };
-            AssetDatabase.SaveAssets();
+            BuildScenes();
         }
 
         /// <summary>Makes the raft again and points its definition at the new one, touching nothing else.</summary>
@@ -110,22 +104,34 @@ namespace Game.Editor.Build
             return model.transform;
         }
 
-        static void BuildPlayScene()
+        /// <summary>Makes the two scenes again and puts them in the build, touching nothing else.</summary>
+        [MenuItem("Raft/Build scenes")]
+        public static void BuildScenes()
+        {
+            Directory.CreateDirectory("Assets/_Project/Scenes");
+            BuildBootstrapScene();
+            BuildPlayScene();
+            EditorBuildSettings.scenes = new[]
+            {
+                new EditorBuildSettingsScene(ProjectSetup.BootScene, true),
+                new EditorBuildSettingsScene(PlayScene, true),
+            };
+            AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>Always loaded: the application root with everything it owns, and a camera and the
+        /// audio listener for the moments no run is on.</summary>
+        static void BuildBootstrapScene()
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            var camera = new GameObject("Camera").AddComponent<Camera>();
-            camera.tag = "MainCamera";
-            camera.clearFlags = CameraClearFlags.Skybox;
-            RenderSettings.skybox = Sky();
-            camera.backgroundColor = new Color(0.7f, 0.83f, 0.92f);
-            camera.fieldOfView = 75f;
-            camera.farClipPlane = 180f;
+            var camera = new GameObject("MenuCamera").AddComponent<Camera>();
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = new Color(0.07f, 0.11f, 0.16f);
             camera.gameObject.AddComponent<AudioListener>();
-            var follow = camera.gameObject.AddComponent<FollowCamera>();
 
             var type = Type.GetType("Game.Boot.Root.AppRoot, Game.Boot", true);
             var data = new SerializedObject(new GameObject("App").AddComponent(type));
-            data.FindProperty("followCamera").objectReferenceValue = follow;
+            data.FindProperty("menuCamera").objectReferenceValue = camera;
             Reference(data, "catalogue", ContentPaths.Catalogue);
             Reference(data, "texts", ContentPaths.TextTable);
             Reference(data, "buildStamp", ContentPaths.BuildStamp);
@@ -136,6 +142,27 @@ namespace Game.Editor.Build
             Reference(data, "particleMaterial", ContentPaths.Effects + "Particle.mat");
             Reference(data, "rippleMaterial", ContentPaths.Effects + "Ripple.mat");
             data.ApplyModifiedPropertiesWithoutUndo();
+            EditorSceneManager.SaveScene(scene, ProjectSetup.BootScene);
+        }
+
+        /// <summary>Loaded for as long as a run is wanted: the camera, the light and an empty slot for
+        /// the level. No services, no interface, no listener.</summary>
+        static void BuildPlayScene()
+        {
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var camera = new GameObject("Camera").AddComponent<Camera>();
+            camera.tag = "MainCamera";
+            camera.clearFlags = CameraClearFlags.Skybox;
+            RenderSettings.skybox = Sky();
+            camera.backgroundColor = new Color(0.7f, 0.83f, 0.92f);
+            camera.fieldOfView = 75f;
+            camera.farClipPlane = 180f;
+            var follow = camera.gameObject.AddComponent<FollowCamera>();
+
+            var slot = new GameObject("LevelSlot").transform;
+            var anchor = new GameObject("PlayAnchor").AddComponent<PlaySceneAnchor>();
+            anchor.follow = follow;
+            anchor.levelSlot = slot;
             EditorSceneManager.SaveScene(scene, PlayScene);
         }
 

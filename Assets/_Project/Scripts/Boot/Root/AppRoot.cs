@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Threading.Tasks;
 using System.IO;
 using Game.Core.App;
 using Game.Core.Common;
@@ -34,7 +35,8 @@ namespace Game.Boot.Root
         public DevAccess Dev { get; } = new DevAccess();
 #endif
 
-        public FollowCamera followCamera;
+        /// <summary>Shown while no play scene is, and the home of the audio listener.</summary>
+        public Camera menuCamera;
         // Everything the game shows or reads is reached from here: nothing is loaded by name.
         /// <summary>The root of all game content.</summary>
         public GameCatalogue catalogue;
@@ -57,6 +59,14 @@ namespace Game.Boot.Root
         public ISettingsStore Settings { get; private set; }
         public RunHost Host { get; private set; }
         public AudioService Audio { get; private set; }
+        /// <summary>The scenes of a run; the only caller of the scene manager.</summary>
+        public ISceneFlow Scenes { get; private set; }
+        public IConsentService Consent { get; private set; }
+        public IAnalytics Analytics { get; private set; }
+        public ICrashReporter Crash { get; private set; }
+        public IRemoteConfig Remote { get; private set; }
+        /// <summary>How each stage of the last start went and how long it took.</summary>
+        public BootReport BootReport { get; private set; }
         public AppEvents Events => _events;
         public ILog Log => _log;
         /// <summary>Where this start of the game keeps its files.</summary>
@@ -85,14 +95,18 @@ namespace Game.Boot.Root
         PauseScreen _pauseScreen;
         ResultScreen _resultScreen;
         GameObject _bootError;
-        bool _returnToLevels, _leftWhileLoading, _started;
+        bool _returnToLevels, _leftWhileLoading, _started, _shellBuilt, _booting;
+        AppScope _scope;
+        BootSequence _boot;
 
         /// <summary>Everything is built here, in Start, so whatever must be set first (by the
-        /// development tools and tests, through <see cref="Dev"/>) has a moment to be set.</summary>
+        /// development tools and tests, through <see cref="Dev"/>) has a moment to be set. Building
+        /// only wires objects together; anything that reads, writes or can fail is a boot stage.</summary>
         void Compose()
         {
-            _events = new AppEvents(_log);
-            Pause = new PauseService(EnginePause.Apply, _events, _log);
+            _scope = new AppScope(_log);
+            _events = _scope.Add(new AppEvents(_log));
+            Pause = _scope.Add(new PauseService(EnginePause.Apply, _events, _log));
             var folder = Application.persistentDataPath;
 #if UNITY_EDITOR || GAME_DEV
             if (!string.IsNullOrEmpty(Dev.DataFolder)) folder = Dev.DataFolder;
@@ -102,7 +116,9 @@ namespace Game.Boot.Root
             ISaveStore store = new FileSaveStore(folder, _clock);
             var serializer = new JsonProfileSerializer();
 #if UNITY_EDITOR || GAME_DEV
-            if (Dev.WrapStore != null) store = Dev.WrapStore(store, folder, serializer);
+            Dev.Folder = folder;
+            Dev.Serializer = serializer;
+            store = Dev.Apply(store);
 #endif
             Profile = new ProfileRepository(store, serializer,
                 new ProfileMigrator(), _clock, _events, _log);
@@ -116,12 +132,13 @@ namespace Game.Boot.Root
                 foreach (var level in Catalogue.levels) entries.Add(new LevelEntry(level.id, level.alwaysOpen));
             _order = new LevelOrder(entries, Profile);
 
+            Scenes = new SceneFlow(gameObject.scene, menuCamera, _log);
             Host = gameObject.AddComponent<RunHost>();
             Host.Catalogue = Catalogue;
+            Host.Scenes = Scenes;
             Host.Intent = _controls.Collector;
             Host.ParticleMaterial = particleMaterial;
             Host.RippleMaterial = rippleMaterial;
-            Host.Follow = followCamera;
             Host.CrewSize = () => Settings.Get(SettingKeys.CrewOn) ? CrewMates : 0;
             Host.Look = WornLook;
             Host.Log = _log;
@@ -129,20 +146,9 @@ namespace Game.Boot.Root
             Flow.PresentResult = PresentResult;
             Host.OnFinished = Flow.ApplyResult;
 
-            BuildInterface();
-            Host.OnProgress = _cover.Progress;
-
-            Audio = new AudioService(transform, _log);
-            _sounds = new AudioDirector(Audio, Pause);
-            // the first screen of all comes while the app is still starting, without a click
-            Router.Changed = top =>
-            {
-                if (top != null && Flow.State != AppState.Booting) _sounds.OnScreenShown();
-            };
-
+            _lifecycle = gameObject.AddComponent<LifecycleRelay>();
             _suspend = new SuspendHandler(Pause, () => Flow.State == AppState.InRun, OpenPause, ReleaseInput,
                 () => SaveNow(CommitReason.Suspend));
-            _lifecycle = gameObject.AddComponent<LifecycleRelay>();
             _lifecycle.Handler = _suspend.Handle;
 
             _events.AppStateChanged.Subscribe(OnAppState);
@@ -150,6 +156,87 @@ namespace Game.Boot.Root
             _events.LifecycleChanged.Subscribe(OnLifecycle);
             _events.ProfileSaved.Subscribe(OnProfileSaved);
             _events.SettingsChanged.Subscribe(OnSettingsChanged);
+
+            _boot = new BootSequence(Stages(), _log);
+#if UNITY_EDITOR || GAME_DEV
+            // what was asked for before this point has been taken; asking later would do nothing
+            Dev.Seal();
+#endif
+        }
+
+        /// <summary>In order. Only the shell and the profile are required: without the first there is
+        /// nothing to show an error on, without the second there is nothing to play with.</summary>
+        IReadOnlyList<IBootStage> Stages() => new IBootStage[]
+        {
+            new DelegateStage("diagnostics", false, () => _log.Write(LogCategory.Boot, LogLevel.Info,
+                "Starting " + Application.productName + " " + Application.version)),
+            new DelegateStage("shell", true, BuildShell),
+            new DelegateStage("settings", false, OpenSettings),
+            new DelegateStage("platform", false, StartPlatformPolicy),
+            new DelegateStage("profile", true, LoadProfile),
+            new DelegateStage("consent", false, ResolveConsent, () => Consent = new ConsentService("")),
+            new DelegateStage("services", false, MakeServices, MakeServices),
+            new DelegateStage("lifecycle", false, WatchLifecycle),
+        };
+
+        /// <summary>The screens, the sound and what shows a load. Done once, however often the start
+        /// is tried.</summary>
+        void BuildShell()
+        {
+            if (_shellBuilt) return;
+            BuildInterface();
+            _scope.Add(Router);
+            Host.OnProgress = _cover.Progress;
+            Audio = _scope.Add(new AudioService(transform, _log));
+            _sounds = _scope.Add(new AudioDirector(Audio, Pause));
+            // the first screen of all comes while the app is still starting, without a click
+            Router.Changed = top =>
+            {
+                if (top != null && Flow.State != AppState.Booting) _sounds.OnScreenShown();
+            };
+            _shellBuilt = true;
+        }
+
+        void OpenSettings()
+        {
+            Settings.Open();
+            ApplyMute();
+        }
+
+        void StartPlatformPolicy()
+        {
+            if (_policy == null) _policy = _scope.Add(new PlatformPolicy(_events, Pause, Settings));
+        }
+
+        /// <summary>Only a file that cannot be read stops the start, damaged data does not.</summary>
+        void LoadProfile()
+        {
+            if (Profile.Status != ProfileStatus.NotLoaded && Profile.Status != ProfileStatus.Unavailable) return;
+            var status = ProfileStatus.Unavailable;
+            for (var attempt = 0; attempt < 3 && status == ProfileStatus.Unavailable; attempt++)
+                status = Profile.Load();
+            if (status == ProfileStatus.Unavailable) throw new IOException("The profile cannot be read");
+        }
+
+        /// <summary>What the player has allowed, before anything that could use it. Nothing allowed
+        /// is the answer for a missing or unreadable record.</summary>
+        void ResolveConsent() => Consent = new ConsentService(Path.Combine(DataDirectory, "consent.json"));
+
+        /// <summary>Every adapter that leaves the device sits behind consent, or is a stand-in that
+        /// does nothing. A real analytics, crash or remote-config service replaces one line here.</summary>
+        void MakeServices()
+        {
+            if (Consent == null) Consent = new ConsentService("");
+            Analytics = new ConsentGatedAnalytics(new NullAnalytics(), Consent);
+            Crash = new NullCrashReporter();
+            Remote = new DefaultRemoteConfig();
+        }
+
+        /// <summary>From here on the app may be left and returned to.</summary>
+        void WatchLifecycle()
+        {
+            _lifecycle.Events = _events;
+            _started = true;
         }
 
         void Start()
@@ -161,26 +248,31 @@ namespace Game.Boot.Root
             StartUp();
         }
 
-        /// <summary>Settings are optional, the profile is required: only a file that cannot be read
-        /// stops the start, damaged data does not.</summary>
-        void StartUp()
+        /// <summary>Starts, or starts again after a required stage failed.</summary>
+        void StartUp() => _ = Boot();
+
+        async Task Boot()
         {
-            _bootError.SetActive(false);
-            Settings.Open();
-            ApplyMute();
-            if (_policy == null) _policy = new PlatformPolicy(_events, Pause, Settings);
-            var status = ProfileStatus.Unavailable;
-            for (var attempt = 0; attempt < 3 && status == ProfileStatus.Unavailable; attempt++)
-                status = Profile.Load();
-            if (status == ProfileStatus.Unavailable)
+            if (_booting) return;
+            _booting = true;
+            try
             {
-                _bootError.SetActive(true);
-                return;
+                if (_bootError != null) _bootError.SetActive(false);
+                BootReport = await _boot.RunAsync(_scope.Token);
+                if (BootReport.WasCancelled) return;
+                if (!BootReport.Succeeded)
+                {
+                    if (_bootError != null) _bootError.SetActive(true);
+                    return;
+                }
+                Flow.EnterMenu();
             }
-            // from here on the app may be left and returned to
-            _lifecycle.Events = _events;
-            _started = true;
-            Flow.EnterMenu();
+            catch (Exception error)
+            {
+                _log.Failure(LogCategory.Boot, "start", error.ToString());
+                if (_bootError != null) _bootError.SetActive(true);
+            }
+            finally { _booting = false; }
         }
 
         void Update()
@@ -208,19 +300,17 @@ namespace Game.Boot.Root
 
         void OnApplicationQuit()
         {
-            if (Profile != null) SaveNow(CommitReason.Quit);
+            // saved first; then what is still running is told to stop
+            if (_started && Profile != null) SaveNow(CommitReason.Quit);
+            _scope?.Cancel();
         }
 
         void OnDestroy()
         {
             if (_started) SaveNow(CommitReason.Quit);
             if (Router != null) Router.Changed = null;
-            _sounds?.Dispose();
-            Audio?.Dispose();
-            Router?.Dispose();
-            _policy?.Dispose();
-            Pause?.Dispose();
-            _events?.Dispose();
+            // the run goes first (the host), then what the application held, last made first
+            _scope?.Dispose();
         }
 
         static void CloseGame()

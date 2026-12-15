@@ -1,22 +1,43 @@
 #if UNITY_EDITOR || GAME_DEV
 using System;
+using System.Collections.Generic;
 using Game.Core.Ports;
 using Game.Core.Profile;
-using UnityEngine;
 
 namespace Game.Boot.Root
 {
     /// <summary>What the development tools and the tests may set on one root before it composes
-    /// itself. It exists only where those tools do, and belongs to the root, not to the program.</summary>
+    /// itself. It exists only where those tools do, and belongs to the root, not to the program.
+    /// Wrappers are registered while the scene wakes; once the root has composed, registering one
+    /// is an error, since it would silently do nothing.</summary>
     public sealed class DevAccess
     {
+        readonly Dictionary<Type, Delegate> _wrappers = new Dictionary<Type, Delegate>();
+
         /// <summary>Where progress and settings are kept. Left empty, the device's own folder.</summary>
         public string DataFolder;
-        /// <summary>Stands something in front of the save files; given the real store, its folder and
-        /// the serializer in use.</summary>
-        public Func<ISaveStore, string, IProfileSerializer, ISaveStore> WrapStore;
         /// <summary>Called once the root is composed, before it starts.</summary>
         public Action<AppRoot> Composed;
+        /// <summary>What the root settled on, set before it applies the wrappers, for a wrapper to read.</summary>
+        public string Folder { get; internal set; }
+        public IProfileSerializer Serializer { get; internal set; }
+        /// <summary>True once the root has taken what was registered.</summary>
+        public bool Sealed { get; private set; }
+
+        /// <summary>Puts something in front of a port: given the real one, it returns what to use.
+        /// One wrapper to a port; a second replaces the first.</summary>
+        public void Wrap<TPort>(Func<TPort, TPort> wrapper) where TPort : class
+        {
+            if (Sealed) throw new InvalidOperationException("The root is composed; " + typeof(TPort).Name + " can no longer be wrapped");
+            _wrappers[typeof(TPort)] = wrapper;
+        }
+
+        /// <summary>What the root uses for a port: the real one, or what the wrapper made of it.</summary>
+        public TPort Apply<TPort>(TPort real) where TPort : class =>
+            _wrappers.TryGetValue(typeof(TPort), out var wrapper) ? ((Func<TPort, TPort>)wrapper)(real) : real;
+
+        /// <summary>The root calls this once it has composed.</summary>
+        public void Seal() => Sealed = true;
     }
 }
 #endif

@@ -25,6 +25,8 @@ namespace Game.Gameplay.Run
         /// <summary>How the raft is dressed.</summary>
         public RaftLook Look = RaftLook.Plain;
         public FollowCamera Camera;
+        /// <summary>Where the level is made, as a child; empty puts it in the active scene.</summary>
+        public Transform LevelSlot;
         public ILog Log;
         /// <summary>Told the result before anyone else.</summary>
         public Action<RunResult> OnFinished;
@@ -78,7 +80,7 @@ namespace Game.Gameplay.Run
                 if (change.From == RunPhase.Countdown && change.To == RunPhase.Active) source.Reset();
             }));
 
-            var level = Object.Instantiate(prefab);
+            var level = request.LevelSlot != null ? Object.Instantiate(prefab, request.LevelSlot) : Object.Instantiate(prefab);
             scope.Own(() => Remove(level.gameObject));
             scope.Level = level;
             scope.Register(level.finish);

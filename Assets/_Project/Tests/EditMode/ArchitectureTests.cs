@@ -51,6 +51,27 @@ namespace Game.Tests.EditMode
                 @"\b(FindObjectOfType|FindObjectsOfType|FindAnyObjectByType|FindFirstObjectByType|FindObjectsByType)\b"
                 + @"|GameObject\s*\.\s*Find\s*\(|\b(SendMessage|BroadcastMessage)\s*\(|\basync\s+void\b"), Is.Empty);
 
+        [Test]
+        public void OnlyTheSceneFlowCallsTheSceneManager() =>
+            Assert.That(Offenders(@"SceneManager\s*\.\s*(Load|Unload)Scene",
+                "Boot/Root/SceneFlow.cs", "Boot/Root/PlayAnyScene.cs"), Is.Empty);
+
+        [Test]
+        public void NoSceneIsReachedByItsPlaceInTheBuild() =>
+            Assert.That(Offenders(@"\bbuildIndex\b|LoadScene(Async)?\s*\(\s*\d"), Is.Empty);
+
+        [Test]
+        public void TheRulesCannotReadTheEngineOrItsTime()
+        {
+            var core = Runtime().Where(path => path.Contains("/Scripts/Core/")).ToList();
+            Assert.That(core, Is.Not.Empty);
+            foreach (var path in core)
+                Assert.That(Regex.IsMatch(Code(path), @"\bUnityEngine\b|\bTime\s*\.\s*(deltaTime|unscaledDeltaTime|fixedDeltaTime|time|realtimeSinceStartup|timeScale)\b"),
+                    Is.False, path + " reaches for the engine");
+            var asmdef = JObject.Parse(File.ReadAllText(Scripts + "/Core/Game.Core.asmdef"));
+            Assert.That((bool)asmdef["noEngineReferences"], Is.True);
+        }
+
         // ---- no state outside an owner ----
 
         /// <summary>These hold a table that is filled once and never changed afterwards.</summary>

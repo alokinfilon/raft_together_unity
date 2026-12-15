@@ -60,7 +60,7 @@ namespace Game.Tests.PlayMode
 
         IEnumerator Open()
         {
-            yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/_Project/Scenes/Play.unity",
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/_Project/Scenes/Bootstrap.unity",
                 new LoadSceneParameters(LoadSceneMode.Additive));
             _app = Object.FindAnyObjectByType<AppRoot>();
             Assert.That(_app, Is.Not.Null);
@@ -72,7 +72,10 @@ namespace Game.Tests.PlayMode
         {
             if (_app == null) yield break;
             _app = null;
-            yield return SceneManager.UnloadSceneAsync("Play");
+            // the application first, which takes its run down while the play scene is still there
+            yield return SceneManager.UnloadSceneAsync("Bootstrap");
+            var play = SceneManager.GetSceneByName("Play");
+            if (play.isLoaded) yield return SceneManager.UnloadSceneAsync(play);
         }
 
         static Button Find(string name) => Object.FindObjectsByType<Button>(FindObjectsSortMode.None)

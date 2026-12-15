@@ -1,5 +1,5 @@
 using System;
-using System.Collections;
+using System.Threading.Tasks;
 using Game.Core.App;
 using Game.Core.Common;
 using Game.Core.Run;
@@ -12,15 +12,16 @@ using UnityEngine;
 
 namespace Game.Boot.Root
 {
-    /// <summary>The only loader and unloader of levels, and the holder of the current run. Only the
-    /// level being played is in memory, and it is kept across retries.</summary>
+    /// <summary>Builds and holds the current run, in the play scene the scene flow provides. The
+    /// level being played is kept across retries, and the scene with it; going home takes both
+    /// away. A load that is given up on and finishes later is discarded.</summary>
     public sealed class RunHost : MonoBehaviour, IRunHost
     {
         public GameCatalogue Catalogue;
+        public ISceneFlow Scenes;
         public IntentCollector Intent;
         /// <summary>The materials of the effects of every run.</summary>
         public Material ParticleMaterial, RippleMaterial;
-        public FollowCamera Follow;
         /// <summary>Asked when a run is composed: how many crew mates ride, and how the raft is dressed.</summary>
         public Func<int> CrewSize;
         public Func<RaftLook> Look;
@@ -35,12 +36,16 @@ namespace Game.Boot.Root
 
         /// <summary>How long a load may take before it is given up, counted in real time since the
         /// game stands still while it runs.</summary>
-        public float loadDeadlineSeconds = 20f;
+        public float loadDeadlineSeconds = 10f;
+        /// <summary>How long going home waits for a load that was given up on to end.</summary>
+        public float unloadWaitSeconds = 10f;
 
         LevelDefinition _level;
-        Coroutine _loading;
         Deadline _deadline;
         Action<OpStatus> _done;
+        bool _loading;
+        /// <summary>Every request takes the next number; an answer for an older one is dropped.</summary>
+        int _ticket;
 
         public void Load(string levelId, Action<OpStatus> done)
         {
@@ -48,27 +53,28 @@ namespace Game.Boot.Root
             DisposeRun();
             _done = done;
             _level = Catalogue == null ? null : Catalogue.levels.Find(one => one != null && one.id == levelId);
-            StartLoading();
+            StartLoading(false);
         }
 
         public void Reload(Action<OpStatus> done)
         {
             _done = done;
             DisposeRun();
-            StartLoading();
+            StartLoading(true);
         }
 
-        void StartLoading()
+        void StartLoading(bool again)
         {
             _deadline = new Deadline(loadDeadlineSeconds);
-            _loading = StartCoroutine(LoadThenCompose());
+            _loading = true;
+            _ = LoadThenCompose(++_ticket, again);
         }
 
         void Update()
         {
-            if (_loading == null || _deadline == null || !_deadline.Advance(Time.unscaledDeltaTime)) return;
+            if (!_loading || _deadline == null || !_deadline.Advance(Time.unscaledDeltaTime)) return;
             // no answer in time: stop waiting, drop what was half made, and say so
-            StopCoroutine(_loading);
+            _ticket++;
             Log.Failure(LogCategory.Content, _level != null ? _level.id : "level", "load timed out");
             DisposeRun();
             Finish(OpStatus.TimedOut);
@@ -76,8 +82,8 @@ namespace Game.Boot.Root
 
         public void CancelLoad()
         {
-            if (_loading == null) return;
-            StopCoroutine(_loading);
+            if (!_loading) return;
+            _ticket++;
             Finish(OpStatus.Cancelled);
         }
 
@@ -90,30 +96,72 @@ namespace Game.Boot.Root
             Current.Machine.TryMove(RunPhase.Leaving);
         }
 
-        public void Unload()
+        public void Unload(Action done)
         {
+            _ticket++;
+            _loading = false;
             DisposeRun();
             _level = null;
-            Resources.UnloadUnusedAssets();
+            _ = UnloadScene(done);
         }
 
-        IEnumerator LoadThenCompose()
+        async Task UnloadScene(Action done)
         {
-            OnProgress?.Invoke(0f);
-            // a frame for the cover to show, and for the last run to be gone
-            yield return null;
-            if (_level == null)
+            try
             {
-                Log.Failure(LogCategory.Content, "level", "not in the catalogue");
-                Finish(OpStatus.Failed);
-                yield break;
+                // a load that was given up on may still be going: the scene is taken once it ends
+                var patience = new Deadline(unloadWaitSeconds);
+                while (await Scenes.UnloadRunAsync() == OpStatus.Unavailable)
+                {
+                    if (patience.Advance(Time.unscaledDeltaTime)) break;
+                    await Awaitable.NextFrameAsync();
+                }
+                Resources.UnloadUnusedAssets();
             }
-            OnProgress?.Invoke(0.7f);
-            Finish(Compose() ? OpStatus.Succeeded : OpStatus.Failed);
+            catch (Exception error) { Log.Failure(LogCategory.Content, "unload", error.ToString()); }
+            done?.Invoke();
+        }
+
+        async Task LoadThenCompose(int ticket, bool again)
+        {
+            try
+            {
+                OnProgress?.Invoke(0f);
+                // a frame for the cover to show, and for the last run to be gone
+                await Awaitable.NextFrameAsync();
+                if (ticket != _ticket) return;
+                if (_level == null)
+                {
+                    Log.Failure(LogCategory.Content, "level", "not in the catalogue");
+                    Finish(OpStatus.Failed);
+                    return;
+                }
+                var status = again ? await Scenes.ReloadRunAsync() : await Scenes.LoadRunAsync();
+                // given up on while it was loading: whatever it made is discarded
+                if (ticket != _ticket) return;
+                if (status != OpStatus.Succeeded)
+                {
+                    Finish(status);
+                    return;
+                }
+                OnProgress?.Invoke(0.7f);
+                Finish(Compose() ? OpStatus.Succeeded : OpStatus.Failed);
+            }
+            catch (Exception error)
+            {
+                Log.Failure(LogCategory.Run, _level != null ? _level.id : "level", error.ToString());
+                if (ticket == _ticket) Finish(OpStatus.Failed);
+            }
         }
 
         bool Compose()
         {
+            var anchor = Scenes.Anchor;
+            if (anchor == null)
+            {
+                Log.Failure(LogCategory.Run, _level.id, "no play scene to build in");
+                return false;
+            }
             try
             {
                 Current = RunComposer.Compose(new RunRequest
@@ -124,7 +172,8 @@ namespace Game.Boot.Root
                     Intent = Intent,
                     CrewSize = CrewSize != null ? CrewSize() : 0,
                     Look = Look != null ? Look() : RaftLook.Plain,
-                    Camera = Follow,
+                    Camera = anchor.follow,
+                    LevelSlot = anchor.levelSlot,
                     Log = Log,
                     OnFinished = OnFinished,
                 });
@@ -139,7 +188,7 @@ namespace Game.Boot.Root
 
         void Finish(OpStatus status)
         {
-            _loading = null;
+            _loading = false;
             _deadline = null;
             var done = _done;
             _done = null;
