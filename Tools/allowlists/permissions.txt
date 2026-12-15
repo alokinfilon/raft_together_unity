@@ -1,0 +1,3 @@
+# Android permissions a release may ask for. Empty: the game asks for none.
+# An engine-required one is added here, with a comment saying why, after someone has read the reason.
+# Changing this file needs review (docs/decisions/0013).

@@ -44,10 +44,6 @@ namespace Game.Editor.Build
             "android.permission.CAMERA", "android.permission.READ_PHONE_STATE",
         };
 
-        /// <summary>Permissions a release may ask for. Empty: the game asks for none. One the engine
-        /// insists on is added here, with the reason, after someone has looked at it.</summary>
-        static readonly string[] AllowedPermissions = new string[0];
-
         static readonly Regex PermissionName = new Regex(@"(?:android\.permission|com\.android\.vending|com\.google\.android\.gms\.permission)\.[A-Z_]+", RegexOptions.Compiled);
 
         // ---- packages ----
@@ -74,8 +70,9 @@ namespace Game.Editor.Build
 
         /// <summary>Scenes and prefabs that refer to a development tool, plugins nobody listed, and a
         /// custom manifest that asks for something.</summary>
-        public static List<string> Project(string assetsFolder)
+        public static List<string> Project(string assetsFolder, AllowList allow = null)
         {
+            allow = allow ?? AllowList.Load(ProjectRoot(assetsFolder));
             var problems = new List<string>();
             var devScripts = Directory.GetFiles(Path.Combine(assetsFolder, "_Project", "Scripts", "DevTools"), "*.cs.meta");
             var guids = devScripts.Select(path => Regex.Match(File.ReadAllText(path), @"guid:\s*([0-9a-f]{32})").Groups[1].Value)
@@ -99,9 +96,11 @@ namespace Game.Editor.Build
                     var allowed = path.Replace('\\', '/').Contains("/RaftBackup.androidlib/");
                     if (!allowed && (extension == ".aar" || extension == ".jar" || extension == ".so" || extension == ".dll"))
                         problems.Add($"{Relative(assetsFolder, path)} is a plugin that is not in the register");
+                    if (name == "AndroidManifest.xml" && Regex.IsMatch(File.ReadAllText(path), "usesCleartextTraffic\\s*=\\s*\"true\""))
+                        problems.Add($"{Relative(assetsFolder, path)} allows clear-text traffic");
                     if (name == "AndroidManifest.xml")
                         foreach (var permission in PermissionsIn(File.ReadAllText(path)))
-                            if (!AllowedPermissions.Contains(permission)) problems.Add($"{Relative(assetsFolder, path)} asks for {permission}");
+                            if (!allow.Permissions.Contains(permission)) problems.Add($"{Relative(assetsFolder, path)} asks for {permission}");
                 }
             }
             return problems;
@@ -117,16 +116,34 @@ namespace Game.Editor.Build
 
         // ---- the built file ----
 
-        public static List<string> Artifact(string path)
+        /// <summary>The inspection of a finished .aab or .apk, and its report as text.</summary>
+        public static List<string> Artifact(string path, AllowList allow = null, bool devTools = false)
         {
-            using (var stream = File.OpenRead(path)) return Archive(stream);
+            allow = allow ?? AllowList.Load(ProjectRoot(Application.dataPath));
+            using (var stream = File.OpenRead(path)) return Archive(stream, allow, new FileInfo(path).Length, devTools);
         }
 
-        /// <summary>An .aab or .apk is a zip. Names are checked, and the parts that name things
-        /// (the manifest, the type metadata, the managed code) are searched for what must not be there.</summary>
-        public static List<string> Archive(Stream stream)
+        static readonly Regex ClassName = new Regex(@"\b(?:[a-z][a-z0-9_]*\.)+[A-Z][A-Za-z0-9_$]*", RegexOptions.Compiled);
+        static readonly string[] NotComponents = { "android.permission.", "android.intent.", "android.hardware.", "android.software.", "com.android.vending." };
+        static readonly Regex[] Secrets =
         {
+            new Regex(@"-----BEGIN [A-Z ]*PRIVATE KEY-----", RegexOptions.Compiled),
+            new Regex(@"AKIA[0-9A-Z]{16}", RegexOptions.Compiled),
+            new Regex(@"[A-Za-z]:\\{1,2}Users\\{1,2}[A-Za-z0-9_.-]+", RegexOptions.Compiled),
+            new Regex(@"(?i)(storepass|keypass|keystorePass|api[_-]?key|secret)\s*[=:]\s*\S{6,}", RegexOptions.Compiled),
+        };
+
+        /// <summary>An .aab or .apk is a zip. Names are checked, and the parts that name things
+        /// (the manifest, the type metadata, the managed code) are searched for what must not be
+        /// there: vendors, development tools, permissions, components nobody listed, a debuggable
+        /// flag, a library for another processor, key material and private paths. Size is checked
+        /// when it is known.</summary>
+        public static List<string> Archive(Stream stream, AllowList allow = null, long sizeBytes = -1, bool devTools = false)
+        {
+            allow = allow ?? AllowList.Load(ProjectRoot(Application.dataPath));
             var problems = new List<string>();
+            if (sizeBytes >= 0 && allow.MaxDownloadMb > 0 && sizeBytes > allow.MaxDownloadMb * 1024 * 1024)
+                problems.Add($"the package is {sizeBytes / 1048576.0:0.0} MB, over the {allow.MaxDownloadMb} MB limit");
             using (var zip = new ZipArchive(stream, ZipArchiveMode.Read, true))
             {
                 foreach (var entry in zip.Entries)
@@ -135,8 +152,14 @@ namespace Game.Editor.Build
                     var banned = BannedMarkers.FirstOrDefault(one => name.IndexOf(one, StringComparison.OrdinalIgnoreCase) >= 0);
                     if (banned != null) problems.Add($"{name} belongs to {banned}");
                     var lower = name.ToLowerInvariant();
-                    if (!(lower.EndsWith("global-metadata.dat") || lower.EndsWith("androidmanifest.xml") || lower.EndsWith(".dll") || lower.EndsWith(".dex")))
-                        continue;
+                    var folder = Regex.Match(lower, @"(?:^|/)lib/([^/]+)/");
+                    if (folder.Success && !allow.Abis.Contains(folder.Groups[1].Value, StringComparer.OrdinalIgnoreCase))
+                        problems.Add($"{name} is for {folder.Groups[1].Value}, which is not an allowed processor");
+                    var isManifest = lower.EndsWith("androidmanifest.xml");
+                    var named = lower.EndsWith("global-metadata.dat") || isManifest || lower.EndsWith(".dll") || lower.EndsWith(".dex");
+                    var texty = lower.EndsWith(".xml") || lower.EndsWith(".json") || lower.EndsWith(".txt") || lower.EndsWith(".properties");
+                    if (!named && !texty) continue;
+                    if (entry.Length > 64L * 1024 * 1024) continue;
                     byte[] bytes;
                     using (var read = entry.Open())
                     using (var copy = new MemoryStream())
@@ -144,20 +167,28 @@ namespace Game.Editor.Build
                         read.CopyTo(copy);
                         bytes = copy.ToArray();
                     }
-                    foreach (var marker in DevMarkers.Concat(BannedMarkers))
+                    var latin = Encoding.GetEncoding(28591).GetString(bytes);
+                    foreach (var secret in Secrets)
+                        if (secret.IsMatch(latin)) problems.Add($"{name} looks like it holds key material or a private path ({secret.Match(latin).Value.Substring(0, Math.Min(12, secret.Match(latin).Length))}…)");
+                    if (!named) continue;
+                    foreach (var marker in (devTools ? new string[0] : DevMarkers).Concat(BannedMarkers))
                         if (Contains(bytes, Encoding.UTF8.GetBytes(marker)) || Contains(bytes, Encoding.Unicode.GetBytes(marker)))
                             problems.Add($"{name} contains {marker}");
-                    if (lower.EndsWith("androidmanifest.xml"))
-                    {
-                        var found = PermissionsIn(Encoding.UTF8.GetString(bytes)).Concat(PermissionsIn(Encoding.Unicode.GetString(bytes))).Distinct();
-                        foreach (var permission in found)
-                            if (!AllowedPermissions.Contains(permission) || BannedPermissions.Contains(permission))
-                                problems.Add($"{name} asks for {permission}");
-                    }
+                    if (!isManifest) continue;
+                    var texts = new[] { Encoding.UTF8.GetString(bytes), Encoding.Unicode.GetString(bytes) };
+                    foreach (var permission in texts.SelectMany(PermissionsIn).Distinct())
+                        if (!allow.Permissions.Contains(permission) || BannedPermissions.Contains(permission))
+                            problems.Add($"{name} asks for {permission}");
+                    foreach (var component in texts.SelectMany(text => ClassName.Matches(text).Cast<Match>()).Select(one => one.Value).Distinct())
+                        if (!NotComponents.Any(component.StartsWith) && !allow.ComponentPrefixes.Any(component.StartsWith))
+                            problems.Add($"{name} names {component}, which is not on the component list");
+                    if (!devTools && texts.Any(text => text.Contains("debuggable"))) problems.Add($"{name} carries a debuggable flag");
                 }
             }
             return problems;
         }
+
+        static string ProjectRoot(string assetsFolder) => Path.GetFullPath(Path.Combine(assetsFolder, ".."));
 
         static IEnumerable<string> PermissionsIn(string text) =>
             PermissionName.Matches(text).Cast<Match>().Select(one => one.Value).Distinct();

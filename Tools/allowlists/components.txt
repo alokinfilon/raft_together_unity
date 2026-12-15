@@ -1,0 +1,6 @@
+# Class-name prefixes allowed in the merged manifest (activities, services, receivers, providers).
+# Anything else, such as a vendor's auto-start entry, fails the inspection.
+com.unity3d.player.
+androidx.
+android.
+com.example.raft.

@@ -1,0 +1,2 @@
+# Native library folders allowed in the package.
+arm64-v8a

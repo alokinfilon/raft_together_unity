@@ -17,7 +17,7 @@ namespace Game.Editor.Build
         {
             var variant = Argument("-raftVariant", "dev");
             var (id, name, options) = variant == "release" ? ("com.example.raft", "Raft Together", BuildOptions.None)
-                : variant == "qa" ? ("com.example.raft.qa", "Raft Game QA", BuildOptions.Development)
+                : variant == "qa" ? ("com.example.raft.qa", "Raft Game QA", BuildOptions.None)
                 : variant == "dev" ? ("com.example.raft.dev", "Raft Game Dev", BuildOptions.Development)
                 : throw new ArgumentException("No variant " + variant);
 
@@ -29,17 +29,21 @@ namespace Game.Editor.Build
             var stampBefore = File.ReadAllText(Stamp);
             var bundleBefore = EditorUserBuildSettings.buildAppBundle;
             BuildResult result;
-            if (variant == "release")
-            {
-                // before anything is built: a vendor, a plugin or a tool that is not meant to ship
-                var before = ReleaseGate.CheckProject();
-                foreach (var problem in before) Debug.LogError("RELEASE GATE: " + problem);
-                if (before.Count > 0) { EditorApplication.Exit(1); return; }
-            }
+            // before anything is built: the pinned editor, saved defines, API level, and for qa and
+            // release the vendor, plugin and tool checks and the LFS content
+            var before = BuildChecks.Before(variant);
+            foreach (var problem in before) Debug.LogError("BUILD CHECK: " + problem);
+            if (before.Count > 0) { EditorApplication.Exit(1); return; }
+            var started = DateTime.UtcNow;
+            var symbolsBefore = EditorUserBuildSettings.androidCreateSymbols;
+            var inspection = new System.Collections.Generic.List<string>();
+            var output = "";
             try
             {
                 // the store takes an App Bundle; the test builds stay APKs to install by hand
                 EditorUserBuildSettings.buildAppBundle = variant == "release";
+                // every build that leaves this machine can be read after a crash
+                EditorUserBuildSettings.androidCreateSymbols = variant == "dev" ? AndroidCreateSymbols.Disabled : AndroidCreateSymbols.Public;
                 PlayerSettings.SetApplicationIdentifier(target, id);
                 PlayerSettings.productName = name;
                 PlayerSettings.bundleVersion = Argument("-raftVersion", versionBefore);
@@ -58,24 +62,35 @@ namespace Game.Editor.Build
                 });
                 result = report.summary.result;
                 if (result == BuildResult.Succeeded) BuildSizes.Append(variant, PlayerSettings.bundleVersion, report.summary.totalSize);
-                if (result == BuildResult.Succeeded && variant == "release")
+                output = report.summary.outputPath;
+                if (result == BuildResult.Succeeded && variant != "dev")
                 {
-                    // the file itself, not what was meant to go into it
-                    var found = ReleaseGate.Artifact(report.summary.outputPath);
-                    foreach (var problem in found) Debug.LogError("RELEASE GATE: " + problem);
-                    if (found.Count > 0) result = BuildResult.Failed;
+                    // the file itself, not what was meant to go into it; qa carries the tools on purpose
+                    inspection.AddRange(ReleaseGate.Artifact(output, null, variant == "qa"));
+                    foreach (var problem in inspection) Debug.LogError("RELEASE GATE: " + problem);
+                    if (inspection.Count > 0) result = BuildResult.Failed;
                 }
             }
             finally
             {
                 File.WriteAllText(Stamp, stampBefore);
                 EditorUserBuildSettings.buildAppBundle = bundleBefore;
+                EditorUserBuildSettings.androidCreateSymbols = symbolsBefore;
                 AssetDatabase.ImportAsset(Stamp);
                 PlayerSettings.SetApplicationIdentifier(target, idBefore);
                 PlayerSettings.productName = nameBefore;
                 PlayerSettings.bundleVersion = versionBefore;
                 PlayerSettings.Android.bundleVersionCode = codeBefore;
                 AssetDatabase.SaveAssets();
+            }
+            if (result == BuildResult.Succeeded)
+            {
+                var root = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
+                var symbols = BuildArchive.FindSymbols(Path.GetDirectoryName(Path.GetFullPath(output)), started);
+                var folder = BuildArchive.Collect(root, variant, int.Parse(Argument("-raftBuildNumber", "0")), output, symbols, inspection, out var missing);
+                foreach (var one in missing) Debug.LogError("BUILD ARCHIVE: missing " + one);
+                if (missing.Count > 0) result = BuildResult.Failed;
+                else Debug.Log("Archived in " + folder);
             }
             Debug.Log("BUILD " + result);
             if (result != BuildResult.Succeeded) EditorApplication.Exit(1);

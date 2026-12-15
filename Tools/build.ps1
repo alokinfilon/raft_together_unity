@@ -2,7 +2,8 @@
 # None of the variants may be published yet: all are signed with the debug key.
 #   .\Tools\build.ps1                                   the development build
 #   .\Tools\build.ps1 -Variant release -Version 0.2.0 -BuildNumber 2
-# dev and qa carry the developer tools; release does not, and needs a committed tree.
+# dev and qa carry the developer tools (qa is a release-style build, not a Development build); release does not.
+# qa and release need a committed tree, are inspected by the release gate, and are kept under Builds\archive\<n>-<variant>\.
 param(
     [ValidateSet('dev', 'qa', 'release')][string]$Variant = 'dev',
     [ValidatePattern('^\d+\.\d+\.\d+$')][string]$Version = '0.1.0',

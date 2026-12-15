@@ -1,0 +1,22 @@
+# DRAFT, never run. Needs a self-hosted runner with Unity (see docs/build-runner-setup.md).
+name: build
+on:
+  workflow_dispatch:
+    inputs:
+      variant:
+        description: dev, qa or release
+        default: qa
+jobs:
+  build:
+    runs-on: [self-hosted, windows, unity]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - name: Test and build
+        shell: powershell
+        run: ./Tools/build.ps1 -Variant ${{ inputs.variant }} -BuildNumber ${{ github.run_number }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: archive-${{ github.run_number }}-${{ inputs.variant }}
+          path: Builds/archive/

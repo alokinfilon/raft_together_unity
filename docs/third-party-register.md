@@ -17,3 +17,11 @@ particlesystem, physics, ui. The others were taken out; Unity adds back any a pa
 needs, and those appear in `Packages/packages-lock.json`.
 
 No third-party assets, fonts, sounds, analytics, advertising, billing or network add-ons.
+
+## Local plugin (ours, not third-party)
+
+`Assets/Plugins/Android/RaftBackup.androidlib` is a manifest-only Android library we wrote. It
+sets the backup and data-extraction rules (what is kept on a restore, see decision 0005). It sits
+outside `Assets/_Project` because Unity only merges Android libraries from `Assets/Plugins`.
+It has no code, no licence obligation and no permission. The release gate still lists the merged
+manifest, so a change here shows up as a permission or component difference.

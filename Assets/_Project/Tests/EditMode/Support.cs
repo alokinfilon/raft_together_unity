@@ -9,8 +9,15 @@ namespace Game.Tests.EditMode
     sealed class RecordingLog : ILog
     {
         public readonly List<string> Lines = new List<string>();
+        /// <summary>Messages written at Error level. A test that expects none calls <see cref="AssertNoErrors"/>.</summary>
+        public readonly List<string> Errors = new List<string>();
         public bool IsEnabled(LogCategory category, LogLevel level) => true;
-        public void Write(LogCategory category, LogLevel level, string message) => Lines.Add(message);
+        public void Write(LogCategory category, LogLevel level, string message)
+        {
+            Lines.Add(message);
+            if (level == LogLevel.Error) Errors.Add(message);
+        }
+        public void AssertNoErrors() => NUnit.Framework.Assert.That(Errors, NUnit.Framework.Is.Empty, "an unexpected error was logged");
     }
 
     sealed class ManualClock : IClock
