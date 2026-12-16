@@ -58,6 +58,8 @@ namespace Game.DevTools
                     var panel = composed.GetComponent<DevPanel>();
                     if (panel == null) panel = composed.gameObject.AddComponent<DevPanel>();
                     panel.Faults = faults;
+                    composed.Dev.PlayAnyLevel = true; // the dev panel may start any level
+                    if (composed.GetComponent<PerfSupport>() == null) composed.gameObject.AddComponent<PerfSupport>().Begin(composed);
                 };
             }
         }

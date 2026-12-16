@@ -16,6 +16,7 @@ namespace Game.Gameplay.Content
         [SerializeField] List<PickupDefinition> _pickups = new List<PickupDefinition>();
         [SerializeField] List<TuningProfile> _tunings = new List<TuningProfile>();
         [SerializeField] List<TutorialDefinition> _tutorials = new List<TutorialDefinition>();
+        [SerializeField] List<QualityTierDefinition> _tiers = new List<QualityTierDefinition>();
         [SerializeField, FormerlySerializedAs("retiredIds")] List<string> _retiredIds = new List<string>();
 
         public IReadOnlyList<LevelDefinition> Levels => _levels;
@@ -25,6 +26,7 @@ namespace Game.Gameplay.Content
         public IReadOnlyList<PickupDefinition> Pickups => _pickups;
         public IReadOnlyList<TuningProfile> Tunings => _tunings;
         public IReadOnlyList<TutorialDefinition> Tutorials => _tutorials;
+        public IReadOnlyList<QualityTierDefinition> Tiers => _tiers;
         /// <summary>Ids that once existed and were taken out. A saved profile may still name them, so
         /// an id is never reused for something else; the content check fails if one comes back.</summary>
         public IReadOnlyList<string> RetiredIds => _retiredIds;

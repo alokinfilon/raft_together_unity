@@ -20,20 +20,21 @@ namespace Game.Core.App
     /// <summary>What a quality level changes. The platform policy is the only one to apply it.</summary>
     public sealed class QualityTier
     {
-        public static readonly QualityTier Low = new QualityTier(TierLevel.Low, 0.8f, 0f, 30, 0.6f);
-        public static readonly QualityTier Standard = new QualityTier(TierLevel.Standard, 1f, 50f, 60, 1f);
+        public static readonly QualityTier Low = new QualityTier(TierLevel.Low, 0.8f, 0f, 30, 0.6f, 0.5f);
+        public static readonly QualityTier Standard = new QualityTier(TierLevel.Standard, 1f, 50f, 60, 1f, 1f);
 
         /// <summary>A phone reporting this much memory or less counts as weak.</summary>
         public const int WeakMemoryMegabytes = 3500;
         public const int WeakProcessors = 4;
 
-        QualityTier(TierLevel level, float renderScale, float shadowDistance, int maxFrameRate, float particleScale)
+        public QualityTier(TierLevel level, float renderScale, float shadowDistance, int maxFrameRate, float particleScale, float decorationDensity)
         {
             Level = level;
             RenderScale = renderScale;
             ShadowDistance = shadowDistance;
             MaxFrameRate = maxFrameRate;
             ParticleScale = particleScale;
+            DecorationDensity = decorationDensity;
         }
 
         public TierLevel Level { get; }
@@ -45,6 +46,8 @@ namespace Game.Core.App
         public int MaxFrameRate { get; }
         /// <summary>Share of each effect burst that is made.</summary>
         public float ParticleScale { get; }
+        /// <summary>Share of the scenery pieces that are drawn (0..1); gameplay objects are never thinned.</summary>
+        public float DecorationDensity { get; }
 
         public static QualityTier Of(TierLevel level) => level == TierLevel.Low ? Low : Standard;
 
@@ -52,24 +55,25 @@ namespace Game.Core.App
         /// exception list, then the numbers of the phone, and Low whenever the phone cannot say. A
         /// computer is Standard. The reason says which rule decided, for the log.</summary>
         public static QualityTier Choose(int playerChoice, string model, bool mobile, int memoryMegabytes,
-            int processors, string gpu, IReadOnlyList<DeviceException> exceptions, out string reason)
+            int processors, string gpu, IReadOnlyList<DeviceException> exceptions, out string reason, System.Func<TierLevel, QualityTier> tiers = null)
         {
-            if (playerChoice == 1) { reason = "the player chose Low"; return Low; }
-            if (playerChoice == 2) { reason = "the player chose Standard"; return Standard; }
-            if (!mobile) { reason = "not a phone"; return Standard; }
+            QualityTier T(TierLevel level) => (tiers != null ? tiers(level) : null) ?? Of(level);
+            if (playerChoice == 1) { reason = "the player chose Low"; return T(TierLevel.Low); }
+            if (playerChoice == 2) { reason = "the player chose Standard"; return T(TierLevel.Standard); }
+            if (!mobile) { reason = "not a phone"; return T(TierLevel.Standard); }
             if (exceptions != null && !string.IsNullOrEmpty(model))
                 foreach (var one in exceptions)
                     if (model.IndexOf(one.ModelContains, System.StringComparison.OrdinalIgnoreCase) >= 0)
                     {
                         reason = "on the exception list: " + one.ModelContains;
-                        return Of(one.Level);
+                        return T(one.Level);
                     }
-            if (memoryMegabytes <= 0 || processors <= 0) { reason = "the phone did not say what it has"; return Low; }
-            if (memoryMegabytes <= WeakMemoryMegabytes) { reason = memoryMegabytes + " MB of memory"; return Low; }
-            if (processors <= WeakProcessors) { reason = processors + " processor cores"; return Low; }
-            if (WeakGpu(gpu)) { reason = "weak graphics chip " + gpu; return Low; }
+            if (memoryMegabytes <= 0 || processors <= 0) { reason = "the phone did not say what it has"; return T(TierLevel.Low); }
+            if (memoryMegabytes <= WeakMemoryMegabytes) { reason = memoryMegabytes + " MB of memory"; return T(TierLevel.Low); }
+            if (processors <= WeakProcessors) { reason = processors + " processor cores"; return T(TierLevel.Low); }
+            if (WeakGpu(gpu)) { reason = "weak graphics chip " + gpu; return T(TierLevel.Low); }
             reason = "memory, cores and graphics are enough";
-            return Standard;
+            return T(TierLevel.Standard);
         }
 
         /// <summary>Old chip families that cannot carry the water and the effects at a steady rate.</summary>

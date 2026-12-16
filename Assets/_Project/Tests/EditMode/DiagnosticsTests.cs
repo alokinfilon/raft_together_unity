@@ -98,6 +98,16 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void TrackingThroughAHangingAdapterReturnsAtOnce()
+        {
+            var gated = new ConsentGatedAnalytics(new Hanging(), Consent(ConsentCategory.Analytics), new RecordingLog(), 50);
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            for (var count = 0; count < 100; count++) gated.Track(new AnalyticsEvent(AnalyticsKind.RunStarted, "level.a", count));
+            Assert.That(watch.ElapsedMilliseconds, Is.LessThan(200), "the menu is never waiting on the adapter");
+            Assert.IsTrue(gated.FlushAsync(CancellationToken.None).Wait(3000), "and a flush ends at its deadline");
+        }
+
+        [Test]
         public void TheEventCarriesOnlyTheApprovedFields()
         {
             var members = typeof(AnalyticsEvent).GetMembers(BindingFlags.Public | BindingFlags.Instance)

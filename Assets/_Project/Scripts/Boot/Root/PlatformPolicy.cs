@@ -27,6 +27,7 @@ namespace Game.Boot.Root
         readonly UniversalRenderPipelineAsset _pipeline;
         readonly float _scaleBefore, _shadowBefore;
         readonly QualityTier _fixedTier;
+        readonly Func<TierLevel, QualityTier> _tiers;
         bool _inRun;
 
         public QualityTier Tier { get; private set; }
@@ -35,13 +36,14 @@ namespace Game.Boot.Root
         public bool BatterySaving { get; private set; }
 
         public PlatformPolicy(AppEvents events, IPauseService pause, ISettingsStore settings,
-            QualityTier tier = null, IPowerProbe power = null, ILog log = null)
+            QualityTier tier = null, IPowerProbe power = null, ILog log = null, Func<TierLevel, QualityTier> tiers = null)
         {
             _pause = pause;
             _settings = settings;
             _power = power ?? new NullPowerProbe();
             _log = log;
             _fixedTier = tier;
+            _tiers = tiers;
             _capBefore = Application.targetFrameRate;
             _syncBefore = QualitySettings.vSyncCount;
             _pipeline = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
@@ -97,7 +99,7 @@ namespace Game.Boot.Root
             {
                 Tier = QualityTier.Choose((int)Math.Round(_settings.Get(SettingKeys.QualityOverride)),
                     SystemInfo.deviceModel, Application.isMobilePlatform, SystemInfo.systemMemorySize,
-                    SystemInfo.processorCount, SystemInfo.graphicsDeviceName, null, out var reason);
+                    SystemInfo.processorCount, SystemInfo.graphicsDeviceName, null, out var reason, _tiers);
                 TierReason = reason;
             }
             if (before != Tier)

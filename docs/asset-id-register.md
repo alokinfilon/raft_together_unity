@@ -13,6 +13,8 @@ Ids are permanent, lowercase, dot-separated (`type.group.name[.nn]`). An id that
 | tuning.testing | tuning | live (temporary id) |
 | tuning.tutorial | tuning | live (no attempt limit, for the tutorial level) |
 | tutorial.basics | tutorial | live (steps in Data/Tutorial) |
+| tier.low | tier | live (Data/Quality) |
+| tier.standard | tier | live (Data/Quality) |
 | hazard.river.roller | hazard | live |
 | hazard.greybox.outofbounds | hazard | live |
 | pickup.coin | pickup | live |

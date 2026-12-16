@@ -43,6 +43,8 @@ namespace Game.Core.App
         public Action<RunResult> PresentResult;
         /// <summary>Where results are kept.</summary>
         public IProfileRepository Profile;
+        /// <summary>Whether a level may be started from the menu. Left empty, any level may be.</summary>
+        public Func<string, bool> CanPlay;
 
         readonly IRunHost _host;
         readonly IPauseService _pause;
@@ -76,6 +78,11 @@ namespace Game.Core.App
             if (State != AppState.Menu)
             {
                 Refuse(nameof(PlayLevel));
+                return;
+            }
+            if (CanPlay != null && !CanPlay(levelId))
+            {
+                _log?.Write(LogCategory.Flow, LogLevel.Warning, "PlayLevel refused: " + (string.IsNullOrEmpty(levelId) ? "(no id)" : levelId) + " is locked or unknown");
                 return;
             }
             _levelId = levelId;

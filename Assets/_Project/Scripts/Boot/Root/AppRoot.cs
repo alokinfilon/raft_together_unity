@@ -181,6 +181,7 @@ namespace Game.Boot.Root
             Host.CrewSize = () => Settings.Get(SettingKeys.CrewOn) ? CrewMates : 0;
             Host.Look = WornLook;
             Host.ParticleScale = () => _policy != null ? _policy.Tier.ParticleScale : 1f;
+            Host.DecorationDensity = () => _policy != null ? _policy.Tier.DecorationDensity : 1f;
             Host.ReduceMotion = () => Settings != null && Settings.Get(SettingKeys.ReduceShake);
             Host.FinishShotSeconds = Mathf.Max(0f, _resultDelaySeconds * 0.9f);
             Host.Log = _log;
@@ -197,6 +198,7 @@ namespace Game.Boot.Root
 #endif
             _presenter = _scope.Add(new AppPresenter(Flow, Pause, Host, Profile, _order, _events));
             Flow.PresentResult = _presenter.PresentResult;
+            Flow.CanPlay = CanPlayLevel;
             Host.OnFinished = Flow.ApplyResult;
 
             _lifecycle = gameObject.AddComponent<LifecycleRelay>();
@@ -292,9 +294,22 @@ namespace Game.Boot.Root
             ApplyVolumes();
         }
 
+        /// <summary>An unknown id is never played. A locked level is played only in a development build that asks for it.</summary>
+        bool CanPlayLevel(string levelId)
+        {
+            if (!_order.Contains(levelId)) return false;
+            if (_order.IsOpen(levelId)) return true;
+#if UNITY_EDITOR || GAME_DEV
+            return Dev.PlayAnyLevel;
+#else
+            return false;
+#endif
+        }
+
         void StartPlatformPolicy()
         {
-            if (_policy == null) _policy = _scope.Add(new PlatformPolicy(_events, Pause, Settings, null, new AndroidPowerProbe(), _log));
+            if (_policy == null) _policy = _scope.Add(new PlatformPolicy(_events, Pause, Settings, null, new AndroidPowerProbe(), _log,
+                TierSource.From(Catalogue != null ? Catalogue.Tiers : null, _log)));
         }
 
         /// <summary>Only a file that cannot be read stops the start, damaged data does not.</summary>

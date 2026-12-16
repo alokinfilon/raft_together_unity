@@ -595,6 +595,35 @@ namespace Game.Tests.PlayMode
         }
 
 
+        /// <summary>A simulated win sends exactly a start and a finish, and only through consent.</summary>
+        [Test]
+        public void AWinProducesExactlyTheExpectedEventsAndNothingWhenConsentIsDenied()
+        {
+            foreach (var allowed in new[] { true, false })
+            {
+                var tracked = new List<Game.Core.Ports.AnalyticsEvent>();
+                var consent = new Game.Systems.Persistence.ConsentService();
+                if (allowed) consent.SetAllowed(Game.Core.Ports.ConsentCategory.Analytics, true);
+                var gate = new Game.Core.Ports.ConsentGatedAnalytics(new Recorder(tracked), consent);
+                var run = Open("greybox_01");
+                new Game.Boot.Root.RunAnalyticsMapper(gate).Bind(run, "level.greybox.01");
+                Play();
+                PutOn(run.Level.Finish);
+                Tick(3);
+                if (!allowed)
+                {
+                    Assert.That(tracked, Is.Empty, "denied consent sends nothing");
+                    continue;
+                }
+                Assert.That(tracked.Select(one => one.Kind),
+                    Is.EqualTo(new[] { Game.Core.Ports.AnalyticsKind.RunStarted, Game.Core.Ports.AnalyticsKind.RunFinished }));
+                Assert.That(tracked[0].ContentId, Is.EqualTo("level.greybox.01"));
+                Assert.That(tracked[0].Value, Is.EqualTo(1), "the first attempt");
+                Assert.That(tracked[1].Value, Is.EqualTo(Game.Boot.Root.AnalyticsCodes.Won));
+                Close();
+            }
+        }
+
         sealed class Recorder : Game.Core.Ports.IAnalytics
         {
             readonly List<Game.Core.Ports.AnalyticsEvent> _into;

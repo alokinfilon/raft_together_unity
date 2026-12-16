@@ -1,0 +1,36 @@
+PERF cold_start ms=3768
+PERF run_requested
+PERF level_load level=level.greybox.01 ms=248
+PERF level_load level=level.greybox.02 ms=203
+PERF level_load level=level.greybox.03 ms=216
+PERF level_load level=level.demo.wheel ms=134
+PERF level_load level=level.demo.swing ms=154
+PERF level_load level=level.greybox.01 ms=198
+PERF retry level=level.greybox.01 ms=169
+PERF retry level=level.greybox.01 ms=202
+PERF retry level=level.greybox.01 ms=152
+PERF retry level=level.greybox.01 ms=211
+PERF retry level=level.greybox.01 ms=168
+PERF retry level=level.greybox.01 ms=216
+PERF retry level=level.greybox.01 ms=194
+PERF retry level=level.greybox.01 ms=194
+PERF retry level=level.greybox.01 ms=161
+PERF retry level=level.greybox.01 ms=164
+PERF cold_start ms=3856
+PERF run_requested
+PERF level_load level=level.greybox.01 ms=288
+PERF level_load level=level.greybox.02 ms=233
+PERF level_load level=level.greybox.03 ms=229
+PERF level_load level=level.demo.wheel ms=168
+PERF level_load level=level.demo.swing ms=177
+PERF level_load level=level.greybox.01 ms=193
+PERF retry level=level.greybox.01 ms=209
+PERF retry level=level.greybox.01 ms=168
+PERF retry level=level.greybox.01 ms=199
+PERF retry level=level.greybox.01 ms=189
+PERF retry level=level.greybox.01 ms=164
+PERF retry level=level.greybox.01 ms=177
+PERF retry level=level.greybox.01 ms=191
+PERF retry level=level.greybox.01 ms=162
+PERF retry level=level.greybox.01 ms=181
+PERF retry level=level.greybox.01 ms=192

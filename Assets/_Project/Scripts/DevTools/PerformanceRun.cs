@@ -36,6 +36,7 @@ namespace Game.DevTools
         {
             _app = app;
             Finished = false;
+            app.Dev.PlayAnyLevel = true; // the run plays every level, locked or not
             _routine = Run();
             StartCoroutine(_routine);
         }
@@ -63,8 +64,10 @@ namespace Game.DevTools
                 _app.Host.Intent = new BotIntentSource();
                 var asked = Time.realtimeSinceStartup;
                 _app.Flow.PlayLevel(level.Id);
-                yield return Until(() => Active(), 20f);
+                yield return Until(() => _app.Flow.State == AppState.InRun, 20f); // the load, not the countdown after it
                 record.LoadSeconds = Time.realtimeSinceStartup - asked;
+                yield return Until(() => Active(), 20f);
+                if (!Active()) record.Outcome = "failed: never became active, state " + _app.Flow.State + (_app.Host.Current != null ? ", phase " + _app.Host.Current.Phase : "");
                 if (Active()) yield return Measure(record);
                 _app.Host.Intent = collector;
                 if (_app.Flow.State == AppState.InRun) _app.Flow.GoHome();
@@ -81,8 +84,9 @@ namespace Game.DevTools
                     var asked = Time.realtimeSinceStartup;
                     _app.Flow.Retry();
                     yield return null;
-                    yield return Until(() => Active(), 20f);
+                    yield return Until(() => _app.Flow.State == AppState.InRun, 20f);
                     retries.Add(Time.realtimeSinceStartup - asked);
+                    yield return Until(() => Active(), 20f);
                 }
                 _app.Host.Intent = collector;
                 if (_app.Flow.State == AppState.InRun) _app.Flow.GoHome();

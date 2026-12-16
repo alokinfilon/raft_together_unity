@@ -21,7 +21,7 @@ namespace Game.Tests.EditMode
         {
             var c = Catalogue();
             return c.Levels.Cast<ContentDefinition>().Concat(c.Cosmetics).Concat(c.Rafts).Concat(c.Hazards)
-                .Concat(c.Pickups).Concat(c.Tunings).Concat(c.Tutorials).Select(one => one.Id).ToArray();
+                .Concat(c.Pickups).Concat(c.Tunings).Concat(c.Tutorials).Concat(c.Tiers).Select(one => one.Id).ToArray();
         }
 
         static string[] RegisteredIds() =>

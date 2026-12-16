@@ -74,6 +74,7 @@ namespace Game.Editor.Build
                 if (catalogue.RetiredIds.Contains(id)) found.Add($"{path}: the id {id} was retired and may not be used again");
             }
             found.AddRange(Cosmetics(catalogue, texts));
+            found.AddRange(Game.Editor.Validators.QualityTierValidator.Check(catalogue.Tiers));
             found.AddRange(Game.Editor.Validators.LevelValidator.Errors(catalogue));
             foreach (var level in catalogue.Levels)
             {
@@ -92,7 +93,7 @@ namespace Game.Editor.Build
         static bool Listed(GameCatalogue catalogue, ContentDefinition one) =>
             catalogue.Levels.Contains(one as LevelDefinition) || catalogue.Cosmetics.Contains(one as CosmeticDefinition)
             || catalogue.Rafts.Contains(one as RaftDefinition) || catalogue.Hazards.Contains(one as HazardDefinition)
-            || catalogue.Pickups.Contains(one as PickupDefinition) || catalogue.Tunings.Contains(one as TuningProfile) || catalogue.Tutorials.Contains(one as TutorialDefinition);
+            || catalogue.Pickups.Contains(one as PickupDefinition) || catalogue.Tunings.Contains(one as TuningProfile) || catalogue.Tutorials.Contains(one as TutorialDefinition) || catalogue.Tiers.Contains(one as QualityTierDefinition);
 
         /// <summary>The things to wear: each slot has one plain free item to fall back to, and every
         /// item has a name, a real slot and a look that fits the slot.</summary>

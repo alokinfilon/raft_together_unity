@@ -27,6 +27,7 @@ namespace Game.Boot.Root
         public Func<RaftLook> Look;
         /// <summary>Asked when a run is composed: the share of each effect burst to make.</summary>
         public Func<float> ParticleScale;
+        public Func<float> DecorationDensity;
         /// <summary>Asked when a run is composed: whether the player wants a calmer screen.</summary>
         public Func<bool> ReduceMotion;
         /// <summary>How long the camera may spend on the finishing shot.</summary>
@@ -192,6 +193,7 @@ namespace Game.Boot.Root
                     CrewSize = CrewSize != null ? CrewSize() : 0,
                     Look = Look != null ? Look() : RaftLook.Plain,
                     ParticleScale = ParticleScale != null ? ParticleScale() : 1f,
+                    DecorationDensity = DecorationDensity != null ? DecorationDensity() : 1f,
                     ReduceMotion = ReduceMotion != null && ReduceMotion(),
                     FinishShotSeconds = FinishShotSeconds,
 #if UNITY_EDITOR || GAME_DEV

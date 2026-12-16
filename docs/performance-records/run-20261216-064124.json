@@ -1,0 +1,16 @@
+{
+  "utc": "2026-12-16T06:41:24Z",
+  "device": "vivo vivo 1902",
+  "tier": "Standard",
+  "frameCap": 30,
+  "bootStagesMs": {"diagnostics": 37, "shell": 604, "settings": 1, "platform": 88, "profile": 61, "consent": 8, "services": 0, "crash reporter": 3, "lifecycle": 0},
+  "levels": [
+    {"id": "level.greybox.01", "loadSeconds": 0.301, "frames": 385, "p50Ms": 33.23, "p95Ms": 33.232, "maxMs": 83.08, "hitches": 1, "bytesPerFrame": 0, "outcome": "Recovering"},
+    {"id": "level.greybox.02", "loadSeconds": 0.245, "frames": 464, "p50Ms": 33.23, "p95Ms": 33.232, "maxMs": 33.597, "hitches": 0, "bytesPerFrame": 0, "outcome": "Recovering"},
+    {"id": "level.greybox.03", "loadSeconds": 0.239, "frames": 602, "p50Ms": 33.227, "p95Ms": 33.237, "maxMs": 50.118, "hitches": 1, "bytesPerFrame": 0, "outcome": "timed"},
+    {"id": "level.demo.wheel", "loadSeconds": 0.179, "frames": 603, "p50Ms": 33.229, "p95Ms": 33.232, "maxMs": 34.406, "hitches": 0, "bytesPerFrame": 0, "outcome": "timed"},
+    {"id": "level.demo.swing", "loadSeconds": 0.188, "frames": 602, "p50Ms": 33.229, "p95Ms": 33.231, "maxMs": 33.244, "hitches": 0, "bytesPerFrame": 0, "outcome": "timed"}
+  ],
+  "retrySeconds": [0.222, 0.178, 0.21, 0.201, 0.174, 0.188, 0.203, 0.172, 0.191, 0.203],
+  "memoryMb": {"allocatedAtStart": 143, "allocatedAtEnd": 146, "reservedAtEnd": 283}
+}

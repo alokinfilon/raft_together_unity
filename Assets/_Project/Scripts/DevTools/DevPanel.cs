@@ -215,6 +215,7 @@ namespace Game.DevTools
                     gameObject.AddComponent<PerformanceRun>().Begin(_app);
                 });
                 Add("unlock all levels", UnlockAllLevels);
+                Add("reset progress", () => { ProfileCheats.Reset(_app.Profile); Status = "progress reset"; Refresh(); });
                 Add("erase progress now", () =>
                 {
                     Status = _app.Profile.Reset() ? "progress erased" : "could not erase";
@@ -298,15 +299,9 @@ namespace Game.DevTools
         /// the profile owner stays the only writer.</summary>
         void UnlockAllLevels()
         {
-            foreach (var level in _app.Catalogue.Levels)
-            {
-                var bytes = Guid.NewGuid().ToByteArray();
-                _app.Profile.ApplyRunResult(new RunResult
-                {
-                    RunId = new RunId(bytes), LevelId = level.Id, Outcome = RunOutcome.Won, Seconds = 60, Stars = 1,
-                });
-            }
-            _app.Profile.Commit(Game.Core.Ports.CommitReason.Milestone);
+            var ids = new List<string>();
+            foreach (var level in _app.Catalogue.Levels) ids.Add(level.Id);
+            ProfileCheats.UnlockAll(_app.Profile, ids);
             Status = "every level has a win";
             Refresh();
         }

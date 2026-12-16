@@ -20,3 +20,13 @@
 | U-04…U-09 | energy and referee rules | `RunRefereeTests` |
 
 Ids with no test are listed as open in `risk-register.md`. A test named `Regression_<issueId>_<behaviour>` is added for every fixed rule bug.
+
+## Phases 26 to 30 (added with decision 0018)
+
+| Rule | Test |
+|---|---|
+| Only level 1 is open at first; a win opens the next; a loss opens nothing; a finished level stays open; reset closes all but the first; no Next after the last level | `UnlockTests` |
+| The flow refuses a locked or unknown level with a warning | `UnlockTests.TheFlowRefusesA...`, `...AnUnknownId...` |
+| Quality tiers: data checked, missing or bad data falls back with one warning, no gameplay field | `QualityTierTests` |
+| No billing, ad, analytics package, plugin, type, engine service or text key | `MonetizationAbsenceTests` |
+| A win sends exactly start and finish, nothing without consent; a hanging adapter does not delay | `LevelTests.AWinProducesExactly...`, `DiagnosticsTests.TrackingThroughAHangingAdapter...` |

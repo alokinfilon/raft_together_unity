@@ -21,6 +21,8 @@ namespace Game.Boot.Root
         public string DataFolder;
         /// <summary>Trial tuning: changes the rules of every run before it starts (phase 25). Never set in release.</summary>
         public Func<Game.Core.Run.RunRules, Game.Core.Run.RunRules> RulesAdjust;
+        /// <summary>Lets the menu start a locked level (never an unknown id). Never set in release.</summary>
+        public bool PlayAnyLevel;
         /// <summary>Called once the root is composed, before it starts.</summary>
         public Action<AppRoot> Composed;
         /// <summary>What the root settled on, set before it applies the wrappers, for a wrapper to read.</summary>

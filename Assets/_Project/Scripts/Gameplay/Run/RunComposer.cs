@@ -22,6 +22,8 @@ namespace Game.Gameplay.Run
         public IIntentSource Intent;
         /// <summary>Share of each effect burst made; a weak phone asks for less.</summary>
         public float ParticleScale = 1f;
+        /// <summary>Share of the instanced scenery models drawn (the quality tier); solid pieces are not thinned.</summary>
+        public float DecorationDensity = 1f;
         /// <summary>Calmer presentation: no camera shake and thinner effects. Rules never read it.</summary>
         public bool ReduceMotion;
         /// <summary>How long the finishing shot may last; the result screen opens after this.</summary>
@@ -111,7 +113,7 @@ namespace Game.Gameplay.Run
             var level = request.LevelSlot != null ? Object.Instantiate(prefab, request.LevelSlot) : Object.Instantiate(prefab);
             scope.Own(() => Remove(level.gameObject));
             if (request.Camera != null)
-                foreach (var piece in level.GetComponentsInChildren<SceneryPiece>(true)) piece.Watch(request.Camera.transform);
+                foreach (var piece in level.GetComponentsInChildren<SceneryPiece>(true)) piece.Watch(request.Camera.transform, request.DecorationDensity);
             scope.Register(level.Finish);
             foreach (var zone in level.Checkpoints) scope.Register(zone);
             foreach (var zone in level.Hazards) scope.Register(zone);

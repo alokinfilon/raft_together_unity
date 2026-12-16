@@ -41,21 +41,35 @@ namespace Game.Gameplay.Level
         RenderParams _params;
 
         /// <summary>What the distance is measured from, given by whoever builds the run.</summary>
-        public void Watch(Transform eye) => _eye = eye;
+        public void Watch(Transform eye, float density = 1f)
+        {
+            _eye = eye;
+            _density = Mathf.Clamp01(density);
+            _world = null; // Start may have run already; rebuild with the share
+            Build();
+        }
+
+        float _density = 1f;
 
         public bool Near(Vector3 eye) =>
             _range <= 0f || (eye - transform.position).sqrMagnitude < _range * _range;
 
         void Start()
         {
+            if (_world == null) Build();
+        }
+
+        void Build()
+        {
             if (_mesh == null || _places.Length == 0) return;
-            _world = new Matrix4x4[_places.Length];
-            var bounds = new Bounds(transform.position, Vector3.zero);
+            var kept = new List<Matrix4x4>(_places.Length);
             for (var index = 0; index < _places.Length; index++)
-            {
-                _world[index] = transform.localToWorldMatrix * _places[index];
-                bounds.Encapsulate((Vector3)_world[index].GetColumn(3));
-            }
+                if (Mathf.FloorToInt((index + 1) * _density) > Mathf.FloorToInt(index * _density))
+                    kept.Add(transform.localToWorldMatrix * _places[index]);
+            if (kept.Count == 0) return;
+            _world = kept.ToArray();
+            var bounds = new Bounds(transform.position, Vector3.zero);
+            foreach (var one in _world) bounds.Encapsulate((Vector3)one.GetColumn(3));
             bounds.Expand(20f); // the models stand around their places
             _params = new RenderParams(_material)
             {

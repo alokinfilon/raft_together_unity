@@ -30,9 +30,15 @@ namespace Game.Core.App
             var index = Index(levelId);
             if (index < 0) return false;
             if (index == 0 || _levels[index].AlwaysOpen) return true;
+            // A level that was already finished stays open, even if the one before is not finished now.
+            var own = _profile.Current.FindLevel(levelId);
+            if (own != null && own.Completed) return true;
             var record = _profile.Current.FindLevel(_levels[index - 1].Id);
             return record != null && record.Completed;
         }
+
+        /// <summary>True when the id is one of the levels.</summary>
+        public bool Contains(string levelId) => Index(levelId) >= 0;
 
         /// <summary>True once any level has been finished.</summary>
         public bool AnyCompleted()
