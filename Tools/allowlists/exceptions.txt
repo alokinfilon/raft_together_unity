@@ -1,0 +1,3 @@
+# Signed exceptions to a build rule, one per line: rule | reason | owner | signed by | expires (yyyy-MM-dd)
+# The gate reads this file: a line with no owner or signature, or past its date, fails the build.
+# None are signed.

@@ -3,3 +3,7 @@
 editor=6000.3.30f1
 minSdk=25
 maxDownloadMb=150
+# When the numbers above were last checked against the store and engine requirements, and against what.
+# Not yet checked against the current store target-API deadline or the 16 KB page-size rule: phase 35 does that.
+verified=2026-12-16
+verifiedSource=pinned engine version and project settings only; store requirements not yet read

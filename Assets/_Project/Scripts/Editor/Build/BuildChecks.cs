@@ -27,6 +27,41 @@ namespace Game.Editor.Build
             minSdk == allow.MinSdk ? new List<string>()
                 : new List<string> { $"the minimum Android API is {minSdk}, the decided one is {allow.MinSdk}" };
 
+        /// <summary>A distributed build's number must be higher than every number used before (the store refuses a repeat).
+        /// The index is one number per line in Builds/archive/index.txt.</summary>
+        public static List<string> BuildNumber(int number, string indexText)
+        {
+            var used = (indexText ?? "").Split('\n').Select(line => line.Trim())
+                .Where(line => int.TryParse(line, out _)).Select(int.Parse).ToList();
+            var highest = used.Count > 0 ? used.Max() : 0;
+            return number > highest ? new List<string>()
+                : new List<string> { $"build number {number} is not higher than the last used one ({highest})" };
+        }
+
+        /// <summary>Thresholds checked more than <paramref name="maxAgeDays"/> days ago, or never, are a warning that phase 35 must clear.</summary>
+        public static List<string> StaleThresholds(AllowList allow, DateTime today, int maxAgeDays = 90)
+        {
+            if (!DateTime.TryParse(allow.Verified, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var when))
+                return new List<string> { "the build thresholds have no verified date" };
+            return (today - when).TotalDays > maxAgeDays
+                ? new List<string> { $"the build thresholds were last verified on {allow.Verified} ({allow.VerifiedSource})" }
+                : new List<string>();
+        }
+
+        /// <summary>Lines of "rule | reason | owner | signed by | expires". Unsigned or expired ones fail.</summary>
+        public static List<string> Exceptions(string text, DateTime today)
+        {
+            var found = new List<string>();
+            foreach (var line in (text ?? "").Split('\n').Select(one => one.Trim()).Where(one => one.Length > 0 && !one.StartsWith("#")))
+            {
+                var part = line.Split('|').Select(one => one.Trim()).ToArray();
+                if (part.Length < 5 || part.Take(5).Any(one => one.Length == 0)) { found.Add("an exception lacks a rule, reason, owner, signature or expiry: " + line); continue; }
+                if (!DateTime.TryParse(part[4], System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var expires) || expires < today.Date)
+                    found.Add($"the exception for {part[0]} expired on {part[4]}");
+            }
+            return found;
+        }
+
         /// <summary>A file Git LFS has not filled in is a few lines of text where a picture should be.</summary>
         public static List<string> LfsContent(string assetsFolder)
         {
@@ -45,13 +80,19 @@ namespace Game.Editor.Build
         }
 
         /// <summary>The checks that depend on the real editor and settings.</summary>
-        public static List<string> Before(string variant)
+        public static List<string> Before(string variant, int buildNumber = 0)
         {
             var root = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
             var allow = AllowList.Load(root);
             var problems = EditorVersion(Application.unityVersion, allow);
             problems.AddRange(Defines(PlayerSettings.GetScriptingDefineSymbols(NamedBuildTarget.Android)));
             problems.AddRange(Sdk((int)PlayerSettings.Android.minSdkVersion, allow));
+            problems.AddRange(Exceptions(File.ReadAllText(Path.Combine(AllowList.Folder(root), "exceptions.txt")), DateTime.Today));
+            if (variant != "dev")
+            {
+                var index = Path.Combine(root, "Builds", "archive", "index.txt");
+                if (buildNumber > 0) problems.AddRange(BuildNumber(buildNumber, File.Exists(index) ? File.ReadAllText(index) : ""));
+            }
             if (variant != "dev")
             {
                 problems.AddRange(LfsContent(Application.dataPath));

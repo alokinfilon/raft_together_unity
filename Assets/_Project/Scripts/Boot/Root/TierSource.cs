@@ -10,6 +10,16 @@ namespace Game.Boot.Root
     /// logged once and the built-in numbers are used instead, so a bad asset never blocks the start.</summary>
     public static class TierSource
     {
+        /// <summary>The list for the tier choice; an entry that is not complete is left out.</summary>
+        public static IReadOnlyList<DeviceException> Exceptions(IReadOnlyList<DeviceTierException> entries)
+        {
+            var found = new List<DeviceException>();
+            if (entries != null)
+                foreach (var one in entries)
+                    if (one != null && one.IsComplete()) found.Add(one.ToException());
+            return found;
+        }
+
         public static Func<TierLevel, QualityTier> From(IReadOnlyList<QualityTierDefinition> definitions, ILog log)
         {
             var warned = new HashSet<TierLevel>();

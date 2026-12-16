@@ -15,6 +15,8 @@ namespace Game.Editor.Build
         public string EditorVersion = "";
         public int MinSdk;
         public double MaxDownloadMb;
+        /// <summary>When the thresholds in build.txt (API levels, size, packaging) were last checked against the current requirements, and where.</summary>
+        public string Verified = "", VerifiedSource = "";
 
         public static string Folder(string projectRoot) => Path.Combine(projectRoot, "Tools", "allowlists");
 
@@ -30,6 +32,8 @@ namespace Game.Editor.Build
                 Abis = Lines(Path.Combine(folder, "abis.txt")).ToArray(),
                 EditorVersion = facts.TryGetValue("editor", out var editor) ? editor : "",
                 MinSdk = facts.TryGetValue("minSdk", out var sdk) ? int.Parse(sdk) : 0,
+                Verified = facts.TryGetValue("verified", out var verified) ? verified : "",
+                VerifiedSource = facts.TryGetValue("verifiedSource", out var source) ? source : "",
                 MaxDownloadMb = facts.TryGetValue("maxDownloadMb", out var size) ? double.Parse(size, System.Globalization.CultureInfo.InvariantCulture) : 0,
             };
         }

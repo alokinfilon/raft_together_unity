@@ -218,7 +218,22 @@ namespace Game.Editor.Build
                 File.ReadAllText(Path.Combine(root, "docs", "third-party-register.md")));
             problems.AddRange(Project(Application.dataPath));
             problems.AddRange(Settings());
+            problems.AddRange(Game.Editor.Validators.ReleaseSceneScan.CheckProject());
             return problems;
+        }
+
+        /// <summary>Batch entry: <c>-executeMethod Game.Editor.Build.ReleaseGate.InspectBatch -raftArtifact file [-raftDevTools]</c>.
+        /// Prints one INSPECT line per finding and exits 1 when there is any.</summary>
+        public static void InspectBatch()
+        {
+            var args = Environment.GetCommandLineArgs();
+            var at = Array.IndexOf(args, "-raftArtifact");
+            if (at < 0 || at + 1 >= args.Length) { Debug.LogError("INSPECT no -raftArtifact given"); EditorApplication.Exit(2); return; }
+            var problems = Artifact(args[at + 1], null, Array.IndexOf(args, "-raftDevTools") >= 0);
+            problems.AddRange(BuildChecks.StaleThresholds(AllowList.Load(ProjectRoot(Application.dataPath)), DateTime.Today).Select(one => "WARNING " + one));
+            foreach (var one in problems) Debug.Log("INSPECT " + one);
+            Debug.Log("INSPECT " + (problems.Count(one => !one.StartsWith("WARNING")) == 0 ? "PASS" : "FAIL"));
+            EditorApplication.Exit(problems.Any(one => !one.StartsWith("WARNING")) ? 1 : 0);
         }
 
         [MenuItem("Raft/Check release gate")]

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Game.Core.App;
 using Game.Core.Common;
 using Game.Core.Ports;
@@ -28,6 +29,7 @@ namespace Game.Boot.Root
         readonly float _scaleBefore, _shadowBefore;
         readonly QualityTier _fixedTier;
         readonly Func<TierLevel, QualityTier> _tiers;
+        readonly Func<IReadOnlyList<DeviceException>> _exceptions;
         bool _inRun;
 
         public QualityTier Tier { get; private set; }
@@ -36,7 +38,8 @@ namespace Game.Boot.Root
         public bool BatterySaving { get; private set; }
 
         public PlatformPolicy(AppEvents events, IPauseService pause, ISettingsStore settings,
-            QualityTier tier = null, IPowerProbe power = null, ILog log = null, Func<TierLevel, QualityTier> tiers = null)
+            QualityTier tier = null, IPowerProbe power = null, ILog log = null, Func<TierLevel, QualityTier> tiers = null,
+            Func<IReadOnlyList<DeviceException>> exceptions = null)
         {
             _pause = pause;
             _settings = settings;
@@ -44,6 +47,7 @@ namespace Game.Boot.Root
             _log = log;
             _fixedTier = tier;
             _tiers = tiers;
+            _exceptions = exceptions;
             _capBefore = Application.targetFrameRate;
             _syncBefore = QualitySettings.vSyncCount;
             _pipeline = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
@@ -99,7 +103,7 @@ namespace Game.Boot.Root
             {
                 Tier = QualityTier.Choose((int)Math.Round(_settings.Get(SettingKeys.QualityOverride)),
                     SystemInfo.deviceModel, Application.isMobilePlatform, SystemInfo.systemMemorySize,
-                    SystemInfo.processorCount, SystemInfo.graphicsDeviceName, null, out var reason, _tiers);
+                    SystemInfo.processorCount, SystemInfo.graphicsDeviceName, _exceptions != null ? _exceptions() : null, out var reason, _tiers);
                 TierReason = reason;
             }
             if (before != Tier)

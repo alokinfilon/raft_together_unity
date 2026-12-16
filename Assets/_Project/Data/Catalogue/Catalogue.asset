@@ -50,4 +50,5 @@ MonoBehaviour:
   _tiers:
   - {fileID: 11400000, guid: 2c90f06eef5041a89db83db770106157, type: 2}
   - {fileID: 11400000, guid: c21bb1f6f85e439fa9b3277500070465, type: 2}
+  _deviceExceptions: []
   _retiredIds: []

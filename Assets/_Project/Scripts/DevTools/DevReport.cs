@@ -50,6 +50,10 @@ namespace Game.DevTools
             };
             facts.AddRange(StateFacts(app));
             facts.Add(("frame cap", Application.targetFrameRate.ToString()));
+            facts.Add(("p95 ms / hitches / bytes per frame", Number(frames.P95Ms) + " / " + frames.Hitches + " / " + Number(frames.BytesPerFrame)));
+            facts.Add(("tier reason", app.TierReason ?? "n/a"));
+            var armed = DevPreferences.Armed(app.DataDirectory);
+            facts.Add(("faults armed for next start", armed.Count > 0 ? string.Join("; ", armed) : "none"));
             facts.Add(("quality tier", app.Tier != null ? app.Tier.Level.ToString() : "not chosen"));
             facts.Add(("memory MB", (UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() / (1024 * 1024)) + " allocated, " + (UnityEngine.Profiling.Profiler.GetTotalReservedMemoryLong() / (1024 * 1024)) + " reserved"));
             facts.Add(("listeners", app.Events.DescribeSubscribers()));
@@ -67,12 +71,22 @@ namespace Game.DevTools
                 Directory.CreateDirectory(folder);
                 var path = Path.Combine(folder, $"report-{System.DateTime.UtcNow:yyyyMMdd-HHmmss}.txt");
                 File.WriteAllText(path, Text(app, frames));
+                Trim(folder);
                 return path;
             }
             catch (IOException)
             {
                 return "";
             }
+        }
+
+        /// <summary>Only the newest reports are kept.</summary>
+        public const int Kept = 10;
+
+        static void Trim(string folder)
+        {
+            var files = Directory.GetFiles(folder, "report-*.txt").OrderBy(path => path).ToArray();
+            for (var index = 0; index < files.Length - Kept; index++) File.Delete(files[index]);
         }
 
         static string Number(double value) => value.ToString("0.0", CultureInfo.InvariantCulture);

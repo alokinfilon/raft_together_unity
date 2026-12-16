@@ -21,6 +21,7 @@ namespace Game.UI
         }
 
         protected string Text(string key) => Context.Texts.Text(key);
+        protected string Text(string key, params object[] args) => Context.Texts.Text(key, args);
 
         public virtual bool Enter() => true;
         public virtual void Exit() { }

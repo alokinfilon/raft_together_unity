@@ -35,7 +35,7 @@ namespace Game.UI
         SubscriptionBag _bag;
 
         public SettingsScreen(UiContext context, ISettingsStore settings, ResetProgressFlow reset,
-            AppEvents events, Action playTutorial = null) : base(context, "Settings")
+            AppEvents events, Action playTutorial = null, string versionLine = "") : base(context, "Settings")
         {
             _settings = settings;
             _reset = reset;
@@ -47,6 +47,12 @@ namespace Game.UI
             var back = Ui.Button(safe, "settings.back", 44, size, () => context.Router.Remove(ScreenId.Settings));
             back.SetText(Text("settings.back"));
             Ui.Pin((RectTransform)back.transform, Vector2.up, new Vector2(48f, -48f), size);
+            if (!string.IsNullOrEmpty(versionLine))
+            {
+                var version = Ui.Label(safe, "Version", 24, new Color(1f, 1f, 1f, 0.6f), TextAnchor.MiddleLeft);
+                version.text = Text("settings.version", versionLine);
+                Ui.Pin((RectTransform)version.transform, Vector2.zero, new Vector2(48f, 40f), new Vector2(700f, 40f));
+            }
 
             var left = Ui.Column(safe, 760f, 10f);
             left.anchoredPosition = new Vector2(-420f, -40f);

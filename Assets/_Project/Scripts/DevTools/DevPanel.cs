@@ -234,7 +234,7 @@ namespace Game.DevTools
                     Status = "restart the game";
                     Refresh();
                 });
-                foreach (var fault in new[] { FaultingSaveStore.Recovered, FaultingSaveStore.Fresh, FaultingSaveStore.Newer, FaultingSaveStore.Truncated })
+                foreach (var fault in FaultingSaveStore.All)
                     Add("next start: " + fault, () =>
                     {
                         FaultingSaveStore.Ask(_app.DataDirectory, fault);
@@ -242,6 +242,21 @@ namespace Game.DevTools
                         Refresh();
                     });
             }
+            Add(_app.Texts != null && _app.Texts.Decorate != null ? "pseudo text off" : "pseudo text on", () =>
+            {
+                var file = Path.Combine(_app.DataDirectory, DevPreferences.PseudoFile);
+                var on = _app.Texts.Decorate == null;
+                _app.Texts.Decorate = on ? (Func<string, string>)PseudoLocale.Convert : null;
+                if (on) File.WriteAllText(file, "on"); else File.Delete(file);
+                Status = "pseudo text " + (on ? "on (kept for the next starts; open the screens again)" : "off");
+                Refresh();
+            });
+            Add("clear armed faults", () =>
+            {
+                Faults.Clear();
+                Status = DevPreferences.ClearAll(_app.DataDirectory) + " start-up fault(s) cleared";
+                Refresh();
+            });
             Add("write report", () =>
             {
                 var path = DevReport.Write(_app, Frames);
@@ -249,6 +264,8 @@ namespace Game.DevTools
                 Refresh();
             });
             Add("close", Close);
+            var armed = DevPreferences.Armed(_app.DataDirectory);
+            if (armed.Count > 0) Ui.Label(grid.transform, "Armed", 24).text = "FAULTS ARMED for the next start: " + string.Join("; ", armed);
             if (Status.Length > 0) Ui.Label(grid.transform, "Status", 26).text = Status;
             // the button that opened the panel stays on top, to close it with
             _panel.transform.SetSiblingIndex(0);
@@ -370,6 +387,8 @@ namespace Game.DevTools
                 + $"holds {string.Join(", ", _app.Pause.Reasons.Select(one => one.ToString()))}\n"
                 + $"{Frames.Fps:0} fps, cap {Application.targetFrameRate}\n"
                 + $"slowest {Frames.WorstMs:0} ms, run {Frames.WorstOfRunMs:0} ms\n"
+                + $"p95 {Frames.P95Ms:0.0} ms, hitches {Frames.Hitches}, alloc {Frames.BytesPerFrame:0} B/frame\n"
+                + $"tier {(_app.Tier != null ? _app.Tier.Level.ToString() : "n/a")}\n"
                 + Timing() + "\n"
                 + $"steer {intent.Steer:+0.00;-0.00} thrust {(intent.Thrust ? "ON" : "off")}\n"
                 + $"speed {speed:0.0} m/s";

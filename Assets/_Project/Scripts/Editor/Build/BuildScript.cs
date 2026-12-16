@@ -16,10 +16,13 @@ namespace Game.Editor.Build
         public static void Android()
         {
             var variant = Argument("-raftVariant", "dev");
-            var (id, name, options) = variant == "release" ? ("com.example.raft", "Raft Together", BuildOptions.None)
-                : variant == "qa" ? ("com.example.raft.qa", "Raft Game QA", BuildOptions.None)
-                : variant == "dev" ? ("com.example.raft.dev", "Raft Game Dev", BuildOptions.Development)
-                : throw new ArgumentException("No variant " + variant);
+            var (id, name, options) = BuildIdentity.Of(variant);
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-raftUpload") >= 0)
+            {
+                var blocked = BuildIdentity.UploadProblems(variant, Environment.GetEnvironmentVariable("RAFT_KEYSTORE"));
+                foreach (var problem in blocked) Debug.LogError("UPLOAD BLOCKED: " + problem);
+                if (blocked.Count > 0) { EditorApplication.Exit(1); return; }
+            }
 
             var target = NamedBuildTarget.Android;
             var idBefore = PlayerSettings.GetApplicationIdentifier(target);
@@ -31,7 +34,7 @@ namespace Game.Editor.Build
             BuildResult result;
             // before anything is built: the pinned editor, saved defines, API level, and for qa and
             // release the vendor, plugin and tool checks and the LFS content
-            var before = BuildChecks.Before(variant);
+            var before = BuildChecks.Before(variant, int.Parse(Argument("-raftBuildNumber", "0")));
             foreach (var problem in before) Debug.LogError("BUILD CHECK: " + problem);
             if (before.Count > 0) { EditorApplication.Exit(1); return; }
             var started = DateTime.UtcNow;
@@ -90,7 +93,12 @@ namespace Game.Editor.Build
                 var folder = BuildArchive.Collect(root, variant, int.Parse(Argument("-raftBuildNumber", "0")), output, symbols, inspection, out var missing);
                 foreach (var one in missing) Debug.LogError("BUILD ARCHIVE: missing " + one);
                 if (missing.Count > 0) result = BuildResult.Failed;
-                else Debug.Log("Archived in " + folder);
+                else
+                {
+                    Debug.Log("Archived in " + folder);
+                    var number = int.Parse(Argument("-raftBuildNumber", "0"));
+                    if (variant != "dev" && number > 0) File.AppendAllText(Path.Combine(root, "Builds", "archive", "index.txt"), number + "\n");
+                }
             }
             Debug.Log("BUILD " + result);
             if (result != BuildResult.Succeeded) EditorApplication.Exit(1);

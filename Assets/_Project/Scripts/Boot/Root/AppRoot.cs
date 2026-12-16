@@ -89,7 +89,11 @@ namespace Game.Boot.Root
         /// <summary>How each stage of the last start went and how long it took.</summary>
         public BootReport BootReport { get; private set; }
         /// <summary>The quality tier in force; null until the platform stage has run.</summary>
+        public TextTable Texts => _texts;
+        /// <summary>Version and the commit it was built from, shown on the settings screen.</summary>
+        public string VersionLine => Application.version + (_buildStamp != null && _buildStamp.text.Trim().Length > 0 && _buildStamp.text.Trim() != "none" ? " (" + _buildStamp.text.Trim() + ")" : "");
         public QualityTier Tier => _policy?.Tier;
+        public string TierReason => _policy?.TierReason;
         public AppEvents Events => _events;
         public ILog Log => _log;
         /// <summary>The lines kept in memory, oldest first, for the development console and report.</summary>
@@ -114,6 +118,10 @@ namespace Game.Boot.Root
         readonly Game.Core.Tutorial.TutorialGate _tutorialGate = new Game.Core.Tutorial.TutorialGate();
         LevelOrder _order;
         SuspendHandler _suspend;
+        /// <summary>The leave-the-app work (hold, release input, commit) should fit in this.</summary>
+        public const double SuspendBudgetMs = 100;
+        /// <summary>Told how long each suspend took; for the measuring tools.</summary>
+        public Action<double> SuspendMilliseconds;
         LifecycleRelay _lifecycle;
         PlatformPolicy _policy;
         MemoryResponder _memory;
@@ -158,6 +166,9 @@ namespace Game.Boot.Root
             Profile = new ProfileRepository(store, serializer,
                 new ProfileMigrator(), _clock, _events, _log);
             _texts = new TextTable(_textAsset != null ? _textAsset.text : "", _log);
+#if UNITY_EDITOR || GAME_DEV
+            if (Dev.PseudoText) _texts.Decorate = PseudoLocale.Convert;
+#endif
             Catalogue = _catalogue;
             Shop = new ShopService(ShopItems(), Profile, _log);
             _controls = gameObject.AddComponent<DeviceControls>();
@@ -204,7 +215,16 @@ namespace Game.Boot.Root
             _lifecycle = gameObject.AddComponent<LifecycleRelay>();
             _suspend = new SuspendHandler(Pause, () => Flow.State == AppState.InRun, _presenter.OpenPause, ReleaseInput,
                 () => SaveNow(CommitReason.Suspend));
-            _lifecycle.Handler = _suspend.Handle;
+            _lifecycle.Handler = state =>
+            {
+                var watch = System.Diagnostics.Stopwatch.StartNew();
+                _suspend.Handle(state);
+                if (state != LifecycleState.Background) return;
+                var ms = watch.Elapsed.TotalMilliseconds;
+                _log.Write(LogCategory.Perf, ms > SuspendBudgetMs ? LogLevel.Warning : LogLevel.Info,
+                    "suspend took " + ms.ToString("F1") + " ms (budget " + SuspendBudgetMs + ")");
+                SuspendMilliseconds?.Invoke(ms);
+            };
 
             _scope.Add(_events.SettingsChanged.Subscribe(OnSettingsChanged));
             // back from the background: what the settings say is put on again
@@ -309,7 +329,8 @@ namespace Game.Boot.Root
         void StartPlatformPolicy()
         {
             if (_policy == null) _policy = _scope.Add(new PlatformPolicy(_events, Pause, Settings, null, new AndroidPowerProbe(), _log,
-                TierSource.From(Catalogue != null ? Catalogue.Tiers : null, _log)));
+                TierSource.From(Catalogue != null ? Catalogue.Tiers : null, _log),
+                () => TierSource.Exceptions(Catalogue != null ? Catalogue.DeviceExceptions : null)));
         }
 
         /// <summary>Only a file that cannot be read stops the start, damaged data does not.</summary>
@@ -490,7 +511,7 @@ namespace Game.Boot.Root
             Router.Register(ScreenId.Home, () => new HomeScreen(context, Profile), true);
             Router.Register(ScreenId.LevelSelect,
                 () => new LevelSelectScreen(context, Tiles, Flow.PlayLevel, _events));
-            Router.Register(ScreenId.Settings, () => new SettingsScreen(context, Settings, reset, _events, ReplayTutorial), true);
+            Router.Register(ScreenId.Settings, () => new SettingsScreen(context, Settings, reset, _events, ReplayTutorial, VersionLine), true);
             Router.Register(ScreenId.Privacy, () => new PrivacyScreen(context), true);
             Router.Register(ScreenId.Shop, () => new ShopScreen(context, Shop, Catalogue), true);
             Router.Register(ScreenId.Notice, () => new DialogScreen(context, false));

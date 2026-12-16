@@ -24,6 +24,7 @@ namespace Game.DevTools
 
         static ISaveStore Wrap(DevAccess dev, ISaveStore real)
         {
+            dev.PseudoText = File.Exists(Path.Combine(dev.Folder, DevPreferences.PseudoFile));
             var fault = FaultingSaveStore.Take(dev.Folder);
             if (fault == FaultingSaveStore.Truncated)
             {

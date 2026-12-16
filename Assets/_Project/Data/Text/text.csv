@@ -3,6 +3,7 @@ menu.title,Raft Together
 menu.play,Play
 home.read_only,Update the game to keep your progress
 settings.title,Settings
+settings.version,Version {0}
 settings.back,Back
 settings.mute,Mute audio
 settings.swap_controls,Swap steer and thrust

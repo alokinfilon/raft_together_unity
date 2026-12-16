@@ -40,9 +40,12 @@ namespace Game.Core.App
             }
         }
 
+        /// <summary>Set by a development tool to look at layouts with longer, accented text; never set in release.</summary>
+        public System.Func<string, string> Decorate;
+
         public string Text(string key)
         {
-            if (_texts.TryGetValue(key, out var text)) return text;
+            if (_texts.TryGetValue(key, out var text)) return Decorate != null ? Decorate(text) : text;
             if (_missing.Add(key)) _log.Write(LogCategory.UI, LogLevel.Warning, "No text for " + key);
             return key;
         }

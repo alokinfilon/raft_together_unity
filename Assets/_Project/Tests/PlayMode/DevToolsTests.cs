@@ -135,6 +135,35 @@ namespace Game.Tests.PlayMode
             Assert.That(text, Does.Not.Contain(Application.dataPath));
         }
 
+        [UnityTest]
+        public IEnumerator AReportHasEveryListedFieldAndOnlyTheNewestAreKept()
+        {
+            yield return OpenAndDismiss();
+            for (var count = 0; count < DevReport.Kept + 3; count++)
+            {
+                _tools.Press("write report");
+                yield return null;
+            }
+            var files = Directory.GetFiles(Path.Combine(_folder, "reports"));
+            Assert.That(files.Length, Is.LessThanOrEqualTo(DevReport.Kept));
+            var text = File.ReadAllText(files.OrderBy(one => one).Last());
+            foreach (var field in new[] { "build:", "commit:", "variant:", "app state:", "pause holds:", "frame cap:", "quality tier:", "tier reason:",
+                "faults armed for next start:", "p95 ms / hitches / bytes per frame:", "log:" })
+                Assert.That(text, Does.Contain(field));
+        }
+
+        [UnityTest]
+        public IEnumerator AnArmedStartUpFaultIsShownAndCanBeClearedWithoutAReinstall()
+        {
+            yield return OpenAndDismiss();
+            _tools.Press("next start: " + FaultingSaveStore.WriteFails);
+            _tools.Press("next start: consent hangs");
+            Assert.That(DevPreferences.Armed(_folder), Has.Count.EqualTo(2));
+            _tools.Press("clear armed faults");
+            Assert.That(DevPreferences.Armed(_folder), Is.Empty);
+            Assert.That(FaultingSaveStore.Take(_folder), Is.Empty);
+        }
+
         // ---- the fault panel: each item ends in a screen that can be used, with a warning in the log ----
 
         bool Logged(string text) => _app.RecentLog().Any(line => line.Contains(text));

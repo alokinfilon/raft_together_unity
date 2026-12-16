@@ -30,6 +30,18 @@ namespace Game.Editor.Validators
             return found;
         }
 
+        /// <summary>Each device exception needs a model, a reason, a record that shows it and a date.</summary>
+        public static List<string> Exceptions(IReadOnlyList<DeviceTierException> entries)
+        {
+            var found = new List<string>();
+            for (var index = 0; index < entries.Count; index++)
+                if (entries[index] == null || !entries[index].IsComplete())
+                    found.Add("device exception " + index + " lacks a model, a reason, a record or a date");
+                else if (!System.IO.File.Exists("docs/performance-records/" + entries[index].Record))
+                    found.Add("device exception " + entries[index].ModelContains + " cites a record that does not exist");
+            return found;
+        }
+
         /// <summary>The fields a tier may carry on top of the id every definition has. A new field has to be added here on purpose, so a
         /// gameplay number cannot slip into a quality tier unnoticed.</summary>
         public static readonly string[] AllowedFields =

@@ -30,6 +30,8 @@ namespace Game.DevTools
         {
             _app = app;
             _bag.Add(app.Events.AppStateChanged.Subscribe(OnState));
+            _bag.Add(app.Events.LowMemory.Subscribe(level => Emit(Marker + "low_memory level=" + level)));
+            app.SuspendMilliseconds += ms => Emit(Marker + "suspend ms=" + ms.ToString("0.0", CultureInfo.InvariantCulture));
             _before = app.Flow.State;
             if (_before == AppState.Menu) OnState(AppState.Menu); // composed after the menu was reached
             StartCoroutine(WatchForRequest());

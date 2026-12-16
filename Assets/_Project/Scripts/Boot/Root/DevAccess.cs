@@ -23,6 +23,8 @@ namespace Game.Boot.Root
         public Func<Game.Core.Run.RunRules, Game.Core.Run.RunRules> RulesAdjust;
         /// <summary>Lets the menu start a locked level (never an unknown id). Never set in release.</summary>
         public bool PlayAnyLevel;
+        /// <summary>Shows every text longer and accented, to find clipped layouts. Development builds only.</summary>
+        public bool PseudoText;
         /// <summary>Called once the root is composed, before it starts.</summary>
         public Action<AppRoot> Composed;
         /// <summary>What the root settled on, set before it applies the wrappers, for a wrapper to read.</summary>
