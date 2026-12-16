@@ -75,6 +75,7 @@ namespace Game.Editor.Build
             }
             found.AddRange(Cosmetics(catalogue, texts));
             found.AddRange(Game.Editor.Validators.QualityTierValidator.Check(catalogue.Tiers));
+            found.AddRange(Game.Editor.Validators.ReleasedIdValidator.CheckProject(catalogue));
             found.AddRange(Game.Editor.Validators.QualityTierValidator.Exceptions(catalogue.DeviceExceptions));
             found.AddRange(Game.Editor.Validators.LevelValidator.Errors(catalogue));
             foreach (var level in catalogue.Levels)

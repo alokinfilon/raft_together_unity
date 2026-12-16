@@ -1,0 +1,3 @@
+# One line for each id of each release: version | id | type
+# Added by the person who tags a release (phase 38). Nothing has been released, so this is empty on purpose.
+# A released id must stay in the catalogue with the same type, or be on the catalogue's retired list.

@@ -62,3 +62,4 @@ Ids with no test are listed as open in `risk-register.md`. A test named `Regress
 | No literal player text; pseudo language; unused-key report | `TextKeyTests` |
 | The gate fails on seeded violations; build numbers, exceptions, thresholds | `InspectionRuleTests` |
 | Variant ids; a placeholder release cannot be uploaded | `ReleaseIdentityTests` |
+| Fixtures load at the current schema, unknown ids kept, released ids never vanish | `ReleasedUpgradeTests` |
