@@ -23,14 +23,14 @@ namespace Game.UI
         public static TutorialPromptView Make(Transform safeRoot, ITextSource texts, Action skipped)
         {
             var node = Ui.Node(safeRoot, "TutorialPrompt");
-            Ui.Pin(node, new Vector2(0.5f, 1f), new Vector2(0f, -250f), new Vector2(900f, 140f));
+            Ui.Pin(node, new Vector2(0.5f, 0f), new Vector2(0f, 30f), new Vector2(680f, 110f));
             var view = node.gameObject.AddComponent<TutorialPromptView>();
             view._text = Ui.Label(node, "Text", 44, Color.white);
             Ui.Stretch(view._text.rectTransform);
             Ui.Outline(view._text, new Color(0f, 0f, 0f, 0.8f), 3f);
             view._skip = Ui.Button(node, "Skip", 30, new Vector2(200f, 70f), skipped);
             view._skip.SetText(texts.Text("tutorial.skip"));
-            Ui.Pin((RectTransform)view._skip.transform, new Vector2(1f, 0f), new Vector2(0f, -50f), new Vector2(200f, 70f));
+            Ui.Pin((RectTransform)view._skip.transform, new Vector2(1f, 1f), new Vector2(0f, 60f), new Vector2(200f, 70f));
             view._halo = Ui.Fill(safeRoot, "TutorialHalo", Halo);
             view._halo.raycastTarget = false;
             view._halo.gameObject.SetActive(false);

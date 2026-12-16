@@ -48,7 +48,7 @@ namespace Game.UI
             back.SetText(Text("settings.back"));
             Ui.Pin((RectTransform)back.transform, Vector2.up, new Vector2(48f, -48f), size);
 
-            var left = Ui.Column(safe, 760f, 20f);
+            var left = Ui.Column(safe, 760f, 10f);
             left.anchoredPosition = new Vector2(-420f, -40f);
             Ui.Label(left, "Title", 72).text = Text("settings.title");
             _mute = new Switch(left, "settings.mute", Text("settings.mute"),
@@ -62,16 +62,16 @@ namespace Game.UI
             _battery = new Switch(left, "settings.battery_saver", Text("settings.battery_saver"),
                 value => settings.Set(SettingKeys.BatterySaver, value));
             Row(left, "settings.control_size", SettingKeys.ControlsScale, true);
-            var again = Ui.Button(left, "settings.tutorial", 40, new Vector2(480f, 100f), () => playTutorial?.Invoke());
+            var again = Ui.Button(left, "settings.tutorial", 40, new Vector2(480f, 70f), () => playTutorial?.Invoke());
             again.SetText(Text("settings.tutorial"));
             again.gameObject.SetActive(playTutorial != null);
-            var erase = Ui.Button(left, "settings.reset", 42, new Vector2(480f, 120f), reset.Start);
+            var erase = Ui.Button(left, "settings.reset", 40, new Vector2(480f, 80f), reset.Start);
             erase.SetText(Text("settings.reset"));
             _erase = erase.gameObject;
             _readOnly = Ui.Label(left, "ReadOnly", 36, Ui.Warning);
             _readOnly.text = Text("home.read_only");
 
-            var right = Ui.Column(safe, 760f, 14f);
+            var right = Ui.Column(safe, 760f, 10f);
             right.anchoredPosition = new Vector2(420f, -40f);
             _vibration = new Switch(right, "settings.vibration", Text("settings.vibration"),
                 value => settings.Set(SettingKeys.Vibration, value));
