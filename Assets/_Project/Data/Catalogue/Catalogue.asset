@@ -18,6 +18,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 5a81c619fe96dd74f8905a4bc0b73c85, type: 2}
   - {fileID: 11400000, guid: 2ef8ffc4b5a3a864487b93c32e8611ad, type: 2}
   - {fileID: 11400000, guid: 82157916bdb507c42a9114c128c6d2f8, type: 2}
+  - {fileID: 11400000, guid: cd4183d558c780f43a5b6be3e7a8888e, type: 2}
   _cosmetics:
   - {fileID: 11400000, guid: fc024506c6117d540be47beb55bd69d1, type: 2}
   - {fileID: 11400000, guid: 8fa2bebda0feb4448b748490e3ac866b, type: 2}

@@ -7,6 +7,7 @@ Targets live on each `LevelDefinition` (band, shortest and longest clean run, ex
 | 1 | level.greybox.01 | 1 | steer, thrust, energy, coin (carries the tutorial) | 60 - 180 | 6 | 124.5 s, 0 hits | never finished in 500 s | not yet |
 | 2 | level.greybox.02 | 2 | | 60 - 180 | 5 | 129.2 s, 0 hits | 144.4 s, 0 hits | not yet |
 | 3 | level.greybox.03 | 3 | | 60 - 190 | 4 | 135.2 s, 0 hits | 151.5 s, 0 hits | not yet |
+| 6 | level.env.01 | 1 | the course of level 1 in the new surroundings; open from the start, no tutorial | 60 - 180 | 6 | 124.5 s, 0 hits | never finished in 500 s | not yet |
 | - | level.demo.wheel | 1 | demo | 10 - 60 | 3 | 31.4 s, 0 hits | 35.0 s, 0 hits | not yet |
 | - | level.demo.swing | 1 | demo | 10 - 60 | 3 | 31.4 s, 0 hits | never finished in 500 s | not yet |
 

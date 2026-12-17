@@ -68,6 +68,7 @@ save.failed,"Your progress could not be saved. Please free some space on the dev
 level.greybox_01.name,Practice River
 level.greybox_02.name,Practice River 2
 level.greybox_03.name,Practice River 3
+level.env_01.name,Meadow River
 level.demo_wheel.name,Wheel Demo
 level.demo_swing.name,Swing Demo
 hud.coins,Coins

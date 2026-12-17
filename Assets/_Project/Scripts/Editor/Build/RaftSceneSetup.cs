@@ -306,6 +306,14 @@ namespace Game.Editor.Build
                 Shoot(level, waypoint);
         }
 
+        /// <summary>The first practice river and the environment level, from the same places.</summary>
+        public static void SnapshotEnvironment()
+        {
+            foreach (var waypoint in new[] { 0, 20, 45, 70, 100 })
+                foreach (var level in new[] { "level_greybox_01", "level_env_01" })
+                    Shoot(level, waypoint);
+        }
+
         static void Shoot(string file, int waypoint)
         {
             EditorSceneManager.OpenScene(PlayScene);
@@ -323,8 +331,15 @@ namespace Game.Editor.Build
             var camera = follow.GetComponent<Camera>();
             var target = new RenderTexture(1280, 720, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
             camera.targetTexture = target;
-            camera.Render();
-            camera.Render();
+            // models drawn many times are submitted each frame; do the same by hand outside play mode
+            var drawn = level.GetComponentsInChildren<Game.Gameplay.Level.SceneryPiece>();
+            foreach (var piece in drawn) piece.Watch(camera.transform);
+            for (var pass = 0; pass < 2; pass++)
+            {
+                foreach (var piece in drawn)
+                    typeof(Game.Gameplay.Level.SceneryPiece).GetMethod("LateUpdate", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(piece, null);
+                camera.Render();
+            }
             RenderTexture.active = target;
             var image = new Texture2D(target.width, target.height, TextureFormat.RGB24, false);
             image.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0);

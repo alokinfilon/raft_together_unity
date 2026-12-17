@@ -15,6 +15,10 @@ are not recorded anywhere in the repository. Those rows must be settled before a
 | `Assets/_Project/Art/Sky` | origin not recorded | owner to confirm | sky picture |
 | `Assets/_Project/Art/Vfx` | origin not recorded | owner to confirm | particle and ripple pictures |
 | `Assets/_Project/Art/Water` | origin not recorded | owner to confirm | water pictures |
+| `Assets/_Project/Art/Environment/AltonGames` | Unity Asset Store pack "3D Nature Assets Pack (Lite)" by Altongames | owner to confirm | one flower model for the new environment level |
+| `Assets/_Project/Art/Environment/InnerverseInteractive` | Unity Asset Store pack "Ultimate Nature - Starter" by Innerverse Interactive | owner to confirm | rocks, cliffs, mountain, bush, grass, spruce, flower models and their textures |
+| `Assets/_Project/Art/Environment/StylizedLowPolyVillageNature` | Unity Asset Store pack "Stylized Low Poly Village Nature" by Ninfea LM | owner to confirm | plants, trees, boats, bridge and dock pieces and their textures |
+| `Assets/_Project/Art/Environment/Polytope Studio` | Unity Asset Store pack "Low Poly Environment Nature Free" by Polytope Studio | owner to confirm | rock, flower, grass, fruit tree and wooden bridge models and their textures |
 
 Sounds are made in code at start (`Systems/Audio/SoundBank.cs`); there are no sound files.
 Materials and shaders under `Art/Materials` and `Art/Shaders` are written for this project.

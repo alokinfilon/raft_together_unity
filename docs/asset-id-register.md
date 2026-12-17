@@ -9,6 +9,7 @@ Ids are permanent, lowercase, dot-separated (`type.group.name[.nn]`). An id that
 | level.greybox.03 | level | live (temporary id) |
 | level.demo.swing | level | live |
 | level.demo.wheel | level | live |
+| level.env.01 | level | live (the first practice river's course in new surroundings) |
 | raft.basic.01 | raft | live |
 | tuning.testing | tuning | live (temporary id) |
 | tuning.tutorial | tuning | live (no attempt limit, for the tutorial level) |

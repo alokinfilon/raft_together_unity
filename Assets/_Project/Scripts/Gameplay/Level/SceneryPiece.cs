@@ -16,6 +16,7 @@ namespace Game.Gameplay.Level
         [SerializeField, FormerlySerializedAs("mesh")] Mesh _mesh;
         [SerializeField, FormerlySerializedAs("material")] Material _material;
         [SerializeField, FormerlySerializedAs("places")] Matrix4x4[] _places = new Matrix4x4[0];
+        [SerializeField] int _submesh;
 
         /// <summary>Metres from the camera; 0 draws it at any distance.</summary>
         public float Range => _range;
@@ -25,6 +26,8 @@ namespace Game.Gameplay.Level
         public Mesh Mesh => _mesh;
         public Material Material => _material;
         public IReadOnlyList<Matrix4x4> Places => _places;
+        /// <summary>Which part of the mesh is drawn; 0 for every piece made before models with several parts.</summary>
+        public int Submesh => _submesh;
 
         /// <summary>For the importer: a mesh of its own, or a model drawn at many places.</summary>
         public void Define(float range, Renderer solid, Mesh mesh, Material material, Matrix4x4[] places)
@@ -34,6 +37,13 @@ namespace Game.Gameplay.Level
             _mesh = mesh;
             _material = material;
             _places = places ?? new Matrix4x4[0];
+        }
+
+        /// <summary>The same, drawing one part of a model that has several.</summary>
+        public void Define(float range, Mesh mesh, int submesh, Material material, Matrix4x4[] places)
+        {
+            Define(range, null, mesh, material, places);
+            _submesh = submesh;
         }
 
         Transform _eye;
@@ -89,7 +99,7 @@ namespace Game.Gameplay.Level
             if (_solid != null) _solid.enabled = near;
             if (!near || _world == null) return;
             for (var from = 0; from < _world.Length; from += Batch)
-                Graphics.RenderMeshInstanced(_params, _mesh, 0, _world, Mathf.Min(Batch, _world.Length - from), from);
+                Graphics.RenderMeshInstanced(_params, _mesh, _submesh, _world, Mathf.Min(Batch, _world.Length - from), from);
         }
     }
 }
