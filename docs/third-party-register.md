@@ -12,8 +12,8 @@ table are kept in step by `ReleaseGate` (run by a test and before a release buil
 | com.unity.test-framework | 1.6.0 | Unity registry | Unity Companion | tests (editor only) |
 | com.unity.ide.visualstudio | 2.0.26 | Unity registry | Unity Companion | editor integration (editor only) |
 
-Built-in engine modules kept: androidjni, audio, imageconversion, imgui, jsonserialize,
-particlesystem, physics, ui. The others were taken out; Unity adds back any a package above
+Built-in engine modules kept: androidjni, animation (the swimming shark's Animator), audio, imageconversion,
+imgui, jsonserialize, particlesystem, physics, ui. The others were taken out; Unity adds back any a package above
 needs, and those appear in `Packages/packages-lock.json`.
 
 No third-party assets, fonts, sounds, analytics, advertising, billing or network add-ons.

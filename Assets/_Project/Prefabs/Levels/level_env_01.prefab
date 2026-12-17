@@ -81757,6 +81757,7 @@ Transform:
   - {fileID: 4871944740054203956}
   - {fileID: 8843401269292634954}
   - {fileID: 1539432444930888527}
+  - {fileID: 5714906980542701489}
   m_Father: {fileID: 154780100218232049}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &8657221716694768207
@@ -86898,3 +86899,110 @@ MonoBehaviour:
     e33: 1
   _submesh: 0
   _phase: 0.8116615
+--- !u!1001 &4428300829312957219
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 3763743983182703469}
+    m_Modifications:
+    - target: {fileID: 8231192238040933522, guid: dbdb36e762ba70a4b99161cc17f96386, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 5
+      objectReference: {fileID: 0}
+    - target: {fileID: 8231192238040933522, guid: dbdb36e762ba70a4b99161cc17f96386, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 5
+      objectReference: {fileID: 0}
+    - target: {fileID: 8231192238040933522, guid: dbdb36e762ba70a4b99161cc17f96386, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 5
+      objectReference: {fileID: 0}
+    - target: {fileID: 8231192238040933522, guid: dbdb36e762ba70a4b99161cc17f96386, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 7.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 8231192238040933522, guid: dbdb36e762ba70a4b99161cc17f96386, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.6
+      objectReference: {fileID: 0}
+    - target: {fileID: 8231192238040933522, guid: dbdb36e762ba70a4b99161cc17f96386, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 30
+      objectReference: {fileID: 0}
+    - target: {fileID: 8231192238040933522, guid: dbdb36e762ba70a4b99161cc17f96386, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8231192238040933522, guid: dbdb36e762ba70a4b99161cc17f96386, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8231192238040933522, guid: dbdb36e762ba70a4b99161cc17f96386, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8231192238040933522, guid: dbdb36e762ba70a4b99161cc17f96386, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8231192238040933522, guid: dbdb36e762ba70a4b99161cc17f96386, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8231192238040933522, guid: dbdb36e762ba70a4b99161cc17f96386, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8231192238040933522, guid: dbdb36e762ba70a4b99161cc17f96386, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8750706377436020264, guid: dbdb36e762ba70a4b99161cc17f96386, type: 3}
+      propertyPath: m_Name
+      value: Shark
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 8750706377436020264, guid: dbdb36e762ba70a4b99161cc17f96386, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 209668894662301955}
+  m_SourcePrefab: {fileID: 100100000, guid: dbdb36e762ba70a4b99161cc17f96386, type: 3}
+--- !u!1 &4901250317621232907 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 8750706377436020264, guid: dbdb36e762ba70a4b99161cc17f96386, type: 3}
+  m_PrefabInstance: {fileID: 4428300829312957219}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &209668894662301955
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4901250317621232907}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6338fa8c1ffd23c4eb14d55655e99604, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Level.SharkChaser
+  _nearGap: 7
+  _farGap: 12
+  _sway: 3.5
+  _follow: 2.5
+  _turn: 4
+  _bob: 0.06
+  _fullSpeed: 9
+  _animator: {fileID: 6098947560140923688}
+--- !u!4 &5714906980542701489 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8231192238040933522, guid: dbdb36e762ba70a4b99161cc17f96386, type: 3}
+  m_PrefabInstance: {fileID: 4428300829312957219}
+  m_PrefabAsset: {fileID: 0}
+--- !u!95 &6098947560140923688 stripped
+Animator:
+  m_CorrespondingSourceObject: {fileID: 7626753998269929483, guid: dbdb36e762ba70a4b99161cc17f96386, type: 3}
+  m_PrefabInstance: {fileID: 4428300829312957219}
+  m_PrefabAsset: {fileID: 0}

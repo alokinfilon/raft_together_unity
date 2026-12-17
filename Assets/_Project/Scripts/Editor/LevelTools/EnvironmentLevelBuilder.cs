@@ -88,6 +88,7 @@ namespace Game.Editor.LevelTools
                 var level = root.GetComponent<LevelRoot>();
                 var line = level.Waypoints.Select(w => w.position).OrderBy(p => p.z).ToList();
                 var report = Dress(scenery, models, line);
+                SharkPlacer.Add(root); // the swimming shark is scenery too, so a rebuilt level keeps it
                 PrefabUtility.SaveAsPrefabAsset(root, To);
                 File.WriteAllText("Logs/environment-level.txt", report);
                 Debug.Log(report);

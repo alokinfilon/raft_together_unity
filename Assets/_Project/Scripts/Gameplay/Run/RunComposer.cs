@@ -137,6 +137,8 @@ namespace Game.Gameplay.Run
                 level.StartPoint.eulerAngles.y);
             motor.CrewShare = definition.Raft.CrewShare;
             RaftDresser.Apply(motor, request.Look);
+            // looks only: anything in the level that swims after the raft is told which raft it is
+            foreach (var chaser in level.GetComponentsInChildren<SharkChaser>(true)) chaser.Bind(motor.transform);
             if (request.Camera != null)
             {
                 var course = new List<Vector3>();
