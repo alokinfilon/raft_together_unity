@@ -137,3 +137,15 @@ Where it lives: the picker and the scratch project are on the owner's Desktop (`
 
 ## 9. Built (2026-12-17)
 `level_env_01` (`level.env.01`, "Meadow River") is made by `Raft/Build environment level` (`EnvironmentLevelBuilder`): a copy of `level_greybox_01` with its ground and shore kept and its scenery replaced by the chosen models. It is the sixth catalogue entry, open from the start, with the first river's tuning and stars. `LevelImporter.Apply` rewrites the catalogue from its own list of five and would drop it; run the builder again afterwards.
+
+## 10. Cost of the scenery, measured in the editor (2026-12-17)
+Made by `RaftSceneSetup.MeasureEnvironment` (batch, real GPU not used for timing): at every fifth waypoint the camera follows the raft; the models the pieces would draw there are counted (triangles, instanced draw calls of 500). The scene around them (water, banks, hazards, raft, interface) is not in these numbers. These are counts, not frame times; frame time still needs the reference phone (none was connected).
+
+| Level | Density | Scenery triangles avg / max | Scenery draw calls avg / max |
+|---|---|---|---|
+| level_greybox_01 (old) | 1.0 | 104,783 / 126,356 | 67 / 77 |
+| level_greybox_01 (old) | 0.5 (low tier) | 47,993 / 57,808 | 58 / 69 |
+| level_env_01 (new) | 1.0 | 41,395 / 59,957 | 45 / 66 |
+| level_env_01 (new) | 0.5 (low tier) | 20,714 / 34,123 | 39 / 60 |
+
+How it got there: the first version drew up to 128 scenery calls (54 models, 60 m pieces) and thinned to almost nothing at half density, because small groups of one or two models round down to zero. Now each kind keeps a few models (6 trees, 4 bushes, 6 rocks, 6 flowers, 2 props, 2 cliffs), pieces are 150 m long, and a piece has a thinning phase so small groups lose about half. `Tree_04_Pink` is left out: its pale peach leaves read as white under the flat light and haze.

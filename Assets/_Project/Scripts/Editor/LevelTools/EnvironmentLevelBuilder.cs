@@ -19,10 +19,10 @@ namespace Game.Editor.LevelTools
         public const string To = "Assets/_Project/Prefabs/Levels/level_env_01.prefab";
         const string Models = "Assets/_Project/Art/Environment";
         const string Made = "Assets/_Project/Art/Environment/Materials";
-        const float Chunk = 60f;         // metres of river in one piece
-        const float Range = 130f;        // metres from the camera
+        const float Chunk = 150f;        // metres of river in one piece
+        const float Range = 170f;        // metres from the camera
         const float StepLength = 30f;
-        const float TrisPerStep = 6000f; // about 20,000 per 100 m of river
+        const float TrisPerStep = 4000f; // about 13,000 per 100 m of river
         const float RiverHalf = 11f;
 
         enum Kind { Tree, Bush, Rock, Flower, Cliff, Prop }
@@ -49,7 +49,8 @@ namespace Game.Editor.LevelTools
             var n = name.ToLowerInvariant();
             if (n.Contains("bridge") || n.Contains("raft_") || n.Contains("crab") || n.Contains("fish")
                 || n.Contains("seaweed") || n.Contains("climbing") || n.Contains("planter") || n.Contains("dock")
-                || n.Contains("planks") || n.Contains("hull") || n.Contains("sail") || n.Contains("v1")) return null;
+                || n.Contains("planks") || n.Contains("hull") || n.Contains("sail") || n.Contains("v1")
+                || n.StartsWith("tree_04")) return null; // its pale peach leaves read as white under the flat light and haze
             if (n.Contains("cliff") || n.Contains("mountain")) return Kind.Cliff;
             if (n.Contains("rock")) return Kind.Rock;
             if (n.Contains("tree") || n.Contains("spruce")) return Kind.Tree;
@@ -185,7 +186,17 @@ namespace Game.Editor.LevelTools
                 if (model.Parts.Count == 0 || model.Triangles > 8000) { Skipped.Add(name + " (" + model.Triangles + " triangles)"); continue; }
                 found.Add(model);
             }
-            return found.OrderBy(m => m.Name, StringComparer.Ordinal).ToList();
+            // every model and part drawn in a stretch of river is a draw call of its own, so each kind keeps a few, spread over the list
+            var few = new Dictionary<Kind, int> { [Kind.Tree] = 6, [Kind.Bush] = 4, [Kind.Rock] = 6, [Kind.Flower] = 6, [Kind.Prop] = 2, [Kind.Cliff] = 2 };
+            var kept = new List<Model>();
+            foreach (var group in found.GroupBy(m => m.Kind))
+            {
+                var all = group.OrderBy(m => m.Name, StringComparer.Ordinal).ToList();
+                var count = Mathf.Min(few[group.Key], all.Count);
+                for (var i = 0; i < count; i++) kept.Add(all[i * all.Count / count]);
+                foreach (var left in all.Except(kept)) Skipped.Add(left.Name + " (fewer kinds, fewer draw calls)");
+            }
+            return kept.OrderBy(m => m.Name, StringComparer.Ordinal).ToList();
         }
 
         static Model Read(GameObject prefab, Kind kind)
@@ -331,7 +342,7 @@ namespace Game.Editor.LevelTools
                     made.transform.localPosition = new Vector3(0f, 0f, centreZ);
                     var back = Matrix4x4.Translate(new Vector3(0f, 0f, -centreZ));
                     made.AddComponent<SceneryPiece>().Define(Range, entry.Key.Mesh, entry.Key.Sub, entry.Key.Material,
-                        entry.Value.Select(m => back * m).ToArray());
+                        entry.Value.Select(m => back * m).ToArray(), (float)random.NextDouble());
                 }
             }
             var pieces = scenery.childCount;

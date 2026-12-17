@@ -1,5 +1,7 @@
+using System.Collections.Generic;
 using System;
 using System.IO;
+using System.Linq;
 using Game.Gameplay.Cameras;
 using Game.Gameplay.Vehicle;
 using UnityEditor;
@@ -312,6 +314,52 @@ namespace Game.Editor.Build
             foreach (var waypoint in new[] { 0, 20, 45, 70, 100 })
                 foreach (var level in new[] { "level_greybox_01", "level_env_01" })
                     Shoot(level, waypoint);
+        }
+
+        /// <summary>What the scenery costs at every fifth waypoint: models drawn and their triangles, instanced draw calls, and the
+        /// whole frame's triangles and batches from the editor's own counters. Full density, and half (the low tier).</summary>
+        public static void MeasureEnvironment()
+        {
+            var text = new System.Text.StringBuilder("level | density | waypoints sampled | scenery tris avg/max | scenery draws avg/max | frame tris avg/max (editor counter) | frame batches avg/max\n");
+            var field = typeof(Game.Gameplay.Level.SceneryPiece).GetField("_world", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            foreach (var file in new[] { "level_greybox_01", "level_env_01" })
+                foreach (var density in new[] { 1f, 0.5f })
+                {
+                    EditorSceneManager.OpenScene(PlayScene);
+                    var level = UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<Game.Gameplay.Level.LevelRoot>(ContentPaths.LevelPrefab(file)));
+                    var raft = UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(RaftPrefab));
+                    var follow = UnityEngine.Object.FindAnyObjectByType<FollowCamera>();
+                    follow.Bind(raft.transform);
+                    var camera = follow.GetComponent<Camera>();
+                    var target = new RenderTexture(1280, 720, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+                    camera.targetTexture = target;
+                    var pieces = level.GetComponentsInChildren<Game.Gameplay.Level.SceneryPiece>();
+                    var tris = new List<long>(); var draws = new List<long>(); var frameTris = new List<long>(); var batches = new List<long>();
+                    for (var i = 0; i < level.Waypoints.Count - 1; i += 5)
+                    {
+                        var at = level.Waypoints[i].position; var ahead = level.Waypoints[i + 1].position - at; ahead.y = 0f;
+                        raft.transform.SetPositionAndRotation(at, ahead.sqrMagnitude > 0.01f ? Quaternion.LookRotation(ahead) : Quaternion.identity);
+                        follow.Bind(raft.transform);
+                        long t = 0, d = 0;
+                        foreach (var piece in pieces)
+                        {
+                            piece.Watch(camera.transform, density);
+                            var world = (Matrix4x4[])field.GetValue(piece);
+                            if (piece.Mesh == null || world == null || !piece.Near(camera.transform.position)) continue;
+                            t += (long)world.Length * (piece.Mesh.GetIndexCount(piece.Submesh) / 3);
+                            d += (world.Length + 499) / 500;
+                        }
+                        foreach (var piece in pieces)
+                            typeof(Game.Gameplay.Level.SceneryPiece).GetMethod("LateUpdate", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(piece, null);
+                        camera.Render();
+                        tris.Add(t); draws.Add(d); frameTris.Add(UnityStats.triangles); batches.Add(UnityStats.batches);
+                    }
+                    string Pair(List<long> l) => (long)l.Average() + "/" + l.Max();
+                    text.AppendLine(file + " | " + density + " | " + tris.Count + " | " + Pair(tris) + " | " + Pair(draws) + " | " + Pair(frameTris) + " | " + Pair(batches));
+                    camera.targetTexture = null;
+                }
+            Directory.CreateDirectory("Logs");
+            File.WriteAllText("Logs/env-measure.txt", text.ToString());
         }
 
         static void Shoot(string file, int waypoint)

@@ -17,6 +17,7 @@ namespace Game.Gameplay.Level
         [SerializeField, FormerlySerializedAs("material")] Material _material;
         [SerializeField, FormerlySerializedAs("places")] Matrix4x4[] _places = new Matrix4x4[0];
         [SerializeField] int _submesh;
+        [SerializeField] float _phase;
 
         /// <summary>Metres from the camera; 0 draws it at any distance.</summary>
         public float Range => _range;
@@ -39,11 +40,13 @@ namespace Game.Gameplay.Level
             _places = places ?? new Matrix4x4[0];
         }
 
-        /// <summary>The same, drawing one part of a model that has several.</summary>
-        public void Define(float range, Mesh mesh, int submesh, Material material, Matrix4x4[] places)
+        /// <summary>The same, drawing one part of a model that has several. The phase (0 to 1) moves where thinning starts, so
+        /// that small groups lose about the share asked and not all of them.</summary>
+        public void Define(float range, Mesh mesh, int submesh, Material material, Matrix4x4[] places, float phase = 0f)
         {
             Define(range, null, mesh, material, places);
             _submesh = submesh;
+            _phase = Mathf.Repeat(phase, 1f);
         }
 
         Transform _eye;
@@ -74,7 +77,7 @@ namespace Game.Gameplay.Level
             if (_mesh == null || _places.Length == 0) return;
             var kept = new List<Matrix4x4>(_places.Length);
             for (var index = 0; index < _places.Length; index++)
-                if (Mathf.FloorToInt((index + 1) * _density) > Mathf.FloorToInt(index * _density))
+                if (Mathf.FloorToInt((index + 1) * _density + _phase) > Mathf.FloorToInt(index * _density + _phase))
                     kept.Add(transform.localToWorldMatrix * _places[index]);
             if (kept.Count == 0) return;
             _world = kept.ToArray();
